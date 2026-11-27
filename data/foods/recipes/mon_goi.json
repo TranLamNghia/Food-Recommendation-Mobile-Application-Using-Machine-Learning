@@ -37,7 +37,9 @@
     "category": "Món gỏi / nộm",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4010",

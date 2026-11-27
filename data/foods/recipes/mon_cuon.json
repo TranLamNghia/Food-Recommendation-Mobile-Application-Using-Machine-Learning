@@ -48,11 +48,11 @@
     "dish_role": "main",
     "spice_level": 0,
     "tags": [
-      "Có gluten"
+      "Có hải sản"
     ],
     "ingredients": [
       {
-        "code": "1018",
+        "code": "1017",
         "g": 70,
         "label": "bột gạo"
       },
@@ -80,7 +80,8 @@
     "dish_role": "snack",
     "spice_level": 0,
     "tags": [
-      "Có trứng"
+      "Có trứng",
+      "Có hải sản"
     ],
     "ingredients": [
       {

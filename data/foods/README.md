@@ -123,16 +123,48 @@ món có khả năng vi phạm.
 
 ## Nhãn hợp lệ
 
+Ghi đúng `tags.name_vi` trong `db/seed.sql`.
+
 **Dị nguyên** — bắt buộc điền đúng, đây là ràng buộc an toàn:
-`contains_seafood` `contains_peanut` `contains_egg` `contains_dairy`
-`contains_gluten` `contains_soy`
+`Có hải sản` `Có đậu phộng` `Có trứng` `Có sữa / chế phẩm sữa` `Có gluten`
+`Có đậu nành`
 
-**Chế độ ăn:** `vegetarian` `vegan`
+**Chế độ ăn:** `Món chay` `Món thuần chay`
 
-**Dinh dưỡng:** `low_sodium` `low_sugar` `high_protein` `high_fiber`
+**Dinh dưỡng:** `Ít natri` `Ít đường` `Giàu đạm` `Giàu chất xơ` `Giàu purin`
 
-**Khẩu vị** — thành phần vector đặc trưng của mô hình:
-`salty` `sweet` `sour` `fatty` `light`
+### Nhãn dị nguyên đi theo công thức, và chỉ theo công thức
+
+Một món mang nhãn dị nguyên **khi và chỉ khi** công thức của nó trong
+`recipes/<nhóm>.json` có nguyên liệu gây ra nhãn đó. Không gắn theo cách ăn
+thường gặp: gỏi cuốn hay chấm tương đậu phộng, nhưng công thức không có đậu
+phộng thì món không mang nhãn đậu phộng. Số dinh dưỡng mô tả đúng đĩa trong
+công thức, nhãn mô tả cùng đĩa đó.
+
+Bảng mã nguyên liệu → nhãn là `ALLERGEN_INGREDIENTS` và `ALLERGEN_GROUPS`
+trong `tools/compose_dishes.py`; công cụ đó báo cả hai chiều — nhãn còn
+thiếu, và nhãn không nguyên liệu nào giải thích được. Ba quyết định đáng
+nêu:
+
+- **Nước mắm, mắm ruốc, mắm tôm → `Có hải sản`.** Làm từ cá cơm và tôm, nên
+  198/318 món mang nhãn này. Người dị ứng hải sản còn 120 món, vẫn đủ mọi vai
+  trò để dựng một ngày (`tools/check_f1.py`).
+- **Nước tương → `Có đậu nành` và `Có gluten`.** Nước tương thường ủ cùng lúa
+  mì; một dòng công thức ghi "nước tương" không nói là hãng nào, nên nhãn
+  phải đúng cho mọi chai.
+- **`Có sữa / chế phẩm sữa` gắn cho 0 món là đúng**, không phải sót: không công
+  thức nào có nguyên liệu nhóm sữa (mã 10xxx). Hai món sinh tố dùng sữa đậu
+  nành.
+
+| Nhãn | Số món |
+|---|---:|
+| Có hải sản | 198 |
+| Giàu purin | 91 |
+| Có đậu nành | 24 |
+| Có gluten | 16 |
+| Có trứng | 15 |
+| Có đậu phộng | 2 |
+| Có sữa / chế phẩm sữa | 0 |
 
 ---
 

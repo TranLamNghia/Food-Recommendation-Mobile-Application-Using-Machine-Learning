@@ -4,7 +4,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1013",
@@ -44,7 +46,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1013",
@@ -79,7 +83,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 2,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1020",
@@ -163,7 +169,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1020",
@@ -242,7 +250,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1020",
@@ -371,7 +381,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1004",
@@ -407,7 +419,8 @@
     "dish_role": "main",
     "spice_level": 0,
     "tags": [
-      "Có trứng"
+      "Có trứng",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -529,7 +542,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1020",
@@ -722,7 +737,8 @@
     "dish_role": "main",
     "spice_level": 0,
     "tags": [
-      "Giàu purin"
+      "Giàu purin",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -758,7 +774,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1004",
@@ -865,7 +883,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 1,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1013",
@@ -945,7 +965,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1013",
@@ -985,7 +1007,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 1,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1013",
@@ -1064,7 +1088,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 1,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1020",
@@ -1175,7 +1201,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 2,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1020",
@@ -1210,7 +1238,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1020",
@@ -1245,7 +1275,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1020",
@@ -1280,7 +1312,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1013",
@@ -1486,7 +1520,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1004",
@@ -1520,7 +1556,8 @@
       "Có đậu nành",
       "Giàu chất xơ",
       "Món thuần chay",
-      "Món chay"
+      "Món chay",
+      "Có gluten"
     ],
     "ingredients": [
       {
@@ -1547,7 +1584,8 @@
     "dish_role": "snack",
     "spice_level": 0,
     "tags": [
-      "Có trứng"
+      "Có trứng",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -1580,7 +1618,8 @@
     "spice_level": 0,
     "tags": [
       "Có đậu nành",
-      "Món chay"
+      "Món chay",
+      "Có gluten"
     ],
     "ingredients": [
       {
@@ -1629,7 +1668,8 @@
     "tags": [
       "Có đậu nành",
       "Món thuần chay",
-      "Món chay"
+      "Món chay",
+      "Có gluten"
     ],
     "ingredients": [
       {
@@ -1809,7 +1849,8 @@
     "dish_role": "main",
     "spice_level": 3,
     "tags": [
-      "Có đậu phộng"
+      "Có đậu phộng",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -1845,7 +1886,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1020",
@@ -1913,7 +1956,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1004",
@@ -2141,7 +2186,8 @@
     "dish_role": "main",
     "spice_level": 0,
     "tags": [
-      "Có gluten"
+      "Có gluten",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -2172,7 +2218,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1020",
@@ -2210,7 +2258,8 @@
     "tags": [
       "Có đậu nành",
       "Món thuần chay",
-      "Món chay"
+      "Món chay",
+      "Có gluten"
     ],
     "ingredients": [
       {
@@ -2241,7 +2290,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1004",
@@ -2271,7 +2322,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1005",
@@ -2301,7 +2354,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1001",
@@ -2331,7 +2386,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1004",
@@ -2361,7 +2418,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1005",
@@ -2391,7 +2450,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1001",
@@ -2421,7 +2482,9 @@
     "category": "Món nước",
     "dish_role": "main",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "1004",

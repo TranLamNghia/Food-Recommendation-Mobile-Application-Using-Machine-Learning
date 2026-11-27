@@ -4,7 +4,9 @@
     "category": "Món nướng",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7017",
@@ -30,7 +32,8 @@
     "dish_role": "main",
     "spice_level": 0,
     "tags": [
-      "Có gluten"
+      "Có gluten",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -89,7 +92,9 @@
     "category": "Món nướng",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7003",
@@ -114,7 +119,9 @@
     "category": "Món nướng",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7011",
@@ -139,7 +146,9 @@
     "category": "Món nướng",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7017",
@@ -164,7 +173,9 @@
     "category": "Món nướng",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7021",

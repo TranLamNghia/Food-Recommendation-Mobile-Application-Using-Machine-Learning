@@ -45,29 +45,86 @@ FOODS_DIR = ROOT / "data" / "foods"
 # with fish sauce looks entirely normal in the CSV.
 ANIMAL_GROUPS = ("7", "8", "9", "10")
 
-# Allergenic ingredients: food code -> the tag that must be present. Omitting
-# a tag here is a genuine safety failure — someone with a peanut allergy gets
-# recommended a dish containing peanut, and no other check can see it because
-# the CSV holds only nutrition figures, not an ingredient list.
-ALLERGEN_INGREDIENTS = {
-    "3017": "Có đậu phộng",   # dried peanut
-    "3024": "Có đậu phộng",   # peanut flour
-    "3007": "Có đậu nành",    # soybean
-    "3021": "Có đậu nành",
-    "3022": "Có đậu nành",
-    "3025": "Có đậu nành",    # tofu
-    "3026": "Có đậu nành",
-    "3027": "Có đậu nành",
-    "3032": "Có đậu nành",
-    "13010": "Có đậu nành",   # soy sauce
-    "13022": "Có đậu nành",
-    "9001": "Có trứng",
-    "9002": "Có trứng",
-    "9004": "Có trứng",
-    "1022": "Có gluten",      # wheat egg noodles
-    "1012": "Có gluten",      # bread
-    "1018": "Có gluten",      # wheat flour
+# Allergenic ingredients: food code -> every tag that must be present.
+# Omitting a tag here is a genuine safety failure — someone with a peanut
+# allergy gets recommended a dish containing peanut, and no other check can
+# see it because the CSV holds only nutrition figures, not an ingredient list.
+#
+# The rule is **the recipe, and only the recipe**: a tag follows from an
+# ingredient written in `recipes/*.json`, never from how a dish is usually
+# served. A dish commonly eaten with a peanut dipping sauce whose recipe has
+# no peanut carries no peanut tag; the recipe is what the nutrition figures
+# describe, and the tags describe the same plate.
+ALLERGEN_INGREDIENTS: dict[str, tuple[str, ...]] = {
+    # Peanut, including the oil and the sweets made from it.
+    "3017": ("Có đậu phộng",),   # dried peanut
+    "3024": ("Có đậu phộng",),   # peanut flour
+    "6011": ("Có đậu phộng",),   # peanut oil
+    "11004": ("Có đậu phộng",),  # fried peanut
+    "12020": ("Có đậu phộng",),  # peanut candy
+    "12027": ("Có đậu phộng",),  # peanut jam
+    # Soy. Bean sprouts of soybean are soybean.
+    "3007": ("Có đậu nành",),    # soybean
+    "3021": ("Có đậu nành",),
+    "3022": ("Có đậu nành",),
+    "3025": ("Có đậu nành",),    # tofu
+    "3026": ("Có đậu nành",),
+    "3027": ("Có đậu nành",),
+    "3031": ("Có đậu nành",),
+    "3032": ("Có đậu nành",),    # soy milk
+    "3033": ("Có đậu nành",),
+    "4035": ("Có đậu nành",),    # soybean sprouts
+    "6010": ("Có đậu nành",),    # soybean oil
+    "13019": ("Có đậu nành",),   # tương with rice and maize
+    "13020": ("Có đậu nành",),   # tương with glutinous rice
+    # Soy sauce is brewed from soybean **and wheat** — the classic hidden
+    # gluten in coeliac guidance. Some Vietnamese brands use soybean alone,
+    # but a recipe line saying "nước tương" does not say which brand, and the
+    # tag has to hold for every bottle it could be.
+    "13010": ("Có đậu nành", "Có gluten"),
+    "13022": ("Có đậu nành", "Có gluten"),
+    # Wheat.
+    "1012": ("Có gluten",),      # bread
+    "1014": ("Có gluten",),      # fried wheat dough
+    "1018": ("Có gluten",),      # wheat flour
+    "1022": ("Có gluten",),      # wheat egg noodles
+    "12001": ("Có gluten",),     # rusk
+    "12002": ("Có gluten",),     # biscuits
+    "12004": ("Có gluten", "Có hải sản"),  # fish-shaped biscuits
+    "12011": ("Có gluten",),
+    # Milk outside group 10.
+    "6001": ("Có sữa / chế phẩm sữa",),   # butter
+    "6005": ("Có sữa / chế phẩm sữa",),   # butter-margarine blend
+    "12023": ("Có sữa / chế phẩm sữa",),  # milk sweets
+    "13023": ("Có trứng",),               # mayonnaise
+    # Fermented fish and shrimp sauces — nước mắm, mắm ruốc, mắm tôm. Made
+    # from anchovy and shrimp, so they carry the seafood allergen, and one
+    # spoonful of seasoning is enough. Seasoning is in 197 of 318 dishes;
+    # tagging it is the decision the project took knowing that.
+    **{code: ("Có hải sản",) for code in (
+        "13011", "13012", "13013", "13014",
+        "13015", "13016", "13017", "13018",
+    )},
 }
+
+# Whole food groups, by the leading digits of the code: every fish and
+# shellfish (8), every egg (9) and every milk product (10).
+ALLERGEN_GROUPS = {
+    "8": "Có hải sản",
+    "9": "Có trứng",
+    "10": "Có sữa / chế phẩm sữa",
+}
+
+
+def allergen_tags(code: str) -> set[str]:
+    """The allergen tags one ingredient forces onto any dish that uses it."""
+    code = str(code)
+    tags = set(ALLERGEN_INGREDIENTS.get(code, ()))
+    group = code[:-3] if len(code) > 3 else code
+    if group in ALLERGEN_GROUPS:
+        tags.add(ALLERGEN_GROUPS[group])
+    return tags
+
 
 # High-purine ingredients — the basis for the `Giàu purin` tag used for gout.
 #
@@ -244,18 +301,23 @@ def compose(recipe: dict, fct: dict[str, dict]) -> tuple[dict, list[str]]:
     # An allergen implied by an ingredient has to appear in the tags.
     missing_allergens = set()
     for item in recipe["ingredients"]:
-        needed = ALLERGEN_INGREDIENTS.get(str(item["code"]))
-        if needed and needed not in tags:
+        for needed in allergen_tags(item["code"]) - tags:
             missing_allergens.add(f"{needed} ({item.get('label', item['code'])})")
     if missing_allergens:
         warnings.append(
             "MISSING ALLERGEN TAG: " + ", ".join(sorted(missing_allergens))
         )
 
-    # Seafood in the recipe has to be declared too.
-    if any(str(i["code"]).startswith("8") for i in recipe["ingredients"]):
-        if "Có hải sản" not in tags:
-            warnings.append("MISSING ALLERGEN TAG: Có hải sản")
+    # And the other way: an allergen tag no ingredient accounts for. Over-
+    # tagging looks safe but is not free — it hides a dish from everyone with
+    # that allergy, and it is how "Bánh cuốn" came to say gluten while its
+    # recipe meant rice flour.
+    implied = set().union(*(allergen_tags(i["code"]) for i in recipe["ingredients"]))
+    unexplained = {t for t in tags if t.startswith("Có ")} - implied
+    if unexplained:
+        warnings.append(
+            "ALLERGEN TAG WITH NO INGREDIENT: " + ", ".join(sorted(unexplained))
+        )
 
     # A high-purine ingredient has to carry the tag for gout patients.
     purine_src = [
@@ -309,19 +371,19 @@ def main() -> int:
     parser.add_argument("recipes", nargs="+", type=Path)
     parser.add_argument(
         "--write", action="store_true",
-        help="overwrite data/foods/<category>.csv instead of only printing",
+        help="overwrite data/foods/<recipe file>.csv instead of only printing",
     )
     args = parser.parse_args()
 
     fct = load_ingredients()
-    by_category: dict[str, list[dict]] = {}
+    by_file: dict[str, list[dict]] = {}
     total_warnings = 0
 
     for path in args.recipes:
         recipes = json.loads(path.read_text(encoding="utf-8"))
         for recipe in recipes:
             row, warnings = compose(recipe, fct)
-            by_category.setdefault(row["category"], []).append(row)
+            by_file.setdefault(path.stem, []).append(row)
 
             kcal = float(row["calories_kcal"]) if row["calories_kcal"] else 0
             check = (
@@ -349,10 +411,9 @@ def main() -> int:
         # holds a Vietnamese name with diacritics and spaces — using it as a
         # file name would produce "Món luộc hấp.csv" next to
         # "mon_luoc_hap.csv", two files for one group and the data counted
-        # twice.
-        stem = args.recipes[0].stem if len(args.recipes) == 1 else None
-        for category, rows in by_category.items():
-            path = FOODS_DIR / f"{stem or category}.csv"
+        # twice. Keyed per recipe file, so `recipes/*.json` works in one run.
+        for stem, rows in by_file.items():
+            path = FOODS_DIR / f"{stem}.csv"
             with path.open("w", newline="", encoding="utf-8") as handle:
                 writer = csv.DictWriter(handle, fieldnames=CSV_COLUMNS)
                 writer.writeheader()

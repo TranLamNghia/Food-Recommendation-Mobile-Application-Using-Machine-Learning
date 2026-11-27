@@ -830,10 +830,14 @@ def check_popularity() -> None:
 def check_daily_limits() -> None:
     print("11. Hard daily limits — ceilings, floors and what remains")
 
-    # The scenario comes from the interface mock-up, and every number is a
-    # real one in `nutrition_rec`. Keeping both places on the SAME numbers is
-    # deliberate: if the formula changes, this check fails immediately rather
-    # than letting the mock-up and the code drift apart silently.
+    # The scenario comes from the interface mock-up, and every number was a
+    # real one in `nutrition_rec` when it was written. Keeping both places on
+    # the SAME numbers is deliberate: if the formula changes, this check fails
+    # immediately rather than letting the mock-up and the code drift apart
+    # silently. One row has since moved: Bánh cuốn nóng's recipe used wheat
+    # flour where it meant rice flour, and corrected it reads sodium 805.1 and
+    # no published purine. The arithmetic below does not depend on which dish
+    # the figures came from, so they stay as the mock-up shows them.
     #
     #   eaten    Bánh cuốn nóng             sodium 807.9   purine  76.2
     #   planned  Cơm gạo lứt + giá đậu nành sodium  20.8   purine  96.0

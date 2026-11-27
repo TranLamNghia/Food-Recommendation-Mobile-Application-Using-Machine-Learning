@@ -1004,7 +1004,7 @@ def check_daily_limits_sql(db: str) -> None:
                 "FROM foods f JOIN food_nutrition fn ON fn.food_id = f.id "
                 "WHERE f.name IN (%s, %s, %s, %s)",
                 (
-                    "Bánh cuốn nóng", "Canh chua chay", "Cá chiên xù",
+                    "Bánh xèo miền Tây", "Canh chua chay", "Cá chiên xù",
                     "Bắp cải luộc",
                 ),
             )
@@ -1029,7 +1029,7 @@ def check_daily_limits_sql(db: str) -> None:
                 "INSERT INTO food_diary (id, user_id, food_id, ate_on, "
                 "meal_type, portion_multiplier, created_at) "
                 "VALUES (UUID(), %s, %s, %s, 'breakfast', 0.50, NOW())",
-                (uid, foods["Bánh cuốn nóng"]["id"], day),
+                (uid, foods["Bánh xèo miền Tây"]["id"], day),
             )
 
             cur.execute(
@@ -1054,7 +1054,7 @@ def check_daily_limits_sql(db: str) -> None:
                 # A replaced slot: must count Bắp cải luộc, NOT Cá chiên xù.
                 ("Cá chiên xù", "replaced", 1.00, "Bắp cải luộc"),
                 # With a matching diary entry -> the convention is respected.
-                ("Bánh cuốn nóng", "eaten", 1.00, None),
+                ("Bánh xèo miền Tây", "eaten", 1.00, None),
                 # With NO diary entry -> `check_double_counting` must catch it.
                 ("Cá chiên xù", "eaten", 1.00, None),
                 ("Bắp cải luộc", "skipped", 1.00, None),
@@ -1077,10 +1077,10 @@ def check_daily_limits_sql(db: str) -> None:
 
         # -- Each total against the hand-summed figure --
         eaten = eaten_totals(cn, uid, day)
-        expected_eaten = sodium["Bánh cuốn nóng"] * 0.5
+        expected_eaten = sodium["Bánh xèo miền Tây"] * 0.5
         approx(
             eaten.totals["sodium_mg"], expected_eaten,
-            "eaten: sodium = 0.5 servings of Bánh cuốn nóng",
+            "eaten: sodium = 0.5 servings of Bánh xèo miền Tây",
         )
 
         planned = planned_totals(cn, uid, day)
@@ -1097,7 +1097,7 @@ def check_daily_limits_sql(db: str) -> None:
         check(
             abs(
                 planned.totals["sodium_mg"]
-                - (expected_planned + sodium["Bánh cuốn nóng"])
+                - (expected_planned + sodium["Bánh xèo miền Tây"])
             ) > 1.0,
             "an `eaten` slot is NOT added to the plan — adding it would be "
             "double counting",
@@ -1160,7 +1160,7 @@ def check_daily_limits_sql(db: str) -> None:
                 "the purine threshold is 400 mg",
             )
             expected_purine = (
-                purine["Bánh cuốn nóng"] * 0.5
+                purine["Bánh xèo miền Tây"] * 0.5
                 + purine["Canh chua chay"]
                 + purine["Cá chiên xù"] * 2.0
                 + purine["Bắp cải luộc"]
@@ -1314,7 +1314,7 @@ def check_daily_limits_sql(db: str) -> None:
         )
         check(
             bool(flagged) and flagged[0]["food_name"] == "Cá chiên xù",
-            "the one caught is Cá chiên xù; Bánh cuốn nóng has a diary entry "
+            "the one caught is Cá chiên xù; Bánh xèo miền Tây has a diary entry "
             "so it is skipped",
         )
     finally:

@@ -65,7 +65,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4086",
@@ -118,7 +120,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4015",
@@ -143,7 +147,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4001",
@@ -168,7 +174,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4002",
@@ -193,7 +201,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4003",
@@ -218,7 +228,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4004",
@@ -243,7 +255,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4007",
@@ -268,7 +282,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4010",
@@ -293,7 +309,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4011",
@@ -488,7 +506,8 @@
     "spice_level": 0,
     "tags": [
       "Có hải sản",
-      "Giàu purin"
+      "Giàu purin",
+      "Có đậu nành"
     ],
     "ingredients": [
       {
@@ -570,7 +589,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4053",
@@ -595,7 +616,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4054",
@@ -620,7 +643,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4055",
@@ -645,7 +670,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4057",
@@ -670,7 +697,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4058",
@@ -695,7 +724,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4059",
@@ -721,7 +752,8 @@
     "dish_role": "soup",
     "spice_level": 0,
     "tags": [
-      "Có đậu nành"
+      "Có đậu nành",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -747,7 +779,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4070",
@@ -800,7 +834,9 @@
     "category": "Món canh",
     "dish_role": "soup",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4098",
@@ -828,7 +864,8 @@
     "tags": [
       "Món chay",
       "Món thuần chay",
-      "Có đậu nành"
+      "Có đậu nành",
+      "Có gluten"
     ],
     "ingredients": [
       {
@@ -862,7 +899,8 @@
     "tags": [
       "Món chay",
       "Món thuần chay",
-      "Có đậu nành"
+      "Có đậu nành",
+      "Có gluten"
     ],
     "ingredients": [
       {

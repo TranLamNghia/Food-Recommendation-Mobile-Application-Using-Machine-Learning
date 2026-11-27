@@ -49,7 +49,8 @@
     "dish_role": "side_protein",
     "spice_level": 0,
     "tags": [
-      "Có trứng"
+      "Có trứng",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -91,7 +92,8 @@
     "dish_role": "side_protein",
     "spice_level": 0,
     "tags": [
-      "Có trứng"
+      "Có trứng",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -123,7 +125,8 @@
     "dish_role": "side_protein",
     "spice_level": 0,
     "tags": [
-      "Có đậu nành"
+      "Có đậu nành",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -183,7 +186,9 @@
     "category": "Món chiên rán",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7005",
@@ -208,7 +213,9 @@
     "category": "Món chiên rán",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7013",
@@ -233,7 +240,9 @@
     "category": "Món chiên rán",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7018",

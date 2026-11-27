@@ -386,7 +386,8 @@
     "spice_level": 0,
     "tags": [
       "Món chay",
-      "Món thuần chay"
+      "Món thuần chay",
+      "Có đậu nành"
     ],
     "ingredients": [
       {
@@ -492,7 +493,9 @@
     "category": "Món luộc hấp",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7003",
@@ -517,7 +520,9 @@
     "category": "Món luộc hấp",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7005",
@@ -542,7 +547,9 @@
     "category": "Món luộc hấp",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7011",
@@ -567,7 +574,9 @@
     "category": "Món luộc hấp",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7013",
@@ -592,7 +601,9 @@
     "category": "Món luộc hấp",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7017",
@@ -617,7 +628,9 @@
     "category": "Món luộc hấp",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7018",
@@ -642,7 +655,9 @@
     "category": "Món luộc hấp",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7021",

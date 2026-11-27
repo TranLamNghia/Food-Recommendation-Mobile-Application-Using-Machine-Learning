@@ -4,7 +4,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4083",
@@ -34,7 +36,9 @@
     "category": "Món xào",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7003",
@@ -97,7 +101,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4036",
@@ -122,7 +128,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4011",
@@ -152,7 +160,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4015",
@@ -182,7 +192,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4016",
@@ -212,7 +224,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4021",
@@ -242,7 +256,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4027",
@@ -272,7 +288,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4030",
@@ -302,7 +320,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4031",
@@ -332,7 +352,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4032",
@@ -362,7 +384,10 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản",
+      "Có đậu nành"
+    ],
     "ingredients": [
       {
         "code": "4035",
@@ -392,7 +417,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4036",
@@ -422,7 +449,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4042",
@@ -452,7 +481,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4052",
@@ -482,7 +513,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4053",
@@ -512,7 +545,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4054",
@@ -542,7 +577,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4055",
@@ -572,7 +609,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4057",
@@ -602,7 +641,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4058",
@@ -632,7 +673,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4059",
@@ -662,7 +705,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4063",
@@ -692,7 +737,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4068",
@@ -722,7 +769,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4076",
@@ -752,7 +801,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4098",
@@ -780,7 +831,8 @@
     "tags": [
       "Món chay",
       "Món thuần chay",
-      "Có đậu nành"
+      "Có đậu nành",
+      "Có gluten"
     ],
     "ingredients": [
       {
