@@ -1850,6 +1850,16 @@ def main(argv: list[str] | None = None) -> int:
                          - round(100 * micro["consumed"] / micro["rda"], 1))
                   <= 0.1,
                   f"{micro['consumed']}/{micro['rda']} != {micro['pct']}%")
+        # The test user is a man of 22: NIN 2016's 20-29 row, with iron and
+        # zinc read at the middle of their axes (10 % bioavailability,
+        # medium absorption). Each figure is the one the book prints.
+        equals("the micronutrient targets are NIN 2016's for a man of 22, "
+               "plus WHO's fibre",
+               {m["nutrient"]: m["rda"]
+                for m in summary.get("micronutrients") or []},
+               {"calcium_mg": 800.0, "fiber_g": 25.0, "iron_mg": 11.9,
+                "vitamin_a_mcg": 850.0, "vitamin_c_mg": 100.0,
+                "zinc_mg": 10.0})
         check("no macronutrient appears among the micronutrients, which "
               "would send the same figure twice",
               not ({m["nutrient"] for m in

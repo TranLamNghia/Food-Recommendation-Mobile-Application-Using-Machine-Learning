@@ -156,7 +156,7 @@ CREATE TABLE rda_reference (
     -- vi phạm khóa ngay ở chất sắt, vì ba mức giá trị sinh học là ba dòng
     -- cùng (giới tính, tuổi, 'iron_mg').
     --
-    -- Nhưng `qualifier` để trống ở mọi chất không phân mức hấp thu (12/12
+    -- Nhưng `qualifier` để trống ở mọi chất không phân mức hấp thu (94/204
     -- dòng hiện tại), mà MySQL coi MỌI `NULL` là khác nhau — nên khóa đi
     -- thẳng qua `qualifier` sẽ không chặn trùng ở đúng những dòng đó. Phép
     -- quy đổi `NULL` -> `''` nằm ngay trong khóa, dạng khóa hàm (MySQL

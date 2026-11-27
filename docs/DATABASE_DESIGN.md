@@ -822,7 +822,7 @@ CREATE TABLE rda_reference (
 ```
 
 **Vì sao khóa `uq_rda` phải đi qua `COALESCE`.** `qualifier` để trống ở mọi
-chất không phân mức hấp thu — hiện là 12/12 dòng. MySQL coi **mọi `NULL` là
+chất không phân mức hấp thu — hiện là 94/204 dòng. MySQL coi **mọi `NULL` là
 khác nhau**, nên một khóa `UNIQUE` đi thẳng qua `qualifier` sẽ không chặn
 trùng ở đúng những dòng đó. Đổi `NULL` thành chuỗi rỗng thì khóa mới cắn:
 chèn lại y nguyên một dòng đã có nay báo
