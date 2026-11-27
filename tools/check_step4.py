@@ -44,7 +44,6 @@ from ml.menu_builder import (  # noqa: E402
     NUTRIENT_OF_FOOD,
     ROLE_FROM_DART,
     SUPPORTED_NUTRIENTS,
-    UNUSED_ROLES,
     DailyPlan,
     MenuBuilder,
     NutrientTarget,
@@ -226,13 +225,19 @@ def check_structure() -> None:
         f"every role in the meal structure exists in the schema ENUM, got "
         f"{sorted(used - set(SCHEMA_ROLES))} outside it",
     )
-    # The limitation the port inherits, asserted so it cannot be forgotten:
-    # two roles are in the ENUM and in no meal, so those foods are
-    # unreachable. The builder reports it in `warnings`.
+    # Every role in the ENUM has a place in some meal — otherwise the foods
+    # carrying it can never be selected, which is how 46 desserts and drinks
+    # once sat in the catalogue unused.
     check(
-        set(UNUSED_ROLES) == set(SCHEMA_ROLES) - used,
-        f"UNUSED_ROLES lists exactly the roles no meal asks for, got "
+        used == set(SCHEMA_ROLES),
+        f"every schema role appears in some meal, missing "
         f"{sorted(set(SCHEMA_ROLES) - used)}",
+    )
+    required = {r for s in MEAL_STRUCTURE.values() for r in s.required}
+    check(
+        not required & {"dessert", "drink"},
+        "dessert and drink are never required — a day without fruit is "
+        "still a day",
     )
     check(
         all(s.required for s in MEAL_STRUCTURE.values()),
@@ -475,17 +480,21 @@ def check_missing_roles() -> None:
         "and that a meal came out short",
     )
 
-    # An unreachable role is reported too: `dessert` and `drink` are in the
-    # schema and in no meal.
+    # A dessert is a serving like any optional one: it can land at lunch or
+    # dinner, never at breakfast or the snack.
     with_dessert = catalogue() + [food("d1", "dessert", 150)]
     plan = build(builder(with_dessert))
+    placed = [
+        s.meal_type for s in plan.slots
+        for i in s.items if i.food.dish_role == "dessert"
+    ]
     check(
-        any("never be selected" in w for w in plan.warnings),
-        f"foods whose role no meal asks for are reported, got {plan.warnings}",
+        set(placed) <= {"lunch", "dinner"},
+        f"a dessert is placed only where a meal lists it, got {placed}",
     )
     check(
-        all(i.food.dish_role != "dessert" for i in plan.items),
-        "and are indeed never selected",
+        not any("never be selected" in w for w in plan.warnings),
+        f"no role is reported unreachable any more, got {plan.warnings}",
     )
 
 

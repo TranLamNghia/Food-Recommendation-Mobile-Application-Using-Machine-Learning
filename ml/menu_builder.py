@@ -36,14 +36,15 @@ This file follows the schema, because the schema is what the data has.
 compare the two implementations, and so that whoever moves the Flutter app
 off its mocks has the translation written down rather than guessed.
 
-## A limitation this port inherits
+## Dessert and drink
 
-The meal structure uses five of the seven roles. `dessert` and `drink` appear
-in no meal, so 46 of the 318 active foods can never be selected. That comes
-straight from the Dart structure and is kept rather than silently extended —
-adding a dessert serving to every day is a product decision, not a port. The
-plan reports it in `DailyPlan.warnings` instead of leaving it to be
-discovered.
+The structure first ported from Dart used five of the seven roles, so the 46
+`dessert` and `drink` foods could never be selected. They are now
+**optional** servings — a drink at breakfast, a dessert at lunch and at
+dinner — never required ones: a day with no fruit is still a day, and F1 can
+leave a user with few of either. Like every optional serving they are added
+only by the top-up phases, and only while they bring the day's energy closer
+to its target, so a plan already on target gains no dessert.
 
 ## Note on language
 
@@ -104,9 +105,13 @@ class MealShape:
 #: Ported from `menu_builder.dart:31`, translated into the schema's role
 #: codes. See the note on vocabulary at the top of this file.
 MEAL_STRUCTURE: dict[str, MealShape] = {
-    "breakfast": MealShape(required=("main",), optional=("snack",)),
-    "lunch": MealShape(required=("main", "side_protein"), optional=("soup",)),
-    "dinner": MealShape(required=("main", "side_veg"), optional=("side_protein",)),
+    "breakfast": MealShape(required=("main",), optional=("snack", "drink")),
+    "lunch": MealShape(
+        required=("main", "side_protein"), optional=("soup", "dessert")
+    ),
+    "dinner": MealShape(
+        required=("main", "side_veg"), optional=("side_protein", "dessert")
+    ),
     "snack": MealShape(required=("snack",)),
 }
 
@@ -123,11 +128,9 @@ ROLE_FROM_DART: dict[str, str] = {
     "Món rau": "side_veg",
     "Món canh": "soup",
     "Món phụ": "snack",
+    "Tráng miệng": "dessert",
+    "Đồ uống": "drink",
 }
-
-#: Roles the meal structure never asks for. Reported, not corrected — see the
-#: limitation noted at the top.
-UNUSED_ROLES: tuple[str, ...] = ("dessert", "drink")
 
 
 # ── Day-level nutrient constraints ────────────────────────────────────
@@ -790,11 +793,11 @@ class MenuBuilder:
                 "either rebuilt or kept, not both."
             )
 
-        # A kept serving in one of `UNUSED_ROLES` is passed through rather
-        # than refused: the row exists in `meal_plan_items`, so a plan
-        # containing it has to remain readable, and it still counts towards
-        # the day's energy. `MEAL_STRUCTURE` simply has no slot that could
-        # have produced it, which is a product question, not a bad input.
+        # A kept serving whose role its meal does not list (a dessert the
+        # user logged at breakfast, say) is passed through rather than
+        # refused: the row exists in `meal_plan_items`, so a plan containing
+        # it has to remain readable, and it still counts towards the day's
+        # energy.
         return {meal: list(items) for meal, items in kept.items()}
 
     # -- warnings ------------------------------------------------------
@@ -802,15 +805,6 @@ class MenuBuilder:
     def _input_warnings(self) -> list[str]:
         out: list[str] = []
         roles = {f.dish_role for f in self.candidates}
-        unreachable = sorted(r for r in UNUSED_ROLES if r in roles)
-        if unreachable:
-            n = sum(1 for f in self.candidates if f.dish_role in unreachable)
-            out.append(
-                f"{n} candidate foods have a role no meal asks for "
-                f"({', '.join(unreachable)}), so they can never be selected. "
-                "MEAL_STRUCTURE covers five of the seven roles — see the note "
-                "in ml/menu_builder.py."
-            )
         for meal in MEAL_TYPES:
             for role in MEAL_STRUCTURE[meal].required:
                 if role not in roles:

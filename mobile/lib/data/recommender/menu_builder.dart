@@ -30,17 +30,19 @@ class _MealShape {
 }
 
 const _mealStructure = <MealType, _MealShape>{
+  // Dessert and drink are optional only: a day with no fruit is still a
+  // day. See "Dessert and drink" in ml/menu_builder.py.
   MealType.breakfast: _MealShape(
     required: ['Món chính'],
-    optional: ['Món phụ'],
+    optional: ['Món phụ', 'Đồ uống'],
   ),
   MealType.lunch: _MealShape(
     required: ['Món chính', 'Món mặn'],
-    optional: ['Món canh'],
+    optional: ['Món canh', 'Tráng miệng'],
   ),
   MealType.dinner: _MealShape(
     required: ['Món chính', 'Món rau'],
-    optional: ['Món mặn'],
+    optional: ['Món mặn', 'Tráng miệng'],
   ),
   MealType.snack: _MealShape(required: ['Món phụ']),
 };

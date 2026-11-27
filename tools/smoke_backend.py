@@ -1005,7 +1005,9 @@ def main(argv: list[str] | None = None) -> int:
         equals(
             "mealType returns exactly the roles a lunch can hold",
             sorted({i["dishRole"] for i in (lunch or {}).get("items", [])}),
-            ["main", "side_protein", "soup"],
+            # Dessert is an optional serving at lunch since the 46 desserts
+            # and drinks were given a place in the meal structure.
+            ["dessert", "main", "side_protein", "soup"],
         )
 
         status, light = call(
