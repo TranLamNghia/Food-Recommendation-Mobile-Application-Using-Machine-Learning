@@ -1015,7 +1015,7 @@ def check_daily_limits() -> None:
 
     # A food missing a measurement for a limited nutrient must NOT be quietly
     # treated as fitting — but must not be treated as exceeding either. It is
-    # simply undecidable. `purine_mg` is absent for 248 of 318 foods, so
+    # simply undecidable. `purine_mg` is absent for 262 of 339 foods, so
     # folding the unknown group into the fitting group would make the purine
     # ceiling essentially unreachable.
     missing = classify_foods(today_status, [{"id": "f9", "name": "Món lạ"}])

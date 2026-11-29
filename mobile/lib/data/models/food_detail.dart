@@ -78,7 +78,7 @@ class FoodDetail {
 /// The `food_nutrition` row, per serving.
 ///
 /// Every field is nullable and `null` is **not** 0. The Vietnamese food
-/// composition table publishes purine for 70 of 318 dishes, and leaves gaps
+/// composition table publishes purine for 77 of 339 dishes, and leaves gaps
 /// in the micronutrients too; showing 0 mg where the answer is "nobody
 /// measured it" is a false statement in a health app, and it is the kind that
 /// reads as reassuring.

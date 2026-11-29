@@ -112,19 +112,20 @@ class Food:
 
         **Why the denominator is serving weight, not carbohydrate.** v1 used
         `sugar_g / carbs_g`, and it broke on low-carbohydrate dishes: the
-        ratio explodes when the denominator is small. Measured over the 318
-        real foods, **46 of them clamped to exactly 1.000** — 14% of the
+        ratio explodes when the denominator is small. Measured over the 339
+        real foods, **28 of them clamped to exactly 1.000** — 8% of the
         catalogue reading as "maximally sweet" — and among them were *boiled
-        egg* (0.6 g carbohydrate) and *chive and tofu soup* (2.2 g), sitting
-        level with *banana* and *pomegranate juice*. When those cannot be
+        egg* (0.5 g carbohydrate) and *chive and tofu soup* (2.2 g), sitting
+        level with *pomegranate juice* and *ripe mango*. When those cannot be
         told apart on this dimension, Rocchio **cannot learn a sweet
         preference**: it is a noise dimension, not a feature.
 
         Switching the denominator to `serving_size_g` keeps the original
         intent — still a density, still independent of portion size — but the
         denominator is a whole serving weight, so it is never anomalously
-        small. After the change: 1 food of 318 at the maximum, boiled egg
-        0.036, chive soup 0.074, watermelon 0.279, banana 1.000.
+        small. After the change: 1 food of 339 at the maximum, boiled egg
+        0.048, chive soup 0.099, watermelon 0.374, banana 0.735,
+        pomegranate juice 1.000.
 
         Returns the **raw** density; min-max normalisation is done by
         `FeatureSpace`, the same way as sodium and fiber, because "sweet" is

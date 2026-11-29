@@ -8,11 +8,13 @@ import 'package:flutter/material.dart';
 /// a Vietnamese meal without a *món mặn* is not a meal, which is why
 /// `side_protein` and `side_veg` are two roles and not one.
 ///
-/// [dessert] and [drink] are in the ENUM and are **not** in
-/// `MEAL_STRUCTURE`, so step 4 never picks them: 46 of the 318 dishes in the
-/// catalogue can be looked up and eaten but never suggested. That is a gap in
-/// the data, recorded in `DOC_DEVIATIONS.md`, not something this enum should
-/// paper over by leaving them out.
+/// [soup], [dessert] and [drink] are **optional** servings in step 4's
+/// `MEAL_STRUCTURE`, not missing from it: a drink at breakfast, a dessert
+/// at lunch and at dinner, a soup wherever one fits. Optional means a day
+/// already on its energy target gains none of them — they are added only
+/// while it is still short, so they cannot push it over. 46 of the 339
+/// dishes carry [dessert] or [drink], and no meal could hold one until
+/// `feat(ml): give desserts and drinks an optional place in the day`.
 enum DishRole {
   main('main', 'Món chính'),
   sideProtein('side_protein', 'Món mặn'),
@@ -114,8 +116,8 @@ class Food {
   /// Purine in milligrams per serving, **possibly absent**.
   ///
   /// The `double?` type is deliberate, and `null` is NOT 0. The food
-  /// composition table only publishes purine for 70 of 318 dishes, so for the
-  /// other 248 the right answer is "unknown", not "contains no purine".
+  /// composition table only publishes purine for 77 of 339 dishes, so for the
+  /// other 262 the right answer is "unknown", not "contains no purine".
   ///
   /// This field used to be left out altogether, for the reason recorded in
   /// `NutrientTarget.valueOf`: adding it while treating absence as 0 would
@@ -150,16 +152,16 @@ class Food {
   ///
   /// **Why the denominator is [servingSizeG] and not [carb].** An earlier
   /// version used `sugar / carb`, and it broke on low-carbohydrate dishes:
-  /// the ratio explodes when the denominator is small. Measured over 318 real
-  /// dishes, **46 of them were clamped to exactly 1.0** — 14 % of the
-  /// catalogue reading as "maximally sweet" — among them *boiled egg* (0.6 g
+  /// the ratio explodes when the denominator is small. Measured over 339 real
+  /// dishes, **28 of them were clamped to exactly 1.0** — 8 % of the
+  /// catalogue reading as "maximally sweet" — among them *boiled egg* (0.5 g
   /// of carbohydrate) and *chive and tofu soup* (2.2 g) sitting level with
-  /// *sugar banana* and *pomegranate juice*. If those cannot be told apart on
+  /// *ripe mango* and *pomegranate juice*. If those cannot be told apart on
   /// this dimension then Rocchio **cannot learn a preference for sweetness**:
   /// it is a dimension full of noise, not a feature.
   ///
-  /// After changing the denominator: 1 of 318 dishes at the maximum, boiled
-  /// egg 0.048, chive soup 0.099, watermelon 0.374, sugar banana 0.564,
+  /// After changing the denominator: 1 of 339 dishes at the maximum, boiled
+  /// egg 0.048, chive soup 0.099, watermelon 0.374, banana 0.735,
   /// pomegranate juice 1.000.
   ///
   /// Returns the **raw** concentration; the min-max normalisation is done by

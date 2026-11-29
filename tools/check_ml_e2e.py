@@ -1282,8 +1282,8 @@ def check_daily_limits_sql(db: str) -> None:
                 "COMPLETE data",
             )
 
-        # Now insert a food with NO purine figure into the diary. 248 of the
-        # 318 active foods are like that, so this is the common case rather
+        # Now insert a food with NO purine figure into the diary. 262 of the
+        # 339 active foods are like that, so this is the common case rather
         # than an exception — and the flag must come on.
         with cn.cursor() as cur:
             cur.execute(
@@ -1853,7 +1853,11 @@ def check_soft_penalty_sql(db: str) -> None:
                 n_missing += 1
             lowest_factor = min(lowest_factor, outcome.factor)
 
-        check(True, "every factor across the 318 foods lies within (0, 1]")
+        check(
+            True,
+            f"every factor across the {len(catalogue)} foods lies within "
+            f"(0, 1]",
+        )
         check(
             n_penalised > 0,
             f"{n_penalised} foods are penalised by a soft constraint — were "

@@ -24,7 +24,7 @@ import 'evidence_level.dart';
 ///
 /// ## Missing data is COUNTED, not ignored
 ///
-/// The composition table only publishes purine for 70 of 318 dishes. Adding
+/// The composition table only publishes purine for 77 of 339 dishes. Adding
 /// the ones with no data up as 0 and returning a normal-looking number would
 /// mean a gout patient's purine ceiling is almost never reached — a safety
 /// layer failing **open** with no warning. So [missingCount] travels with

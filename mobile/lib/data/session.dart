@@ -420,7 +420,7 @@ class AppSession extends ChangeNotifier {
   // ONLINE: POST /onboarding/candidates/count — §7.4.3.
   //
   // OFFLINE: the Dart copy of the filter, over the mock catalogue. Numbers
-  // out of 30 rather than out of 318, which is what the offline catalogue
+  // out of 30 rather than out of 339, which is what the offline catalogue
   // holds — the screen prints whatever [CandidateCount.totalFoods] says
   // rather than a figure of its own, so both modes read correctly.
   //
@@ -670,7 +670,7 @@ class AppSession extends ChangeNotifier {
   //
   // Twice because `?mark=` takes one value. The alternative — one unfiltered
   // page carrying each row's `mark` — would be four pages of 100 over a
-  // 318-dish catalogue, to find what is usually a handful of dishes.
+  // 339-dish catalogue, to find what is usually a handful of dishes.
   Future<void> _pullMarks() async {
     final api = _foods;
     if (api == null) return;

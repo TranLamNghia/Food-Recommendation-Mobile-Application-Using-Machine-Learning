@@ -233,8 +233,9 @@ class PredictResponse(BaseModel):
     #:
     #: Sent because the backend can no longer work this out for itself: it
     #: does not assemble the candidate set any more. The pair is what a
-    #: `422 RULE_TOO_RESTRICTIVE` answer to the user is built from — "318
-    #: foods, 2 left" is an explanation, while "no feasible plan" is not. It
+    #: `422 RULE_TOO_RESTRICTIVE` answer to the user is built from — "2
+    #: foods left of the whole catalogue" is an explanation, while "no
+    #: feasible plan" is not. It
     #: is NOT the per-role breakdown of §7.6 (`foodsRemaining`); Step 4 knows
     #: the roles, this service does not.
     nFoodsBeforeF1: int
@@ -775,8 +776,9 @@ def predict(request: PredictRequest) -> PredictResponse:
         # `limit` must never truncate. With a candidate list it equals the
         # number sent; without one it is `None`, meaning the whole catalogue.
         # `recommend` defaults to 20, and leaving that would return 20 scores
-        # for 318 foods with the other 298 treated as if they did not exist —
-        # a silent truncation in the middle of Step 3.
+        # for the whole catalogue, with every food past the twentieth
+        # treated as if it did not exist — a silent truncation in the
+        # middle of Step 3.
         result = recommend(
             cn,
             request.userId,
@@ -799,8 +801,8 @@ def predict(request: PredictRequest) -> PredictResponse:
             # back from: F1 is the safety layer, and an empty result is it
             # saying this person may eat none of these foods. Now that the
             # default is the whole catalogue, the message has to say which
-            # case it is — "all 12 foods you asked about" and "all 318 foods
-            # that exist" lead to very different answers to the user.
+            # case it is — "all 12 foods you asked about" and "every food
+            # that exists" lead to very different answers to the user.
             asked = (
                 f"the {len(request.candidateFoodIds)} foods sent"
                 if request.candidateFoodIds is not None
@@ -1144,7 +1146,7 @@ def candidates_count(
     """§7.4 — how many foods are left after the conditions ticked so far.
 
     What the onboarding filter screen calls after every answer, so the user
-    watches the catalogue narrow: 318 → 228 → 116. It writes nothing and
+    watches the catalogue narrow with every answer. It writes nothing and
     reads no saved condition; the set is whatever the request carries.
 
     Only **hard** rules narrow the count, because only they decide whether a
@@ -1462,7 +1464,7 @@ class DailyLimitOut(BaseModel):
     #: the limit, and a screen that showed "còn 250 mg" would be stating
     #: something nobody measured. `ml/daily_limits.py` adds 0 for a missing
     #: value and raises this count instead of excluding the dish, because
-    #: blocking on absent data would exclude 248 of 318 foods.
+    #: blocking on absent data would exclude 262 of 339 foods.
     missingEaten: int
     missingPlanned: int
 

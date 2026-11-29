@@ -173,8 +173,8 @@ public sealed class SurveyController(
 
         foreach (var warning in deck.Required.Warnings)
         {
-            // Information, not warning: these describe the catalogue (294 of
-            // 318 foods are not spicy), and they are true on every call. At
+            // Information, not warning: these describe the catalogue (307 of
+            // 339 foods are not spicy), and they are true on every call. At
             // warning level they would train everyone to ignore the log.
             log.LogInformation("Survey deck for {User}: {Warning}",
                                uid, warning);

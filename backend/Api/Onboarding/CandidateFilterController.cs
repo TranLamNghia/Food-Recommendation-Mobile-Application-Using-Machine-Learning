@@ -17,8 +17,8 @@ namespace Api.Onboarding;
 /// swipe thirty cards. A card could then be a food the user must not eat —
 /// they had declared gout after the deck was drawn — and the swipe was spent
 /// on a dish the system had already ruled out. Asking this endpoint after
-/// each answer narrows the pool as the user answers (318 → 228 → 116), so
-/// the deck drawn at the end satisfies every condition by construction.</para>
+/// each answer narrows the pool as the user answers, so the deck drawn at
+/// the end satisfies every condition by construction.</para>
 ///
 /// <para><b>Nothing is saved.</b> The conditions in the request are what the
 /// user has ticked, not what is on file, and the ML service is told to ignore

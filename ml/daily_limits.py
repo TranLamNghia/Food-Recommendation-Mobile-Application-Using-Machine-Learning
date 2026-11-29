@@ -37,9 +37,9 @@ is no longer in the plan. A `skipped` slot counts for nothing.
 ## Missing measurements — why they have to be counted, not ignored
 
 `food_nutrition` has many NULL cells, and for one nutrient a great many:
-**248 of 318 active foods have no `purine_mg`**. SQL's `SUM()` skips NULL, so
+**262 of 339 active foods have no `purine_mg`**. SQL's `SUM()` skips NULL, so
 simply adding and returning a number would compute a gout patient's purine
-allowance from 70 foods and present it as complete — eating five foods with
+allowance from 77 foods and present it as complete — eating five foods with
 no data would record 0 mg against a 400 mg ceiling. A safety filter that
 fails **open** with no warning is the worst kind of failure here.
 
@@ -48,7 +48,7 @@ Three ways to handle it, and why the third was chosen:
 1. *Impute the missing value* the way `features.py` does for the vector. No:
    imputing a number and then drawing a safety conclusion from it is worse
    than admitting ignorance. The vector only ranks; a limit blocks food.
-2. *Treat missing as blocking.* No: 248 of 318 foods would be blocked for
+2. *Treat missing as blocking.* No: 262 of 339 foods would be blocked for
    every gout patient, leaving the system useless.
 3. *Sum what is known, and count what is not.* `NutrientTotals` carries the
    number of missing cells per nutrient, `DailyLimit.n_missing_servings`
@@ -294,7 +294,7 @@ def _totals_select() -> str:
 
     Two columns per nutrient. The `missing_*` column is what keeps `totals`
     from becoming a falsely certain number: `SUM` skips NULL, so without the
-    count a nutrient missing from 248 of 318 foods still produces a
+    count a nutrient missing from 262 of 339 foods still produces a
     perfectly ordinary-looking total.
     """
     parts = []
@@ -467,7 +467,7 @@ def classify_foods(
     **is selectable on another day**.
 
     The third group, `undecidable`, is foods with no measurement for a
-    restricted nutrient. For `purine_mg` that is 248 of 318 foods, so folding
+    restricted nutrient. For `purine_mg` that is 262 of 339 foods, so folding
     this group into "fits" would mean a gout patient's purine ceiling is
     almost never reached. The final decision about this group belongs to the
     layer above — show the food with a note, or drop it — but it has to be a

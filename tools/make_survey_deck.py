@@ -34,7 +34,7 @@ subset — see the note in `main`.
 
 ## A known limitation, printed alongside the deck
 
-The **spice level** dimension is nearly impossible to cover: 294 of the 318
+The **spice level** dimension is nearly impossible to cover: 307 of the 339
 foods in the catalogue are at spice level 0, so the preference vector obtained
 is **weak in the spice dimension**. `ml.survey.build_deck` reports the same
 thing to the API caller; see its docstring.

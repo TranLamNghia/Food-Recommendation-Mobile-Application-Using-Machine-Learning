@@ -639,7 +639,7 @@ class ExclusionReason:
         at a PER-SERVING threshold EXCLUDES, while at a PER-DAY limit it adds
         0 and raises a flag. Two opposite choices for one reason: per serving
         the question is "is this food safe", so not knowing means not passing;
-        per day, blocking on not knowing would exclude 248 of 318 foods and
+        per day, blocking on not knowing would exclude 262 of 339 foods and
         leave the system useless.
         """
         return self.rule_type == "nutrient_limit" and self.value is None

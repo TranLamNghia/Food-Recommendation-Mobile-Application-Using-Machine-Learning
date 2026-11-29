@@ -30,7 +30,7 @@ enum ExclusionTier {
   /// **Cannot be judged**, because the catalogue has no measurement for the
   /// restricted nutrient.
   ///
-  /// This is NOT "fits". For purine it is 248 of 318 dishes, so folding this
+  /// This is NOT "fits". For purine it is 262 of 339 dishes, so folding this
   /// group into the "fits" group would mean a gout patient's purine ceiling
   /// is almost never reached.
   unknown('Chưa xét được');

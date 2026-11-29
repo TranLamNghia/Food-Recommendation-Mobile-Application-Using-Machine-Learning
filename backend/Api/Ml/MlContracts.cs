@@ -143,10 +143,10 @@ public sealed record MlPredictResponse
     ///
     /// <para>This backend can no longer work the pair out for itself, since
     /// it does not assemble the candidate set. It is what an honest
-    /// <c>RULE_TOO_RESTRICTIVE</c> answer is built from: "318 foods, 2 left"
-    /// explains something, "no feasible plan" does not. It is not the
-    /// per-role <c>foodsRemaining</c> breakdown of §7.6 — Step 4 knows the
-    /// roles, the ML service does not.</para>
+    /// <c>RULE_TOO_RESTRICTIVE</c> answer is built from: "2 foods left of
+    /// the whole catalogue" explains something, "no feasible plan" does
+    /// not. It is not the per-role <c>foodsRemaining</c> breakdown of
+    /// §7.6 — Step 4 knows the roles, the ML service does not.</para>
     /// </summary>
     public int NFoodsBeforeF1 { get; init; }
 

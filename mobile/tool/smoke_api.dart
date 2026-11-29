@@ -258,7 +258,7 @@ Future<void> main() async {
       'one card was incomplete');
   check('no card repeats — a deck with a dish twice wastes a swipe',
       deck.items.map((c) => c.id).toSet().length == deck.items.length);
-  // Every one of the 318 rows has `image_url` null, so a card has nothing to
+  // Every one of the 339 rows has `image_url` null, so a card has nothing to
   // draw but what `core/dish_look.dart` derives from `dish_role`. The look
   // itself cannot be checked here — it is a Flutter `Color`, and this tool
   // runs on plain Dart — so what is checked is the input it needs: a role
@@ -556,7 +556,7 @@ Future<void> main() async {
   check('and this user has no mark on it yet', full.brief.mark == null,
       '${full.brief.mark}');
 
-  // The catalogue publishes purine for 70 of its 318 dishes. Over a page of
+  // The catalogue publishes purine for 77 of its 339 dishes. Over a page of
   // ten there is almost certainly at least one gap, and a gap has to arrive
   // as `null` — a 0 would read as "contains no purine", which is a different
   // and reassuring claim.
