@@ -495,9 +495,19 @@ Future<void> main() async {
           soups.items.every((f) => f.dishRole == 'soup'),
       '${soups.items.length} soups');
   final lunch = await foods.search(mealType: 'lunch', pageSize: 100);
+  // Lunch is `main` + `side_protein` required, `soup` + `dessert` optional.
+  // Copied from `MEAL_STRUCTURE` in `ml/menu_builder.py`, which is the one
+  // authority — the Dart structure in `data/recommender/menu_builder.dart`
+  // cannot be read here because it still keys on Vietnamese category names
+  // rather than `dish_role`, the drift this project has yet to close.
+  //
+  // Written as a set rather than a count because what matters is which roles
+  // may NOT appear: a `drink` belongs to breakfast and a `side_veg` to
+  // dinner, so either one surfacing at lunch is a real filter bug. Asserting
+  // only "non-empty" would pass on all seven roles at once.
   check('mealType returns exactly the roles a lunch can hold',
       lunch.items.map((f) => f.dishRole).toSet().difference(
-          const {'main', 'side_protein', 'soup'}).isEmpty,
+          const {'main', 'side_protein', 'soup', 'dessert'}).isEmpty,
       '${lunch.items.map((f) => f.dishRole).toSet()}');
   final light = await foods.search(maxCalories: 100, pageSize: 100);
   check('maxCalories is a ceiling per serving',
