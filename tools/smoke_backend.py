@@ -46,6 +46,13 @@ _base = BASE
 _failures: list[str] = []
 _checks = 0
 
+#: Sections this run did not test, so the conclusion cannot claim a
+#: coverage it did not have. Skipping is deliberate — see §7.4.1 — but a
+#: `[skip]` line scrolls away while the last line gets read and quoted,
+#: and "575/575, 39 endpoints" over a run that tested 245 checks is the
+#: sort of green that hides a regression.
+_skipped: list[str] = []
+
 
 def call(method: str, path: str, body=None, token: str | None = None):
     """Call the API; returns `(HTTP status, JSON-decoded body or None)`."""
@@ -723,9 +730,14 @@ def main(argv: list[str] | None = None) -> int:
     print("\n§7.4.1  GET /onboarding/survey")
     status, deck = call("GET", "/onboarding/survey?size=30", token=token)
     if status == 503 and error_code(deck) == "ML_UNAVAILABLE":
+        _skipped.append("§7.4 and §7.6 — the ML service was not reachable")
         print("  [skip] the ML service is not reachable, so §7.4 and §7.6")
         print("         cannot be tested. Start it and run this again:")
         print("           python tools/run_ml_service.py")
+        print("         If it IS running, check the address: on Windows\n"
+              "         `localhost` can cost ~2 s resolving to ::1 first,\n"
+              "         which alone exceeds the 2000 ms ML timeout. Use\n"
+              "         ML_SERVICE_URL=http://127.0.0.1:<port>.")
     else:
         equals("the deck returns 200", status, 200)
         deck = deck or {}
@@ -2460,6 +2472,7 @@ def main(argv: list[str] | None = None) -> int:
 
     status, body = call("GET", f"/foods/{dish_id}", token=token)
     if status == 503 and error_code(body) == "ML_UNAVAILABLE":
+        _skipped.append("§7.5.2 — no ML service, so the new dish was not scored")
         print("  [skip] no ML service, so §7.5.2 of the new dish cannot run")
     else:
         equals("its owner can open it", status, 200)
@@ -2669,6 +2682,7 @@ def main(argv: list[str] | None = None) -> int:
     status, body = call("POST", "/meal-plans", {"planDate": tomorrow},
                         token=token)
     if status == 503 and error_code(body) == "ML_UNAVAILABLE":
+        _skipped.append("the plan for tomorrow — no ML service to build one")
         print("  [skip] no ML service, so no plan for tomorrow to leave out")
     else:
         check("a plan for tomorrow was built", status in (200, 201),
@@ -2941,10 +2955,13 @@ def main(argv: list[str] | None = None) -> int:
         # `fits-` is the account from the exactly-72-byte password check;
         # `long-` never creates a row at all but is deleted anyway, so that a
         # later change to the upper bound leaves no litter behind.
+        # `nobody-` belongs here too: §7.1.5 creates it to prove that a
+        # reset for an unknown address still answers 202, and it was left
+        # behind by every run until this line.
         delete_accounts(email, f"fits-{email}", f"long-{email}",
-                        f"other-{email}")
-        print("Deleted 3 test accounts; CASCADE cleared the profile, tokens "
-              "and their own dishes")
+                        f"other-{email}", f"nobody-{email}")
+        print("Deleted the test accounts; CASCADE cleared the profile, "
+              "tokens and their own dishes")
 
     print("=" * 72)
     if _failures:
@@ -2952,6 +2969,14 @@ def main(argv: list[str] | None = None) -> int:
         for x in _failures:
             print("  -", x)
         return 1
+    if _skipped:
+        print(f"{_checks}/{_checks} checks passed, but this run was NOT "
+              f"the full suite — {len(_skipped)} section(s) were skipped:")
+        for name in _skipped:
+            print("  -", name)
+        print("So this is not a sign-off on the 39 endpoints. Fix the "
+              "skips and run it again.")
+        return 0
     print(f"{_checks}/{_checks} checks passed — 39 endpoints behave per the "
           f"specification against the real database.")
     return 0
