@@ -373,8 +373,24 @@ Future<void> main() async {
   check('nothing declared leaves the whole catalogue',
       noneDeclared.remainingFoods == noneDeclared.totalFoods,
       '${noneDeclared.remainingFoods} of ${noneDeclared.totalFoods}');
-  check('and that total is the 318 active dishes',
-      noneDeclared.totalFoods == 318, '${noneDeclared.totalFoods}');
+  // Checked against §7.5.1's own total rather than a literal. This script
+  // speaks HTTP only — it cannot count rows — and a number written here
+  // goes stale the moment the catalogue grows, as 318 did when it became
+  // 339. Comparing the two endpoints is also the stronger claim: §7.4.3
+  // counts what the survey may draw from and §7.5.1 counts what the
+  // catalogue will show, and the two disagreeing is a real defect that no
+  // constant would catch.
+  //
+  // `excludeUnsafe: false` matters: §7.5.1 filters by the signed-in
+  // profile by default, and this account has conditions declared further up,
+  // so the default would answer "what this person may eat" — 123 dishes —
+  // against §7.4.3's count of the whole catalogue. Two different questions.
+  final wholeCatalogue =
+      await foods.search(pageSize: 1, excludeUnsafe: false);
+  check('and that total is every active dish, as §7.5.1 counts them',
+      noneDeclared.totalFoods == wholeCatalogue.totalItems,
+      '§7.4.3 says ${noneDeclared.totalFoods}, '
+      '§7.5.1 says ${wholeCatalogue.totalItems}');
   check('nothing removed, and a plan is possible',
       noneDeclared.removedFoods == 0 && noneDeclared.canBuildAPlan);
   check('the breakdown by role covers the roles a day needs',
