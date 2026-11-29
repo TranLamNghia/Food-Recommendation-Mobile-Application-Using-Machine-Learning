@@ -150,6 +150,9 @@ HIGH_PURINE_INGREDIENTS = {
     "7059",
     # Shellfish: shrimp, crab, snail, clam, squid, oyster
     "8033", "8034", "8037", "8040", "8041", "8048", "8049", "8051",
+    # Dried shrimp: the same shrimp with the water removed, so purine per
+    # gram is several times that of fresh shrimp.
+    "8050", "8053",
     # Fish
     "8003", "8010", "8011", "8019", "8022", "8023", "8024", "8026",
     "8030", "8038",

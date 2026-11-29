@@ -334,5 +334,300 @@
       }
     ],
     "note": "Nướng than, ướp nhẹ"
+  },
+  {
+    "name": "Bò nướng lá lốt",
+    "category": "Món nướng",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có đậu phộng"
+    ],
+    "ingredients": [
+      {
+        "code": "7003",
+        "g": 100,
+        "label": "thịt bò"
+      },
+      {
+        "code": "4046",
+        "g": 25,
+        "label": "lá lốt"
+      },
+      {
+        "code": "4103",
+        "g": 3,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 6,
+        "label": "dầu thực vật"
+      },
+      {
+        "code": "3017",
+        "g": 10,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "13005",
+        "g": 1,
+        "label": "muối"
+      }
+    ],
+    "note": "Thịt bò băm cuốn lá lốt nướng, rắc lạc. Ướp hạt nêm, tính theo muối",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-bo-la-lot-ngon-bang-bep-nuong-dien-00640"
+  },
+  {
+    "name": "Chả cá Lã Vọng",
+    "category": "Món nướng",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có đậu phộng",
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8030",
+        "g": 120,
+        "label": "cá lăng"
+      },
+      {
+        "code": "4101",
+        "g": 20,
+        "label": "thì là"
+      },
+      {
+        "code": "4037",
+        "g": 15,
+        "label": "hành lá"
+      },
+      {
+        "code": "13007",
+        "g": 5,
+        "label": "nghệ tươi"
+      },
+      {
+        "code": "6002",
+        "g": 8,
+        "label": "dầu thực vật"
+      },
+      {
+        "code": "3017",
+        "g": 10,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "13017",
+        "g": 8,
+        "label": "mắm tôm và nước mắm"
+      }
+    ],
+    "note": "Cá ướp nghệ nướng rồi đảo thì là. Không tính phần bún ăn kèm. Cá lăng tính theo nhóm cá da trơn",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-cha-ca-la-vong-cha-ca-lang-thom-ngon-c-01916"
+  },
+  {
+    "name": "Sườn nướng",
+    "category": "Món nướng",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "7053",
+        "g": 150,
+        "label": "sườn lợn"
+      },
+      {
+        "code": "4103",
+        "g": 3,
+        "label": "tỏi"
+      },
+      {
+        "code": "12014",
+        "g": 4,
+        "label": "đường"
+      },
+      {
+        "code": "6002",
+        "g": 3,
+        "label": "dầu thực vật"
+      },
+      {
+        "code": "13017",
+        "g": 5,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Sườn non ướp tỏi, đường, nước mắm nướng than",
+    "ref": "https://www.bachhoaxanh.com/kinh-nghiem-hay/cong-thuc-lam-suon-nuong-don-gian-ngon-bat-bai-cho-tiec-tai-gia-1589126"
+  },
+  {
+    "name": "Chả lụi",
+    "category": "Món nướng",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8051",
+        "g": 50,
+        "label": "tôm biển"
+      },
+      {
+        "code": "7018",
+        "g": 75,
+        "label": "thịt lợn xay"
+      },
+      {
+        "code": "1010",
+        "g": 35,
+        "label": "bánh tráng"
+      },
+      {
+        "code": "6002",
+        "g": 3,
+        "label": "dầu thực vật"
+      },
+      {
+        "code": "13017",
+        "g": 6,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Nhân tôm thịt cuốn bánh tráng, xiên que nướng than",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-cha-lui-lagi-tai-nha-don-gian-thom-ngon-chuan-vi-02217"
+  },
+  {
+    "name": "Gà nướng",
+    "category": "Món nướng",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "7013",
+        "g": 150,
+        "label": "thịt gà"
+      },
+      {
+        "code": "4103",
+        "g": 3,
+        "label": "tỏi"
+      },
+      {
+        "code": "12014",
+        "g": 5,
+        "label": "đường"
+      },
+      {
+        "code": "6002",
+        "g": 3,
+        "label": "dầu thực vật"
+      },
+      {
+        "code": "13017",
+        "g": 8,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Gà ướp sả tỏi nướng. Sả không có trong bảng thành phần, khối lượng nhỏ nên không tính",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ga-nuong-muoi-sa-thom-lung-hap-dan-kho-cuong-04806"
+  },
+  {
+    "name": "Mực nướng sa tế",
+    "category": "Món nướng",
+    "dish_role": "side_protein",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8040",
+        "g": 125,
+        "label": "mực tươi"
+      },
+      {
+        "code": "4061",
+        "g": 5,
+        "label": "ớt"
+      },
+      {
+        "code": "6002",
+        "g": 5,
+        "label": "dầu thực vật"
+      },
+      {
+        "code": "4103",
+        "g": 3,
+        "label": "tỏi"
+      },
+      {
+        "code": "12014",
+        "g": 3,
+        "label": "đường"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối"
+      }
+    ],
+    "note": "Mực khía ướp sa tế nướng. Sa tế tính theo ớt và dầu, hạt nêm tính theo muối",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-mon-muc-nuong-voi-sa-te-muoi-ot-ngon-ba-chay-01514"
+  },
+  {
+    "name": "Cà tím nướng mỡ hành",
+    "category": "Món nướng",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4004",
+        "g": 200,
+        "label": "cà tím"
+      },
+      {
+        "code": "4037",
+        "g": 15,
+        "label": "hành lá"
+      },
+      {
+        "code": "6002",
+        "g": 10,
+        "label": "dầu thực vật"
+      },
+      {
+        "code": "4103",
+        "g": 3,
+        "label": "tỏi"
+      },
+      {
+        "code": "12014",
+        "g": 4,
+        "label": "đường"
+      },
+      {
+        "code": "13017",
+        "g": 8,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Cà tím nướng xé, rưới mỡ hành và nước mắm",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-ca-tim-nuong-thom-beo-an-hoai-khong-ngan-01566"
   }
 ]

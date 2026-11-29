@@ -103,7 +103,7 @@
     ],
     "ingredients": [
       {
-        "code": "7003",
+        "code": "7013",
         "g": 120,
         "label": "thịt gà"
       },
@@ -135,7 +135,7 @@
         "label": "thịt lợn nạc"
       },
       {
-        "code": "4020",
+        "code": "4021",
         "g": 80,
         "label": "củ cải trắng"
       },

@@ -74,6 +74,22 @@ calci, vitamin C**. Đây là thông lệ "borrowed values" mà FAO/INFOODS ch�
 nhận, với điều kiện bắt buộc là **ghi nguồn cho từng trường**, không phải
 ghi nguồn cho cả mục.
 
+### Thay số nghi lỗi in
+
+Bình thường chỉ vay vào **chỗ trống**. Ngoại lệ duy nhất: một con số bảng gốc
+có in nhưng phi lý đến mức chỉ có thể là lỗi in. Khi đó được thay bằng số
+USDA, với ba điều kiện:
+
+- Chỉ áp dụng cho các chất được phép vay ở trên — không bao giờ cho năng
+  lượng hay ba chất sinh năng lượng.
+- Phải đối chiếu bản PDF gốc trước, để chắc lỗi không nằm ở khâu trích xuất.
+- Ghi lý do vào trường `override` của `ingredient_map.json`; số gốc được giữ
+  ở `overridden_fct` trong `ingredients.json` để truy lại và hoàn tác được.
+
+Trường hợp đã áp dụng: **cá lóc, cholesterol**. Bảng gốc in 600 mg/100 g
+(trang 410), gấp gần mười lần mọi loài cá khác trong cùng bảng (45–70 mg).
+Giữ nguyên thì quy tắc mỡ máu loại cả 7 món cá lóc — đúng loại món nên ăn.
+
 ### Lọc loại dữ liệu
 
 Chỉ nhận `dataType` là `SR Legacy` hoặc `Foundation` — số liệu phân tích của
