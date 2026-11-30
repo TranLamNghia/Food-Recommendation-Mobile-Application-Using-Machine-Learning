@@ -1,0 +1,2118 @@
+{
+  "_doc": [
+    "Từ điển tên nguyên liệu trên trang công thức -> mã Bảng thành phần thực phẩm Việt Nam 2007.",
+    "Dùng bởi tools/scrape_recipes.py. Các nhãn đã có trong data/foods/recipes/*.json được nạp tự động; tệp này chỉ thêm tên mới và ghi đè khi cần.",
+    "Khóa viết thường. Một tên trên trang khớp với khóa dài nhất nằm trọn trong nó (ưu tiên khớp đầu tên), nên 'thịt ba chỉ thái lát' tự khớp 'thịt ba chỉ'.",
+    "units: số gam cho một đơn vị đếm (quả, củ, tép...). Đơn vị khối lượng, thể tích và muỗng đã có sẵn trong tool.",
+    "factor: nhân khối lượng trước khi tính. Dùng khi tên trên trang là dạng khác của mục trong bảng (cơm chín -> gạo khô).",
+    "label: nhãn ghi vào công thức thay cho tên khóa; bắt buộc khi có factor, vì nhãn hiện trong mô tả người dùng đọc.",
+    "approx: ánh xạ gần đúng; lý do được ghi vào phần duyệt của bản nháp để người duyệt thấy.",
+    "Không dùng tệp này để vay số liệu từ nguồn khác: mọi mã ở đây đều là mã của bảng Việt Nam (xem SOURCING_POLICY.md)."
+  ],
+  "aliases": {
+    "thịt heo": {
+      "code": "7018"
+    },
+    "thịt lợn": {
+      "code": "7018"
+    },
+    "thịt xay": {
+      "code": "7018"
+    },
+    "thịt heo xay": {
+      "code": "7018"
+    },
+    "thịt băm": {
+      "code": "7018"
+    },
+    "thịt vai": {
+      "code": "7018"
+    },
+    "thịt nạc vai": {
+      "code": "7017"
+    },
+    "nạc vai": {
+      "code": "7017"
+    },
+    "thịt nạc": {
+      "code": "7017"
+    },
+    "nạc heo": {
+      "code": "7017"
+    },
+    "thịt đùi": {
+      "code": "7032"
+    },
+    "thịt ba chỉ": {
+      "code": "7016"
+    },
+    "thịt ba rọi": {
+      "code": "7016"
+    },
+    "ba chỉ": {
+      "code": "7016"
+    },
+    "ba rọi": {
+      "code": "7016"
+    },
+    "sườn": {
+      "code": "7053"
+    },
+    "sườn non": {
+      "code": "7053"
+    },
+    "sườn cốt lết": {
+      "code": "7053"
+    },
+    "cốt lết": {
+      "code": "7053"
+    },
+    "da heo": {
+      "code": "7031"
+    },
+    "bì heo": {
+      "code": "7031"
+    },
+    "tai heo": {
+      "code": "7054"
+    },
+    "lưỡi heo": {
+      "code": "7045",
+      "units": {
+        "cái": 250
+      }
+    },
+    "gan heo": {
+      "code": "7041"
+    },
+    "tim heo": {
+      "code": "7057"
+    },
+    "cật heo": {
+      "code": "7030"
+    },
+    "lòng non": {
+      "code": "7047"
+    },
+    "ruột non": {
+      "code": "7047"
+    },
+    "huyết": {
+      "code": "7059"
+    },
+    "tiết": {
+      "code": "7059"
+    },
+    "mỡ heo": {
+      "code": "6004"
+    },
+    "mỡ lợn": {
+      "code": "6004"
+    },
+    "mỡ gà": {
+      "code": "6004",
+      "approx": "bảng không có mỡ gà, dùng mỡ lợn nước"
+    },
+    "giò sống": {
+      "code": "7018",
+      "approx": "thịt lợn xay nhuyễn"
+    },
+    "chả lụa": {
+      "code": "7069"
+    },
+    "lạp xưởng": {
+      "code": "7071"
+    },
+    "lạp xường": {
+      "code": "7071"
+    },
+    "xúc xích": {
+      "code": "7077"
+    },
+    "nem chua": {
+      "code": "7073"
+    },
+    "pate": {
+      "code": "7063"
+    },
+    "pa tê": {
+      "code": "7063"
+    },
+    "thịt bò": {
+      "code": "7003",
+      "units": {}
+    },
+    "bắp bò": {
+      "code": "7003"
+    },
+    "nạm bò": {
+      "code": "7004"
+    },
+    "gầu bò": {
+      "code": "7004"
+    },
+    "đuôi bò": {
+      "code": "7037"
+    },
+    "lưỡi bò": {
+      "code": "7044"
+    },
+    "gan bò": {
+      "code": "7039"
+    },
+    "bò viên": {
+      "code": "7068"
+    },
+    "bò khô": {
+      "code": "7075"
+    },
+    "thịt gà": {
+      "code": "7013"
+    },
+    "gà ta": {
+      "code": "7013",
+      "units": {
+        "con": 1300
+      }
+    },
+    "gà công nghiệp": {
+      "code": "7013"
+    },
+    "gà": {
+      "code": "7013",
+      "units": {
+        "con": 1500
+      }
+    },
+    "đùi gà": {
+      "code": "7013",
+      "units": {
+        "cái": 200,
+        "chiếc": 200
+      }
+    },
+    "cánh gà": {
+      "code": "7013",
+      "units": {
+        "cái": 80,
+        "chiếc": 80
+      }
+    },
+    "ức gà": {
+      "code": "7013"
+    },
+    "lườn gà": {
+      "code": "7013"
+    },
+    "gan gà": {
+      "code": "7040"
+    },
+    "mề gà": {
+      "code": "7048"
+    },
+    "tim gà": {
+      "code": "7056"
+    },
+    "lòng gà": {
+      "code": "7082"
+    },
+    "vịt": {
+      "code": "7028"
+    },
+    "thịt vịt": {
+      "code": "7028"
+    },
+    "ngan": {
+      "code": "7028"
+    },
+    "ngỗng": {
+      "code": "7019"
+    },
+    "thịt dê": {
+      "code": "7011"
+    },
+    "thịt thỏ": {
+      "code": "7021"
+    },
+    "ếch": {
+      "code": "7080"
+    },
+    "bồ câu": {
+      "code": "7007"
+    },
+    "chim bồ câu": {
+      "code": "7007"
+    },
+    "tôm": {
+      "code": "8051",
+      "units": {
+        "con": 20
+      }
+    },
+    "tôm sú": {
+      "code": "8051",
+      "units": {
+        "con": 25
+      }
+    },
+    "tôm thẻ": {
+      "code": "8051",
+      "units": {
+        "con": 15
+      }
+    },
+    "tôm tươi": {
+      "code": "8051",
+      "units": {
+        "con": 20
+      }
+    },
+    "tôm đất": {
+      "code": "8049"
+    },
+    "tép": {
+      "code": "8049"
+    },
+    "tôm càng": {
+      "code": "8052"
+    },
+    "tôm đồng": {
+      "code": "8052"
+    },
+    "tôm khô": {
+      "code": "8053"
+    },
+    "ruốc": {
+      "code": "13017",
+      "approx": "ruốc tươi/mắm ruốc quy về nước mắm để giữ natri, như quy ước của tập dữ liệu"
+    },
+    "mắm ruốc": {
+      "code": "13017",
+      "approx": "quy về nước mắm để giữ natri, như quy ước của tập dữ liệu"
+    },
+    "mắm tôm": {
+      "code": "13017",
+      "approx": "quy về nước mắm để giữ natri, như quy ước của tập dữ liệu"
+    },
+    "mắm nêm": {
+      "code": "13017",
+      "approx": "quy về nước mắm để giữ natri, như quy ước của tập dữ liệu"
+    },
+    "mắm cá": {
+      "code": "13017",
+      "approx": "quy về nước mắm để giữ natri, như quy ước của tập dữ liệu"
+    },
+    "mắm cá linh": {
+      "code": "13017",
+      "approx": "quy về nước mắm để giữ natri, như quy ước của tập dữ liệu"
+    },
+    "cua đồng": {
+      "code": "8034"
+    },
+    "cua": {
+      "code": "8033",
+      "units": {
+        "con": 250
+      }
+    },
+    "ghẹ": {
+      "code": "8046",
+      "units": {
+        "con": 150
+      }
+    },
+    "mực": {
+      "code": "8040",
+      "units": {
+        "con": 200
+      }
+    },
+    "mực ống": {
+      "code": "8040",
+      "units": {
+        "con": 200
+      }
+    },
+    "mực lá": {
+      "code": "8040"
+    },
+    "mực khô": {
+      "code": "8039"
+    },
+    "bạch tuộc": {
+      "code": "8040",
+      "approx": "bảng không có bạch tuộc, dùng mực"
+    },
+    "nghêu": {
+      "code": "8037"
+    },
+    "ngao": {
+      "code": "8037"
+    },
+    "sò": {
+      "code": "8037"
+    },
+    "sò huyết": {
+      "code": "8037"
+    },
+    "hến": {
+      "code": "8037"
+    },
+    "trai": {
+      "code": "8037"
+    },
+    "ốc": {
+      "code": "8041"
+    },
+    "ốc bươu": {
+      "code": "8041"
+    },
+    "hàu": {
+      "code": "8048"
+    },
+    "cá lóc": {
+      "code": "8022"
+    },
+    "cá quả": {
+      "code": "8022"
+    },
+    "cá chép": {
+      "code": "8003"
+    },
+    "cá thu": {
+      "code": "8026"
+    },
+    "cá ngừ": {
+      "code": "8019"
+    },
+    "cá hồi": {
+      "code": "8011"
+    },
+    "cá cơm": {
+      "code": "8020"
+    },
+    "cá nục": {
+      "code": "8020"
+    },
+    "cá basa": {
+      "code": "8030",
+      "approx": "cá da trơn, dùng mục cá trê"
+    },
+    "cá tra": {
+      "code": "8030",
+      "approx": "cá da trơn, dùng mục cá trê"
+    },
+    "cá trê": {
+      "code": "8030"
+    },
+    "cá diêu hồng": {
+      "code": "8024",
+      "approx": "cùng họ cá rô phi"
+    },
+    "cá rô phi": {
+      "code": "8024"
+    },
+    "cá rô": {
+      "code": "8023"
+    },
+    "cá trắm": {
+      "code": "8029"
+    },
+    "cá mè": {
+      "code": "8014"
+    },
+    "cá bống": {
+      "code": "8010"
+    },
+    "cá kèo": {
+      "code": "8001",
+      "approx": "họ cá bống"
+    },
+    "cá trích": {
+      "code": "8031"
+    },
+    "cá mòi": {
+      "code": "8015"
+    },
+    "cá thát lát": {
+      "code": "8018",
+      "approx": "bảng không có cá thát lát, dùng cá nạc ít béo"
+    },
+    "chả cá": {
+      "code": "8026"
+    },
+    "lươn": {
+      "code": "8038"
+    },
+    "trứng gà": {
+      "code": "9001",
+      "units": {
+        "quả": 50,
+        "trái": 50,
+        "cái": 50
+      }
+    },
+    "trứng": {
+      "code": "9001",
+      "units": {
+        "quả": 50,
+        "trái": 50,
+        "cái": 50
+      }
+    },
+    "trứng vịt": {
+      "code": "9004",
+      "units": {
+        "quả": 65,
+        "trái": 65,
+        "cái": 65
+      }
+    },
+    "hột vịt": {
+      "code": "9004",
+      "units": {
+        "quả": 65,
+        "trái": 65,
+        "cái": 65
+      }
+    },
+    "hột gà": {
+      "code": "9001",
+      "units": {
+        "quả": 50,
+        "trái": 50,
+        "cái": 50
+      }
+    },
+    "trứng vịt lộn": {
+      "code": "9010",
+      "units": {
+        "quả": 70,
+        "trái": 70
+      }
+    },
+    "hột vịt lộn": {
+      "code": "9010",
+      "units": {
+        "quả": 70,
+        "trái": 70
+      }
+    },
+    "trứng cút": {
+      "code": "9007",
+      "units": {
+        "quả": 10,
+        "trái": 10
+      }
+    },
+    "lòng đỏ trứng": {
+      "code": "9002",
+      "units": {
+        "quả": 17,
+        "cái": 17
+      }
+    },
+    "lòng đỏ trứng gà": {
+      "code": "9002",
+      "units": {
+        "quả": 17,
+        "cái": 17
+      }
+    },
+    "lòng trắng trứng": {
+      "code": "9003",
+      "units": {
+        "quả": 33,
+        "cái": 33
+      }
+    },
+    "sữa tươi": {
+      "code": "10001",
+      "units": {
+        "hộp": 180,
+        "gói": 220,
+        "bịch": 220
+      }
+    },
+    "sữa tươi không đường": {
+      "code": "10001",
+      "units": {
+        "hộp": 180,
+        "gói": 220,
+        "bịch": 220
+      }
+    },
+    "sữa đặc": {
+      "code": "10008",
+      "units": {
+        "lon": 380,
+        "hộp": 380
+      }
+    },
+    "sữa chua": {
+      "code": "10004",
+      "units": {
+        "hộp": 100,
+        "hũ": 100
+      }
+    },
+    "sữa bột": {
+      "code": "10006"
+    },
+    "phô mai": {
+      "code": "10009"
+    },
+    "bơ lạt": {
+      "code": "6001"
+    },
+    "bơ nhạt": {
+      "code": "6001"
+    },
+    "bơ thực vật": {
+      "code": "6005"
+    },
+    "gạo": {
+      "code": "1004"
+    },
+    "gạo tẻ": {
+      "code": "1004"
+    },
+    "gạo thơm": {
+      "code": "1004"
+    },
+    "gạo trắng": {
+      "code": "1004"
+    },
+    "gạo nếp": {
+      "code": "1001"
+    },
+    "nếp": {
+      "code": "1001"
+    },
+    "nếp cái hoa vàng": {
+      "code": "1001"
+    },
+    "nếp cẩm": {
+      "code": "1001",
+      "approx": "bảng không có nếp cẩm, dùng gạo nếp"
+    },
+    "gạo lứt": {
+      "code": "1005"
+    },
+    "cơm": {
+      "code": "1004",
+      "factor": 0.4,
+      "units": {
+        "chén": 150,
+        "bát": 150
+      },
+      "approx": "cơm chín quy về gạo khô, 100 g cơm ~ 40 g gạo",
+      "label": "gạo tẻ (quy từ cơm chín)"
+    },
+    "cơm nguội": {
+      "code": "1004",
+      "factor": 0.4,
+      "units": {
+        "chén": 150,
+        "bát": 150
+      },
+      "approx": "cơm chín quy về gạo khô, 100 g cơm ~ 40 g gạo",
+      "label": "gạo tẻ (quy từ cơm chín)"
+    },
+    "cơm trắng": {
+      "code": "1004",
+      "factor": 0.4,
+      "units": {
+        "chén": 150,
+        "bát": 150
+      },
+      "approx": "cơm chín quy về gạo khô, 100 g cơm ~ 40 g gạo",
+      "label": "gạo tẻ (quy từ cơm chín)"
+    },
+    "bột gạo": {
+      "code": "1017"
+    },
+    "bột gạo tẻ": {
+      "code": "1017"
+    },
+    "bột nếp": {
+      "code": "1016"
+    },
+    "bột mì": {
+      "code": "1018"
+    },
+    "bột mì đa dụng": {
+      "code": "1018"
+    },
+    "bột năng": {
+      "code": "2020"
+    },
+    "bột sắn": {
+      "code": "2020"
+    },
+    "bột bắp": {
+      "code": "1019"
+    },
+    "bột ngô": {
+      "code": "1019"
+    },
+    "bột sắn dây": {
+      "code": "2021"
+    },
+    "bột khoai tây": {
+      "code": "2019"
+    },
+    "bột đậu xanh": {
+      "code": "3023"
+    },
+    "bột chiên giòn": {
+      "code": "1018",
+      "approx": "chủ yếu là bột mì"
+    },
+    "bột chiên xù": {
+      "code": "1018",
+      "approx": "vụn bánh mì, dùng bột mì"
+    },
+    "bột bánh xèo": {
+      "code": "1017",
+      "approx": "chủ yếu là bột gạo"
+    },
+    "bột bánh cuốn": {
+      "code": "1017",
+      "approx": "chủ yếu là bột gạo"
+    },
+    "bột bánh bèo": {
+      "code": "1017",
+      "approx": "chủ yếu là bột gạo"
+    },
+    "bột bánh khọt": {
+      "code": "1017",
+      "approx": "chủ yếu là bột gạo"
+    },
+    "trân châu": {
+      "code": "2026"
+    },
+    "bột báng": {
+      "code": "2026"
+    },
+    "bánh mì": {
+      "code": "1012",
+      "units": {
+        "ổ": 80,
+        "cái": 80
+      }
+    },
+    "bún": {
+      "code": "1020"
+    },
+    "bún tươi": {
+      "code": "1020"
+    },
+    "bún khô": {
+      "code": "1020",
+      "factor": 3.0,
+      "approx": "bún khô nở khoảng 3 lần khi luộc",
+      "label": "bún tươi (quy từ bún khô)"
+    },
+    "bánh phở": {
+      "code": "1013"
+    },
+    "phở": {
+      "code": "1013"
+    },
+    "hủ tiếu": {
+      "code": "1013"
+    },
+    "bánh canh": {
+      "code": "1013"
+    },
+    "sợi bánh canh": {
+      "code": "1013"
+    },
+    "bánh hỏi": {
+      "code": "1020"
+    },
+    "bánh ướt": {
+      "code": "1013"
+    },
+    "bánh tráng": {
+      "code": "1010",
+      "units": {
+        "cái": 10,
+        "lá": 10,
+        "tờ": 10
+      }
+    },
+    "miến": {
+      "code": "2015"
+    },
+    "miến dong": {
+      "code": "2015"
+    },
+    "bún tàu": {
+      "code": "2015"
+    },
+    "mì": {
+      "code": "1022",
+      "units": {
+        "vắt": 50,
+        "gói": 75
+      }
+    },
+    "mì trứng": {
+      "code": "1022",
+      "units": {
+        "vắt": 50,
+        "gói": 500
+      }
+    },
+    "mì sợi": {
+      "code": "1022"
+    },
+    "nui": {
+      "code": "1022",
+      "approx": "bột mì khô, dùng mì sợi khô"
+    },
+    "đậu xanh": {
+      "code": "3010"
+    },
+    "đậu xanh cà vỏ": {
+      "code": "3010"
+    },
+    "đậu xanh không vỏ": {
+      "code": "3010"
+    },
+    "đậu đen": {
+      "code": "3004"
+    },
+    "đậu đỏ": {
+      "code": "3008"
+    },
+    "đậu trắng": {
+      "code": "3003"
+    },
+    "đậu nành": {
+      "code": "3007"
+    },
+    "đậu phộng": {
+      "code": "3017"
+    },
+    "lạc": {
+      "code": "3017"
+    },
+    "đậu phộng rang": {
+      "code": "3017"
+    },
+    "đậu hũ": {
+      "code": "3025",
+      "units": {
+        "miếng": 100,
+        "bìa": 100
+      }
+    },
+    "đậu phụ": {
+      "code": "3025",
+      "units": {
+        "miếng": 100,
+        "bìa": 100
+      }
+    },
+    "tàu hũ": {
+      "code": "3025",
+      "units": {
+        "miếng": 100
+      }
+    },
+    "đậu hũ non": {
+      "code": "3025",
+      "units": {
+        "hộp": 300
+      }
+    },
+    "đậu hũ chiên": {
+      "code": "3027",
+      "units": {
+        "miếng": 80
+      }
+    },
+    "đậu hũ ky": {
+      "code": "3026"
+    },
+    "tàu hũ ky": {
+      "code": "3026"
+    },
+    "váng đậu": {
+      "code": "3026"
+    },
+    "mè": {
+      "code": "3020"
+    },
+    "vừng": {
+      "code": "3020"
+    },
+    "mè rang": {
+      "code": "3020"
+    },
+    "hạt điều": {
+      "code": "3015"
+    },
+    "hạt sen": {
+      "code": "4040"
+    },
+    "hạt sen tươi": {
+      "code": "4040"
+    },
+    "hạt sen khô": {
+      "code": "4041"
+    },
+    "dừa nạo": {
+      "code": "3001"
+    },
+    "cơm dừa": {
+      "code": "3001"
+    },
+    "cùi dừa non": {
+      "code": "3002"
+    },
+    "nước dừa": {
+      "code": "14006"
+    },
+    "nước dừa tươi": {
+      "code": "14006"
+    },
+    "nước cốt dừa": {
+      "code": "3001",
+      "factor": 0.6,
+      "approx": "bảng không có nước cốt dừa; quy về cùi dừa già, 100 g nước cốt ~ 60 g cùi",
+      "label": "cùi dừa (quy từ nước cốt dừa)"
+    },
+    "sữa dừa": {
+      "code": "3001",
+      "factor": 0.6,
+      "approx": "bảng không có nước cốt dừa; quy về cùi dừa già, 100 g nước cốt ~ 60 g cùi",
+      "label": "cùi dừa (quy từ nước cốt dừa)"
+    },
+    "cà chua": {
+      "code": "4005",
+      "units": {
+        "quả": 100,
+        "trái": 100
+      }
+    },
+    "cà chua bi": {
+      "code": "4005",
+      "units": {
+        "quả": 10,
+        "trái": 10
+      }
+    },
+    "cà rốt": {
+      "code": "4007",
+      "units": {
+        "củ": 120
+      }
+    },
+    "khoai tây": {
+      "code": "2014",
+      "units": {
+        "củ": 150
+      }
+    },
+    "khoai lang": {
+      "code": "2008",
+      "units": {
+        "củ": 200
+      }
+    },
+    "khoai môn": {
+      "code": "2013",
+      "units": {
+        "củ": 300
+      }
+    },
+    "khoai sọ": {
+      "code": "2013"
+    },
+    "khoai mỡ": {
+      "code": "2002"
+    },
+    "bí đỏ": {
+      "code": "4003"
+    },
+    "bí ngô": {
+      "code": "4003"
+    },
+    "bí đao": {
+      "code": "4002"
+    },
+    "bí xanh": {
+      "code": "4002"
+    },
+    "bầu": {
+      "code": "4001",
+      "units": {
+        "quả": 600,
+        "trái": 600
+      }
+    },
+    "mướp": {
+      "code": "4054",
+      "units": {
+        "quả": 300,
+        "trái": 300
+      }
+    },
+    "khổ qua": {
+      "code": "4055",
+      "units": {
+        "quả": 200,
+        "trái": 200
+      }
+    },
+    "mướp đắng": {
+      "code": "4055",
+      "units": {
+        "quả": 200,
+        "trái": 200
+      }
+    },
+    "su su": {
+      "code": "4098",
+      "units": {
+        "quả": 300,
+        "trái": 300
+      }
+    },
+    "su hào": {
+      "code": "4096",
+      "units": {
+        "củ": 300
+      }
+    },
+    "cải thảo": {
+      "code": "4015",
+      "units": {
+        "cây": 800,
+        "bắp": 800
+      }
+    },
+    "bắp cải": {
+      "code": "4010",
+      "units": {
+        "cây": 800,
+        "bắp": 800,
+        "cái": 800
+      }
+    },
+    "cải ngọt": {
+      "code": "4016"
+    },
+    "cải xanh": {
+      "code": "4016"
+    },
+    "cải bẹ xanh": {
+      "code": "4016"
+    },
+    "cải bẹ": {
+      "code": "4016"
+    },
+    "cải thìa": {
+      "code": "4016",
+      "approx": "bảng không có cải thìa, dùng cải bẹ xanh"
+    },
+    "cải chíp": {
+      "code": "4016",
+      "approx": "bảng không có cải chíp, dùng cải bẹ xanh"
+    },
+    "súp lơ": {
+      "code": "4099"
+    },
+    "bông cải": {
+      "code": "4099"
+    },
+    "bông cải trắng": {
+      "code": "4099"
+    },
+    "súp lơ xanh": {
+      "code": "4100"
+    },
+    "bông cải xanh": {
+      "code": "4100"
+    },
+    "đậu que": {
+      "code": "4029"
+    },
+    "đậu cô ve": {
+      "code": "4029"
+    },
+    "đậu ve": {
+      "code": "4029"
+    },
+    "đậu đũa": {
+      "code": "4030"
+    },
+    "đậu hà lan": {
+      "code": "4031"
+    },
+    "đậu rồng": {
+      "code": "4032"
+    },
+    "giá": {
+      "code": "4036"
+    },
+    "giá đỗ": {
+      "code": "4036"
+    },
+    "giá đậu": {
+      "code": "4036"
+    },
+    "hành lá": {
+      "code": "4037",
+      "units": {
+        "cây": 8,
+        "nhánh": 8,
+        "bó": 50,
+        "nhúm": 5
+      }
+    },
+    "hành hoa": {
+      "code": "4037",
+      "units": {
+        "cây": 8,
+        "nhánh": 8
+      }
+    },
+    "hành tím": {
+      "code": "4038",
+      "units": {
+        "củ": 10,
+        "tép": 5
+      }
+    },
+    "hành khô": {
+      "code": "4038",
+      "units": {
+        "củ": 10,
+        "tép": 5
+      }
+    },
+    "hành củ": {
+      "code": "4038",
+      "units": {
+        "củ": 10
+      }
+    },
+    "hành tây": {
+      "code": "4039",
+      "units": {
+        "củ": 150,
+        "quả": 150
+      }
+    },
+    "tỏi": {
+      "code": "4103",
+      "units": {
+        "tép": 5,
+        "củ": 40,
+        "nhánh": 5
+      }
+    },
+    "tỏi tây": {
+      "code": "4104",
+      "units": {
+        "cây": 100,
+        "nhánh": 100
+      }
+    },
+    "boa rô": {
+      "code": "4104",
+      "units": {
+        "cây": 100
+      }
+    },
+    "hẹ": {
+      "code": "4042"
+    },
+    "gừng": {
+      "code": "13003",
+      "units": {
+        "củ": 30,
+        "nhánh": 15,
+        "lát": 2,
+        "khúc": 10
+      }
+    },
+    "nghệ": {
+      "code": "13007",
+      "units": {
+        "củ": 15,
+        "nhánh": 10
+      }
+    },
+    "nghệ tươi": {
+      "code": "13007",
+      "units": {
+        "củ": 15,
+        "nhánh": 10
+      }
+    },
+    "riềng": {
+      "code": "13009",
+      "units": {
+        "củ": 50,
+        "nhánh": 20,
+        "lát": 3
+      }
+    },
+    "ớt": {
+      "code": "4061",
+      "units": {
+        "quả": 5,
+        "trái": 5
+      }
+    },
+    "ớt hiểm": {
+      "code": "4061",
+      "units": {
+        "quả": 2,
+        "trái": 2
+      }
+    },
+    "ớt sừng": {
+      "code": "4061",
+      "units": {
+        "quả": 10,
+        "trái": 10
+      }
+    },
+    "ớt chuông": {
+      "code": "4061",
+      "units": {
+        "quả": 150,
+        "trái": 150
+      }
+    },
+    "ớt chuông đỏ": {
+      "code": "4061",
+      "units": {
+        "quả": 150,
+        "trái": 150
+      }
+    },
+    "ớt chuông vàng": {
+      "code": "4062",
+      "units": {
+        "quả": 150,
+        "trái": 150
+      }
+    },
+    "ớt chuông xanh": {
+      "code": "4063",
+      "units": {
+        "quả": 150,
+        "trái": 150
+      }
+    },
+    "ớt bột": {
+      "code": "13008"
+    },
+    "tiêu": {
+      "code": "13004"
+    },
+    "tiêu xay": {
+      "code": "13004"
+    },
+    "hạt tiêu": {
+      "code": "13004"
+    },
+    "bột cà ri": {
+      "code": "13001"
+    },
+    "cà ri": {
+      "code": "13001"
+    },
+    "bột nghệ": {
+      "code": "13006"
+    },
+    "ngò": {
+      "code": "4081"
+    },
+    "ngò rí": {
+      "code": "4081"
+    },
+    "rau mùi": {
+      "code": "4081"
+    },
+    "ngò gai": {
+      "code": "4081",
+      "approx": "bảng không có ngò gai, dùng rau mùi"
+    },
+    "rau răm": {
+      "code": "4088"
+    },
+    "húng quế": {
+      "code": "4075"
+    },
+    "rau quế": {
+      "code": "4075"
+    },
+    "húng lủi": {
+      "code": "4094"
+    },
+    "rau húng": {
+      "code": "4094"
+    },
+    "bạc hà": {
+      "code": "4094"
+    },
+    "thì là": {
+      "code": "4101"
+    },
+    "kinh giới": {
+      "code": "4102"
+    },
+    "rau thơm": {
+      "code": "4094",
+      "approx": "rau thơm hỗn hợp, dùng húng"
+    },
+    "rau ăn kèm": {
+      "code": "4069",
+      "approx": "rau sống hỗn hợp, dùng xà lách"
+    },
+    "rau sống": {
+      "code": "4069",
+      "approx": "rau sống hỗn hợp, dùng xà lách"
+    },
+    "lá lốt": {
+      "code": "4046"
+    },
+    "rau muống": {
+      "code": "4083",
+      "units": {
+        "bó": 300,
+        "mớ": 300
+      }
+    },
+    "rau ngót": {
+      "code": "4086",
+      "units": {
+        "bó": 200,
+        "mớ": 200
+      }
+    },
+    "rau dền": {
+      "code": "4072",
+      "units": {
+        "bó": 300,
+        "mớ": 300
+      }
+    },
+    "mồng tơi": {
+      "code": "4080",
+      "units": {
+        "bó": 300,
+        "mớ": 300
+      }
+    },
+    "rau mồng tơi": {
+      "code": "4080",
+      "units": {
+        "bó": 300,
+        "mớ": 300
+      }
+    },
+    "rau đay": {
+      "code": "4070",
+      "units": {
+        "bó": 300,
+        "mớ": 300
+      }
+    },
+    "rau má": {
+      "code": "4079"
+    },
+    "rau lang": {
+      "code": "4076"
+    },
+    "xà lách": {
+      "code": "4069",
+      "units": {
+        "cây": 150,
+        "bó": 200
+      }
+    },
+    "rau xà lách": {
+      "code": "4069"
+    },
+    "dưa leo": {
+      "code": "4027",
+      "units": {
+        "quả": 150,
+        "trái": 150
+      }
+    },
+    "dưa chuột": {
+      "code": "4027",
+      "units": {
+        "quả": 150,
+        "trái": 150
+      }
+    },
+    "cần tây": {
+      "code": "4018"
+    },
+    "rau cần": {
+      "code": "4017"
+    },
+    "cải xoong": {
+      "code": "4014"
+    },
+    "cải cúc": {
+      "code": "4013"
+    },
+    "tần ô": {
+      "code": "4013"
+    },
+    "ngó sen": {
+      "code": "4059"
+    },
+    "củ sen": {
+      "code": "4059"
+    },
+    "nấm rơm": {
+      "code": "4125"
+    },
+    "nấm hương": {
+      "code": "4123"
+    },
+    "nấm hương tươi": {
+      "code": "4123"
+    },
+    "nấm hương khô": {
+      "code": "4122"
+    },
+    "nấm đông cô": {
+      "code": "4122"
+    },
+    "nấm mèo": {
+      "code": "4121"
+    },
+    "mộc nhĩ": {
+      "code": "4121"
+    },
+    "nấm kim châm": {
+      "code": "4126",
+      "approx": "bảng chỉ có nấm mỡ, dùng chung cho nấm tươi"
+    },
+    "nấm đùi gà": {
+      "code": "4126",
+      "approx": "bảng chỉ có nấm mỡ, dùng chung cho nấm tươi"
+    },
+    "nấm bào ngư": {
+      "code": "4126",
+      "approx": "bảng chỉ có nấm mỡ, dùng chung cho nấm tươi"
+    },
+    "nấm": {
+      "code": "4126",
+      "approx": "bảng chỉ có nấm mỡ, dùng chung cho nấm tươi"
+    },
+    "măng": {
+      "code": "4053"
+    },
+    "măng tươi": {
+      "code": "4053"
+    },
+    "măng khô": {
+      "code": "4051"
+    },
+    "măng tây": {
+      "code": "4052"
+    },
+    "bắp chuối": {
+      "code": "4043"
+    },
+    "hoa chuối": {
+      "code": "4043"
+    },
+    "chuối xanh": {
+      "code": "4019",
+      "units": {
+        "quả": 100,
+        "trái": 100
+      }
+    },
+    "đu đủ xanh": {
+      "code": "4033",
+      "units": {
+        "quả": 600,
+        "trái": 600
+      }
+    },
+    "đu đủ": {
+      "code": "5017",
+      "units": {
+        "quả": 600,
+        "trái": 600
+      }
+    },
+    "đu đủ chín": {
+      "code": "5017"
+    },
+    "xoài xanh": {
+      "code": "5033",
+      "units": {
+        "quả": 300,
+        "trái": 300
+      }
+    },
+    "xoài": {
+      "code": "5055",
+      "units": {
+        "quả": 350,
+        "trái": 350
+      }
+    },
+    "xoài chín": {
+      "code": "5055",
+      "units": {
+        "quả": 350,
+        "trái": 350
+      }
+    },
+    "thơm": {
+      "code": "5015",
+      "units": {
+        "quả": 800,
+        "trái": 800
+      }
+    },
+    "dứa": {
+      "code": "5015",
+      "units": {
+        "quả": 800,
+        "trái": 800
+      }
+    },
+    "khóm": {
+      "code": "5015",
+      "units": {
+        "quả": 800,
+        "trái": 800
+      }
+    },
+    "chanh": {
+      "code": "5003",
+      "units": {
+        "quả": 50,
+        "trái": 50
+      }
+    },
+    "nước cốt chanh": {
+      "code": "5003"
+    },
+    "nước chanh": {
+      "code": "5003"
+    },
+    "me": {
+      "code": "4065"
+    },
+    "me chua": {
+      "code": "4065"
+    },
+    "nước me": {
+      "code": "4065"
+    },
+    "cà tím": {
+      "code": "4004",
+      "units": {
+        "quả": 250,
+        "trái": 250
+      }
+    },
+    "cà pháo": {
+      "code": "4006",
+      "units": {
+        "quả": 15,
+        "trái": 15
+      }
+    },
+    "gấc": {
+      "code": "4034",
+      "units": {
+        "quả": 250,
+        "trái": 250
+      }
+    },
+    "củ cải trắng": {
+      "code": "4021",
+      "units": {
+        "củ": 300
+      }
+    },
+    "củ cải": {
+      "code": "4021",
+      "units": {
+        "củ": 300
+      }
+    },
+    "củ sắn": {
+      "code": "4023",
+      "units": {
+        "củ": 300
+      }
+    },
+    "củ đậu": {
+      "code": "4023",
+      "units": {
+        "củ": 300
+      }
+    },
+    "bắp": {
+      "code": "1007",
+      "units": {
+        "trái": 250,
+        "quả": 250
+      }
+    },
+    "bắp mỹ": {
+      "code": "1007",
+      "units": {
+        "trái": 250,
+        "quả": 250
+      }
+    },
+    "ngô": {
+      "code": "1007",
+      "units": {
+        "bắp": 250
+      }
+    },
+    "ngô ngọt": {
+      "code": "1007",
+      "units": {
+        "bắp": 250
+      }
+    },
+    "bắp non": {
+      "code": "4058"
+    },
+    "ngô bao tử": {
+      "code": "4058"
+    },
+    "rong biển": {
+      "code": "4068"
+    },
+    "rong biển khô": {
+      "code": "4067"
+    },
+    "cải chua": {
+      "code": "4112"
+    },
+    "dưa cải chua": {
+      "code": "4112"
+    },
+    "dưa cải": {
+      "code": "4112"
+    },
+    "chuối": {
+      "code": "5006",
+      "units": {
+        "quả": 100,
+        "trái": 100
+      }
+    },
+    "chuối sứ": {
+      "code": "5007",
+      "units": {
+        "quả": 100,
+        "trái": 100
+      }
+    },
+    "chuối xiêm": {
+      "code": "5007",
+      "units": {
+        "quả": 100,
+        "trái": 100
+      }
+    },
+    "chuối già": {
+      "code": "5006",
+      "units": {
+        "quả": 120,
+        "trái": 120
+      }
+    },
+    "cam": {
+      "code": "5002",
+      "units": {
+        "quả": 200,
+        "trái": 200
+      }
+    },
+    "bưởi": {
+      "code": "5001"
+    },
+    "dưa hấu": {
+      "code": "5011"
+    },
+    "táo": {
+      "code": "5051",
+      "units": {
+        "quả": 180,
+        "trái": 180
+      }
+    },
+    "nho": {
+      "code": "5037"
+    },
+    "vải": {
+      "code": "5052"
+    },
+    "nhãn": {
+      "code": "5035"
+    },
+    "sầu riêng": {
+      "code": "5048"
+    },
+    "dâu tây": {
+      "code": "5009"
+    },
+    "mít": {
+      "code": "5028"
+    },
+    "ổi": {
+      "code": "5040",
+      "units": {
+        "quả": 200,
+        "trái": 200
+      }
+    },
+    "bơ sáp": {
+      "code": "5041",
+      "units": {
+        "quả": 300,
+        "trái": 300
+      }
+    },
+    "thanh long": {
+      "code": "5044",
+      "units": {
+        "quả": 400,
+        "trái": 400
+      }
+    },
+    "mãng cầu": {
+      "code": "5025"
+    },
+    "hồng xiêm": {
+      "code": "5022"
+    },
+    "sapoche": {
+      "code": "5022"
+    },
+    "dầu ăn": {
+      "code": "6002"
+    },
+    "dầu thực vật": {
+      "code": "6002"
+    },
+    "dầu mè": {
+      "code": "6012"
+    },
+    "dầu vừng": {
+      "code": "6012"
+    },
+    "dầu điều": {
+      "code": "6002",
+      "approx": "dầu thực vật nhuộm hạt điều màu"
+    },
+    "dầu màu điều": {
+      "code": "6002",
+      "approx": "dầu thực vật nhuộm hạt điều màu"
+    },
+    "dầu hành": {
+      "code": "6002",
+      "approx": "dầu thực vật phi hành"
+    },
+    "dầu tỏi": {
+      "code": "6002",
+      "approx": "dầu thực vật phi tỏi"
+    },
+    "mỡ hành": {
+      "code": "6002",
+      "approx": "dầu thực vật phi hành"
+    },
+    "dầu oliu": {
+      "code": "6014"
+    },
+    "dầu ô liu": {
+      "code": "6014"
+    },
+    "dầu dừa": {
+      "code": "6009"
+    },
+    "muối": {
+      "code": "13005"
+    },
+    "muối hạt": {
+      "code": "13005"
+    },
+    "đường": {
+      "code": "12014"
+    },
+    "đường cát": {
+      "code": "12014"
+    },
+    "đường trắng": {
+      "code": "12014"
+    },
+    "đường nâu": {
+      "code": "12014",
+      "approx": "dùng đường kính"
+    },
+    "đường thốt nốt": {
+      "code": "12014",
+      "approx": "dùng đường kính"
+    },
+    "đường phèn": {
+      "code": "12013"
+    },
+    "nước màu": {
+      "code": "12014",
+      "approx": "nước màu là đường thắng"
+    },
+    "mạch nha": {
+      "code": "12025"
+    },
+    "mật ong": {
+      "code": "12026"
+    },
+    "nước mắm": {
+      "code": "13017"
+    },
+    "nước mắm ngon": {
+      "code": "13017"
+    },
+    "nước tương": {
+      "code": "13010"
+    },
+    "xì dầu": {
+      "code": "13010"
+    },
+    "tương": {
+      "code": "13019"
+    },
+    "tương bần": {
+      "code": "13019"
+    },
+    "tương ớt": {
+      "code": "13021"
+    },
+    "mayonnaise": {
+      "code": "13023"
+    },
+    "sốt mayonnaise": {
+      "code": "13023"
+    },
+    "hạt nêm": {
+      "code": "13005",
+      "factor": 0.5,
+      "approx": "bảng không có hạt nêm; quy về muối theo natri, ~1/2 khối lượng (ước lượng từ nhãn bao bì, cần kiểm)",
+      "label": "muối (quy từ hạt nêm)"
+    },
+    "bột nêm": {
+      "code": "13005",
+      "factor": 0.5,
+      "approx": "bảng không có hạt nêm; quy về muối theo natri, ~1/2 khối lượng (ước lượng từ nhãn bao bì, cần kiểm)",
+      "label": "muối (quy từ hạt nêm)"
+    },
+    "hạt nêm chay": {
+      "code": "13005",
+      "factor": 0.5,
+      "approx": "bảng không có hạt nêm; quy về muối theo natri, ~1/2 khối lượng (ước lượng từ nhãn bao bì, cần kiểm)",
+      "label": "muối (quy từ hạt nêm)"
+    },
+    "bột ngọt": {
+      "code": "13005",
+      "factor": 0.32,
+      "approx": "bột ngọt (mì chính) chứa ~12 g natri/100 g so với ~39 g của muối; quy về muối theo natri",
+      "label": "muối (quy từ bột ngọt)"
+    },
+    "mì chính": {
+      "code": "13005",
+      "factor": 0.32,
+      "approx": "bột ngọt (mì chính) chứa ~12 g natri/100 g so với ~39 g của muối; quy về muối theo natri",
+      "label": "muối (quy từ bột ngọt)"
+    },
+    "dầu hào": {
+      "code": "13005",
+      "factor": 0.07,
+      "approx": "bảng không có dầu hào; chỉ giữ phần natri (~2,7 g/100 g), quy về muối",
+      "label": "muối (quy từ dầu hào)"
+    },
+    "dầu hào chay": {
+      "code": "13005",
+      "factor": 0.07,
+      "approx": "bảng không có dầu hào; chỉ giữ phần natri (~2,7 g/100 g), quy về muối",
+      "label": "muối (quy từ dầu hào)"
+    },
+    "nước": {
+      "ignore": "nước không có giá trị dinh dưỡng; tập dữ liệu không tính nước dùng vào khối lượng suất"
+    },
+    "nước lọc": {
+      "ignore": "nước"
+    },
+    "nước sôi": {
+      "ignore": "nước"
+    },
+    "nước ấm": {
+      "ignore": "nước"
+    },
+    "nước lạnh": {
+      "ignore": "nước"
+    },
+    "nước đá": {
+      "ignore": "nước"
+    },
+    "đá": {
+      "ignore": "nước"
+    },
+    "đá viên": {
+      "ignore": "nước"
+    },
+    "đá bào": {
+      "ignore": "nước"
+    },
+    "nước dùng": {
+      "ignore": "nước dùng không tính vào khối lượng suất, như quy ước của tập dữ liệu"
+    },
+    "nước hầm xương": {
+      "ignore": "nước dùng không tính vào khối lượng suất, như quy ước của tập dữ liệu"
+    },
+    "xương heo": {
+      "ignore": "chỉ để ninh nước dùng, không ăn"
+    },
+    "xương ống": {
+      "ignore": "chỉ để ninh nước dùng, không ăn"
+    },
+    "xương bò": {
+      "ignore": "chỉ để ninh nước dùng, không ăn"
+    },
+    "xương gà": {
+      "ignore": "chỉ để ninh nước dùng, không ăn"
+    },
+    "lá chuối": {
+      "ignore": "dùng để gói"
+    },
+    "lá dong": {
+      "ignore": "dùng để gói"
+    },
+    "lá nếp": {
+      "ignore": "lá dứa, chỉ tạo mùi"
+    },
+    "lá dứa": {
+      "ignore": "chỉ tạo mùi"
+    },
+    "lá chanh": {
+      "ignore": "chỉ tạo mùi"
+    },
+    "lá nguyệt quế": {
+      "ignore": "chỉ tạo mùi"
+    },
+    "lá giang": {
+      "ignore": "chỉ tạo vị chua, khối lượng ăn không đáng kể"
+    },
+    "sả": {
+      "ignore": "chỉ tạo mùi, phần lớn bỏ đi"
+    },
+    "hoa hồi": {
+      "ignore": "gia vị khô, không đáng kể"
+    },
+    "quế": {
+      "ignore": "gia vị khô, không đáng kể"
+    },
+    "thảo quả": {
+      "ignore": "gia vị khô, không đáng kể"
+    },
+    "đinh hương": {
+      "ignore": "gia vị khô, không đáng kể"
+    },
+    "ngũ vị hương": {
+      "ignore": "gia vị khô, không đáng kể"
+    },
+    "hạt mùi": {
+      "ignore": "gia vị khô, không đáng kể"
+    },
+    "giấm": {
+      "ignore": "không đáng kể về dinh dưỡng"
+    },
+    "giấm gạo": {
+      "ignore": "không đáng kể về dinh dưỡng"
+    },
+    "rượu": {
+      "ignore": "bay hơi khi nấu"
+    },
+    "rượu trắng": {
+      "ignore": "bay hơi khi nấu"
+    },
+    "rượu mai quế lộ": {
+      "ignore": "bay hơi khi nấu"
+    },
+    "vani": {
+      "ignore": "chỉ tạo mùi"
+    },
+    "bột vani": {
+      "ignore": "chỉ tạo mùi"
+    },
+    "baking soda": {
+      "ignore": "không đáng kể"
+    },
+    "bột nở": {
+      "ignore": "không đáng kể"
+    },
+    "men nở": {
+      "ignore": "không đáng kể"
+    },
+    "phẩm màu": {
+      "ignore": "không đáng kể"
+    },
+    "màu thực phẩm": {
+      "ignore": "không đáng kể"
+    },
+    "que xiên": {
+      "ignore": "dụng cụ"
+    },
+    "que tre": {
+      "ignore": "dụng cụ"
+    },
+    "giấy bạc": {
+      "ignore": "dụng cụ"
+    },
+    "dây lạt": {
+      "ignore": "dụng cụ"
+    },
+    "trà": {
+      "ignore": "nước pha, không đáng kể"
+    },
+    "cà phê": {
+      "ignore": "nước pha, không đáng kể"
+    },
+    "khô mực": {
+      "code": "8039"
+    },
+    "bơ": {
+      "code": "6001",
+      "check": "'bơ' có thể là bơ động vật (6001) hoặc quả bơ (5041) — chọn theo món"
+    },
+    "dừa xiêm": {
+      "code": "14006",
+      "units": {
+        "quả": 300,
+        "trái": 300
+      },
+      "approx": "chỉ lấy nước của quả, ~300 ml"
+    },
+    "dừa tươi": {
+      "code": "14006",
+      "units": {
+        "quả": 300,
+        "trái": 300
+      },
+      "approx": "chỉ lấy nước của quả, ~300 ml"
+    },
+    "lòng heo": {
+      "code": "7047",
+      "approx": "lòng hỗn hợp, dùng ruột non"
+    },
+    "dồi heo": {
+      "code": "7067"
+    },
+    "dồi": {
+      "code": "7067"
+    },
+    "bột canh": {
+      "code": "13005",
+      "factor": 0.8,
+      "approx": "bột canh phần lớn là muối, quy về muối ~80% khối lượng (ước lượng)",
+      "label": "muối (quy từ bột canh)"
+    },
+    "hành": {
+      "code": "4037",
+      "units": {
+        "cây": 8,
+        "nhánh": 8,
+        "củ": 10
+      },
+      "approx": "không rõ hành lá hay hành củ, dùng hành lá"
+    },
+    "hành phi": {
+      "code": "4038",
+      "approx": "hành củ phi; phần dầu không tính"
+    },
+    "cá": {
+      "code": "8018",
+      "units": {
+        "con": 500
+      },
+      "approx": "không rõ loài cá, dùng cá nạc ít béo"
+    },
+    "chanh dây": {
+      "code": "5003",
+      "approx": "bảng không có chanh dây, dùng chanh",
+      "units": {
+        "quả": 30,
+        "trái": 30
+      }
+    },
+    "mè trắng": {
+      "code": "3020"
+    },
+    "hạt mè": {
+      "code": "3020"
+    },
+    "ớt khô": {
+      "code": "13008",
+      "units": {
+        "quả": 1,
+        "trái": 1
+      }
+    },
+    "sa tế": {
+      "code": "6002",
+      "factor": 0.7,
+      "approx": "sa tế chủ yếu là dầu ớt; tính phần dầu",
+      "label": "dầu (quy từ sa tế)"
+    },
+    "phèo non": {
+      "code": "7047"
+    },
+    "phèo": {
+      "code": "7047"
+    },
+    "gan": {
+      "code": "7041",
+      "approx": "không rõ gan gì, dùng gan lợn"
+    },
+    "dạ dày": {
+      "code": "7034",
+      "approx": "không rõ dạ dày gì, dùng dạ dày lợn"
+    },
+    "dạ dày heo": {
+      "code": "7034"
+    },
+    "bao tử": {
+      "code": "7034"
+    },
+    "phổ tai": {
+      "code": "4067",
+      "approx": "phổ tai là tảo bẹ khô, dùng rong biển khô"
+    },
+    "bia": {
+      "code": "14001",
+      "units": {
+        "lon": 330,
+        "chai": 450
+      }
+    }
+  }
+}

@@ -44,6 +44,33 @@ cả đều có đủ. Mô hình khuyến nghị **không bị chặn** bởi c�
 Cái bị chặn là việc lọc an toàn cho người có bệnh lý, và đó là vấn đề khác,
 hẹp hơn nhưng nghiêm trọng hơn.
 
+### Nguyên liệu bảng không có: quy về một mục có sẵn
+
+Công thức món ăn dùng cả những nguyên liệu bảng 2007 không có, chủ yếu là gia
+vị công nghiệp. Bỏ chúng đi thì **natri bị tính thiếu**, và món trông an toàn
+hơn thực tế với người tăng huyết áp. Không tạo mục mới, cũng không vay số liệu
+từ nguồn khác; nguyên liệu được **quy về một mục có trong bảng theo một thành
+phần đo được**, nhân với hệ số:
+
+| Nguyên liệu | Quy về | Hệ số | Căn cứ |
+|---|---|---|---|
+| Bột ngọt (mì chính) | muối | 0,32 | natri ~12 g/100 g, muối ~39 g |
+| Hạt nêm, bột nêm | muối | 0,5 | ước lượng từ nhãn bao bì, cần kiểm |
+| Bột canh | muối | 0,8 | ước lượng, phần lớn là muối |
+| Dầu hào | muối | 0,07 | chỉ giữ phần natri (~2,7 g/100 g) |
+| Sa tế | dầu | 0,7 | phần dầu ớt |
+| Nước cốt dừa | cùi dừa già | 0,6 | 100 g nước cốt ~ 60 g cùi |
+| Cơm chín | gạo tẻ | 0,4 | 100 g cơm ~ 40 g gạo |
+
+Ba điều kiện:
+
+- Mỗi quy đổi ghi trong `ingredient_aliases.json`, kèm căn cứ.
+- Nhãn nguyên liệu trong công thức nói rõ là quy đổi, ví dụ "muối (quy từ hạt
+  nêm)", vì nhãn này hiện ra trong mô tả món người dùng đọc.
+- Đây là xấp xỉ: quy về muối thì giữ đúng natri nhưng bỏ phần năng lượng nhỏ
+  của gia vị (đường trong dầu hào, tinh bột trong hạt nêm). Với lượng vài gam
+  mỗi suất, sai số năng lượng không đáng kể; ghi vào phần hạn chế của báo cáo.
+
 ---
 
 ## 2. Nguồn bổ khuyết — USDA FoodData Central

@@ -499,3 +499,6 @@ Thumbs.db
 
 # Password reset mails written in development instead of being sent
 .mail-outbox/
+
+# Pages cached by tools/scrape_recipes.py
+.cache/
