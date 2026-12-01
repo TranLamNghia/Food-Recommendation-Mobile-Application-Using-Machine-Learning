@@ -1032,5 +1032,1610 @@
       }
     ],
     "note": "Nêm muối, không dùng đậu nành"
+  },
+  {
+    "name": "Canh khổ qua nhồi thịt",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "4055",
+        "g": 97,
+        "label": "khổ qua"
+      },
+      {
+        "code": "7018",
+        "g": 40,
+        "label": "thịt băm"
+      },
+      {
+        "code": "9004",
+        "g": 12,
+        "label": "trứng vịt"
+      },
+      {
+        "code": "4121",
+        "g": 9.1,
+        "label": "nấm mèo"
+      },
+      {
+        "code": "4038",
+        "g": 1.6,
+        "label": "hành tím"
+      },
+      {
+        "code": "4103",
+        "g": 1.6,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-kho-qua-nhoi-thit-am-nong-ngay-tet-00537"
+  },
+  {
+    "name": "Canh gà",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7013",
+        "g": 120,
+        "label": "thịt gà"
+      },
+      {
+        "code": "5003",
+        "g": 9.4,
+        "label": "chanh"
+      },
+      {
+        "code": "13003",
+        "g": 6.8,
+        "label": "gừng"
+      },
+      {
+        "code": "6012",
+        "g": 5.6,
+        "label": "dầu mè"
+      },
+      {
+        "code": "13005",
+        "g": 0.8,
+        "label": "muối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-ga-kieu-trung-quoc-chuan-vi-thom-ngon-bo-duong-12922"
+  },
+  {
+    "name": "Canh chua tôm",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4005",
+        "g": 95,
+        "label": "cà chua"
+      },
+      {
+        "code": "4083",
+        "g": 62,
+        "label": "rau muống"
+      },
+      {
+        "code": "4065",
+        "g": 21,
+        "label": "me"
+      },
+      {
+        "code": "6002",
+        "g": 7.5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "8053",
+        "g": 4.8,
+        "label": "tôm khô"
+      },
+      {
+        "code": "4038",
+        "g": 4,
+        "label": "hành tím"
+      },
+      {
+        "code": "4085",
+        "g": 3.5,
+        "label": "rau ngổ"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-chua-tom-rau-muong-thanh-mat-giai-nhiet-cuc-12690"
+  },
+  {
+    "name": "Canh chua cá hú",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "8018",
+        "g": 90,
+        "label": "cá"
+      },
+      {
+        "code": "4036",
+        "g": 42,
+        "label": "giá đỗ"
+      },
+      {
+        "code": "4029",
+        "g": 27,
+        "label": "đậu bắp"
+      },
+      {
+        "code": "4005",
+        "g": 14,
+        "label": "cà chua"
+      },
+      {
+        "code": "4065",
+        "g": 13,
+        "label": "me"
+      },
+      {
+        "code": "5015",
+        "g": 4.4,
+        "label": "thơm"
+      },
+      {
+        "code": "4061",
+        "g": 2.4,
+        "label": "ớt"
+      },
+      {
+        "code": "4037",
+        "g": 1.5,
+        "label": "hành"
+      },
+      {
+        "code": "4103",
+        "g": 1.5,
+        "label": "tỏi"
+      },
+      {
+        "code": "4094",
+        "g": 1.1,
+        "label": "rau thơm"
+      },
+      {
+        "code": "6002",
+        "g": 0.7,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 0.4,
+        "label": "muối hạt"
+      },
+      {
+        "code": "13017",
+        "g": 0.4,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/3-cach-nau-canh-chua-ca-hu-ngon-don-gian-dam-da-chuan-vi-mien-05735"
+  },
+  {
+    "name": "Canh chua cá basa",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8030",
+        "g": 64,
+        "label": "cá basa"
+      },
+      {
+        "code": "4005",
+        "g": 61,
+        "label": "cà chua"
+      },
+      {
+        "code": "5015",
+        "g": 21,
+        "label": "thơm"
+      },
+      {
+        "code": "4036",
+        "g": 20,
+        "label": "giá đỗ"
+      },
+      {
+        "code": "4029",
+        "g": 17,
+        "label": "đậu bắp"
+      },
+      {
+        "code": "6002",
+        "g": 6.4,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 3.2,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4065",
+        "g": 2.7,
+        "label": "me"
+      },
+      {
+        "code": "4037",
+        "g": 1.6,
+        "label": "hành lá"
+      },
+      {
+        "code": "4061",
+        "g": 0.9,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-chua-ca-basa-tuyet-ngon-tai-nha-00575"
+  },
+  {
+    "name": "Canh cua rau đay",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4054",
+        "g": 122,
+        "label": "mướp"
+      },
+      {
+        "code": "4070",
+        "g": 60,
+        "label": "rau đay"
+      },
+      {
+        "code": "8034",
+        "g": 16,
+        "label": "cua đồng"
+      },
+      {
+        "code": "13005",
+        "g": 0.8,
+        "label": "muối"
+      },
+      {
+        "code": "13017",
+        "g": 0.8,
+        "label": "nước mắm"
+      },
+      {
+        "code": "13005",
+        "g": 0.4,
+        "label": "muối (quy từ hạt nêm)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-cua-rau-day-muop-ngot-mat-thom-lung-giai-nhiet-13271"
+  },
+  {
+    "name": "Canh cà chua trứng",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Có đậu nành"
+    ],
+    "ingredients": [
+      {
+        "code": "3025",
+        "g": 100,
+        "label": "đậu hũ"
+      },
+      {
+        "code": "4005",
+        "g": 48,
+        "label": "cà chua"
+      },
+      {
+        "code": "9001",
+        "g": 22,
+        "label": "trứng gà"
+      },
+      {
+        "code": "13017",
+        "g": 15,
+        "label": "nước mắm"
+      },
+      {
+        "code": "6002",
+        "g": 7.5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4037",
+        "g": 3,
+        "label": "hành lá"
+      },
+      {
+        "code": "4061",
+        "g": 2.1,
+        "label": "ớt"
+      },
+      {
+        "code": "4081",
+        "g": 1.3,
+        "label": "ngò rí"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-ca-chua-trung-dau-hu-ngon-chua-beo-hap-dan-ngay-11702"
+  },
+  {
+    "name": "Canh rau dền",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "4073",
+        "g": 112,
+        "label": "rau rền tía"
+      },
+      {
+        "code": "9001",
+        "g": 78,
+        "label": "trứng"
+      },
+      {
+        "code": "13003",
+        "g": 8.1,
+        "label": "gừng"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-rau-den-trung-bac-thao-thom-ngon-bo-duong-voi-23041"
+  },
+  {
+    "name": "Canh khoai mỡ",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "2002",
+        "g": 85,
+        "label": "khoai mỡ"
+      },
+      {
+        "code": "7018",
+        "g": 49,
+        "label": "thịt heo"
+      },
+      {
+        "code": "4037",
+        "g": 18,
+        "label": "hành lá"
+      },
+      {
+        "code": "4081",
+        "g": 7.6,
+        "label": "ngò"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-khoai-mo-thit-bam-thom-ngon-bat-com-vo-cung-11771"
+  },
+  {
+    "name": "Canh sườn nấu sấu",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4005",
+        "g": 119,
+        "label": "cà chua"
+      },
+      {
+        "code": "7053",
+        "g": 65,
+        "label": "sườn non"
+      },
+      {
+        "code": "5049",
+        "g": 38,
+        "label": "sấu tươi"
+      },
+      {
+        "code": "6002",
+        "g": 11,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4038",
+        "g": 6,
+        "label": "hành tím"
+      },
+      {
+        "code": "13017",
+        "g": 3.8,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4037",
+        "g": 2.3,
+        "label": "hành lá"
+      },
+      {
+        "code": "4081",
+        "g": 1,
+        "label": "ngò gai"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-suon-nau-sau-dam-da-giai-nhiet-ngay-nang-he-08165"
+  },
+  {
+    "name": "Canh hến",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4086",
+        "g": 179,
+        "label": "rau ngót"
+      },
+      {
+        "code": "8037",
+        "g": 14,
+        "label": "hến"
+      },
+      {
+        "code": "4037",
+        "g": 4.7,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-canh-hen-nau-rau-ngot-don-gian-thanh-nhiet-co-the-14352"
+  },
+  {
+    "name": "Canh trai",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4005",
+        "g": 78,
+        "label": "cà chua"
+      },
+      {
+        "code": "8037",
+        "g": 74,
+        "label": "trai"
+      },
+      {
+        "code": "6002",
+        "g": 12,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4038",
+        "g": 6.6,
+        "label": "hành tím"
+      },
+      {
+        "code": "13017",
+        "g": 6.2,
+        "label": "nước mắm"
+      },
+      {
+        "code": "13003",
+        "g": 5.6,
+        "label": "gừng"
+      },
+      {
+        "code": "4061",
+        "g": 5.1,
+        "label": "ớt"
+      },
+      {
+        "code": "4037",
+        "g": 4.7,
+        "label": "hành lá"
+      },
+      {
+        "code": "4088",
+        "g": 4.6,
+        "label": "rau răm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-trai-nau-chua-thom-ngon-thanh-mat-hap-dan-08679"
+  },
+  {
+    "name": "Canh măng chua",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "8018",
+        "g": 46,
+        "label": "cá"
+      },
+      {
+        "code": "5015",
+        "g": 30,
+        "label": "thơm"
+      },
+      {
+        "code": "4029",
+        "g": 24,
+        "label": "đậu bắp"
+      },
+      {
+        "code": "4005",
+        "g": 24,
+        "label": "cà chua"
+      },
+      {
+        "code": "4053",
+        "g": 12,
+        "label": "măng chua"
+      },
+      {
+        "code": "4038",
+        "g": 8,
+        "label": "hành tím"
+      },
+      {
+        "code": "4103",
+        "g": 8,
+        "label": "tỏi"
+      },
+      {
+        "code": "13017",
+        "g": 3.8,
+        "label": "nước mắm"
+      },
+      {
+        "code": "6002",
+        "g": 3.8,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4081",
+        "g": 2.1,
+        "label": "ngò"
+      },
+      {
+        "code": "4037",
+        "g": 1.5,
+        "label": "hành lá"
+      },
+      {
+        "code": "4061",
+        "g": 1.2,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-mang-chua-ca-thac-lac-thanh-ngot-hap-dan-11275"
+  },
+  {
+    "name": "Canh mọc",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có đậu nành"
+    ],
+    "ingredients": [
+      {
+        "code": "3025",
+        "g": 50,
+        "label": "đậu phụ"
+      },
+      {
+        "code": "7018",
+        "g": 49,
+        "label": "mọc"
+      },
+      {
+        "code": "4005",
+        "g": 48,
+        "label": "cà chua"
+      },
+      {
+        "code": "4126",
+        "g": 38,
+        "label": "nấm kim châm"
+      },
+      {
+        "code": "4081",
+        "g": 2.1,
+        "label": "rau mùi"
+      },
+      {
+        "code": "4037",
+        "g": 1.9,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-moc-nam-kim-cham-thom-ngon-don-gian-tai-nha-23829"
+  },
+  {
+    "name": "Canh rong biển",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "13003",
+        "g": 27,
+        "label": "gừng"
+      },
+      {
+        "code": "4037",
+        "g": 18,
+        "label": "hành lá"
+      },
+      {
+        "code": "4067",
+        "g": 15,
+        "label": "rong biển khô"
+      },
+      {
+        "code": "6002",
+        "g": 7.2,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-rong-bien-nau-xuong-heo-ngon-ngot-khong-bi-tanh-11733"
+  },
+  {
+    "name": "Canh tần ô",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4013",
+        "g": 144,
+        "label": "tần ô"
+      },
+      {
+        "code": "8051",
+        "g": 24,
+        "label": "tôm tươi"
+      },
+      {
+        "code": "6002",
+        "g": 19,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4037",
+        "g": 7.8,
+        "label": "hành lá"
+      },
+      {
+        "code": "4081",
+        "g": 3.3,
+        "label": "ngò rí"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-tan-o-cai-cuc-nau-tom-tuoi-thanh-mat-nhe-vi-cho-12413"
+  },
+  {
+    "name": "Canh cải cúc",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4013",
+        "g": 144,
+        "label": "cải cúc"
+      },
+      {
+        "code": "4005",
+        "g": 37,
+        "label": "cà chua"
+      },
+      {
+        "code": "7018",
+        "g": 7.7,
+        "label": "thịt băm"
+      },
+      {
+        "code": "4037",
+        "g": 4.7,
+        "label": "hành lá"
+      },
+      {
+        "code": "6002",
+        "g": 2.9,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 1.9,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-cai-cuc-voi-ca-chua-thom-ngon-ngot-mat-cho-bua-13308"
+  },
+  {
+    "name": "Canh cải bó xôi",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "4080",
+        "g": 148,
+        "label": "cải bó xôi"
+      },
+      {
+        "code": "7032",
+        "g": 37,
+        "label": "thịt đùi"
+      },
+      {
+        "code": "13003",
+        "g": 8.1,
+        "label": "gừng"
+      },
+      {
+        "code": "6002",
+        "g": 4.5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-cai-bo-xoi-nau-thit-ga-bam-ngot-mat-day-dinh-12372"
+  },
+  {
+    "name": "Canh bóng",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4096",
+        "g": 58,
+        "label": "su hào"
+      },
+      {
+        "code": "7018",
+        "g": 24,
+        "label": "thịt heo"
+      },
+      {
+        "code": "4123",
+        "g": 19,
+        "label": "nấm hương"
+      },
+      {
+        "code": "4039",
+        "g": 16,
+        "label": "hành tây"
+      },
+      {
+        "code": "4099",
+        "g": 15,
+        "label": "bông cải"
+      },
+      {
+        "code": "4007",
+        "g": 13,
+        "label": "cà rốt"
+      },
+      {
+        "code": "7013",
+        "g": 12,
+        "label": "thịt gà"
+      },
+      {
+        "code": "8051",
+        "g": 12,
+        "label": "tôm"
+      },
+      {
+        "code": "4031",
+        "g": 11,
+        "label": "đậu hà lan"
+      },
+      {
+        "code": "4104",
+        "g": 10,
+        "label": "boa rô"
+      },
+      {
+        "code": "8053",
+        "g": 7.1,
+        "label": "tôm khô"
+      },
+      {
+        "code": "13017",
+        "g": 3.8,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4018",
+        "g": 2.1,
+        "label": "cần tây"
+      },
+      {
+        "code": "4081",
+        "g": 2.1,
+        "label": "ngò rí"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-bong-thap-cam-ngon-chuan-vi-mien-bac-12248"
+  },
+  {
+    "name": "Súp bí đỏ",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "4003",
+        "g": 82,
+        "label": "bí đỏ"
+      },
+      {
+        "code": "2014",
+        "g": 33,
+        "label": "khoai tây"
+      },
+      {
+        "code": "4039",
+        "g": 31,
+        "label": "hành tây"
+      },
+      {
+        "code": "4081",
+        "g": 2.1,
+        "label": "rau mùi"
+      },
+      {
+        "code": "6001",
+        "g": 1.9,
+        "label": "bơ lạt"
+      },
+      {
+        "code": "13005",
+        "g": 0.8,
+        "label": "muối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-sup-bi-do-kem-tuoi-thom-ngon-hap-dan-chuan-vi-ngay-14124"
+  },
+  {
+    "name": "Súp nấm",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8038",
+        "g": 65,
+        "label": "lươn"
+      },
+      {
+        "code": "9001",
+        "g": 22,
+        "label": "trứng gà"
+      },
+      {
+        "code": "7069",
+        "g": 12,
+        "label": "giò lụa"
+      },
+      {
+        "code": "4121",
+        "g": 11,
+        "label": "mộc nhĩ"
+      },
+      {
+        "code": "2020",
+        "g": 5.6,
+        "label": "bột năng"
+      },
+      {
+        "code": "4123",
+        "g": 1.9,
+        "label": "nấm hương"
+      },
+      {
+        "code": "13005",
+        "g": 0.6,
+        "label": "muối"
+      },
+      {
+        "code": "13004",
+        "g": 0.6,
+        "label": "tiêu xay"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-sup-nam-luon-bo-duong-thom-ngon-cho-ca-nha-04022"
+  },
+  {
+    "name": "Súp rau củ",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4005",
+        "g": 116,
+        "label": "cà chua"
+      },
+      {
+        "code": "2014",
+        "g": 40,
+        "label": "khoai tây"
+      },
+      {
+        "code": "6014",
+        "g": 15,
+        "label": "dầu oliu"
+      },
+      {
+        "code": "4029",
+        "g": 14,
+        "label": "đậu cô ve"
+      },
+      {
+        "code": "4031",
+        "g": 6.9,
+        "label": "đậu hà lan"
+      },
+      {
+        "code": "1007",
+        "g": 4.2,
+        "label": "bắp"
+      },
+      {
+        "code": "4103",
+        "g": 0.8,
+        "label": "tỏi"
+      },
+      {
+        "code": "4094",
+        "g": 0.8,
+        "label": "rau thơm"
+      },
+      {
+        "code": "13005",
+        "g": 0.5,
+        "label": "muối"
+      },
+      {
+        "code": "13004",
+        "g": 0.5,
+        "label": "tiêu xay"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-sup-rau-cu-thap-cam-thom-beo-ngon-ngot-cuc-giau-13282"
+  },
+  {
+    "name": "Súp măng tây cua",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8033",
+        "g": 39,
+        "label": "cua"
+      },
+      {
+        "code": "7013",
+        "g": 35,
+        "label": "thịt gà"
+      },
+      {
+        "code": "4052",
+        "g": 33,
+        "label": "măng tây"
+      },
+      {
+        "code": "4039",
+        "g": 18,
+        "label": "hành tây"
+      },
+      {
+        "code": "9003",
+        "g": 9.6,
+        "label": "lòng trắng trứng"
+      },
+      {
+        "code": "2020",
+        "g": 6.6,
+        "label": "bột năng"
+      },
+      {
+        "code": "4038",
+        "g": 4.7,
+        "label": "hành tím"
+      },
+      {
+        "code": "12013",
+        "g": 4.4,
+        "label": "đường phèn"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "6002",
+        "g": 1.1,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "6012",
+        "g": 0.4,
+        "label": "dầu mè"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-sup-mang-tay-cua-va-tom-thom-ngon-bo-duong-cho-gia-05063"
+  },
+  {
+    "name": "Gà hầm thuốc bắc",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7013",
+        "g": 177,
+        "label": "gà"
+      },
+      {
+        "code": "4007",
+        "g": 13,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4057",
+        "g": 4.2,
+        "label": "ngải cứu"
+      },
+      {
+        "code": "4040",
+        "g": 3.7,
+        "label": "hạt sen"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ga-ham-thuoc-bac-ngai-cuu-thom-ngon-bo-duong-14846"
+  },
+  {
+    "name": "Bao tử hầm tiêu",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 1,
+    "tags": [
+      "Có đậu nành"
+    ],
+    "ingredients": [
+      {
+        "code": "14006",
+        "g": 120,
+        "label": "nước dừa tươi"
+      },
+      {
+        "code": "7034",
+        "g": 78,
+        "label": "bao tử"
+      },
+      {
+        "code": "2014",
+        "g": 42,
+        "label": "khoai tây"
+      },
+      {
+        "code": "7013",
+        "g": 38,
+        "label": "gà"
+      },
+      {
+        "code": "4007",
+        "g": 17,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4039",
+        "g": 10,
+        "label": "hành tây"
+      },
+      {
+        "code": "4123",
+        "g": 3,
+        "label": "nấm hương"
+      },
+      {
+        "code": "13021",
+        "g": 2.4,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13019",
+        "g": 2.4,
+        "label": "tương"
+      },
+      {
+        "code": "4103",
+        "g": 2.4,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "13004",
+        "g": 1.2,
+        "label": "tiêu"
+      },
+      {
+        "code": "4038",
+        "g": 0.6,
+        "label": "hành tím"
+      },
+      {
+        "code": "13003",
+        "g": 0.2,
+        "label": "gừng"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-bao-tu-ham-tieu-den-thom-ngon-chuan-vi-dai-ca-gia-24112"
+  },
+  {
+    "name": "Cá nấu ám",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8022",
+        "g": 105,
+        "label": "cá lóc"
+      },
+      {
+        "code": "4005",
+        "g": 48,
+        "label": "cà chua"
+      },
+      {
+        "code": "9004",
+        "g": 29,
+        "label": "trứng vịt"
+      },
+      {
+        "code": "4081",
+        "g": 11,
+        "label": "ngò rí"
+      },
+      {
+        "code": "4037",
+        "g": 9.5,
+        "label": "hành lá"
+      },
+      {
+        "code": "4101",
+        "g": 9.4,
+        "label": "thì là"
+      },
+      {
+        "code": "4061",
+        "g": 2.1,
+        "label": "ớt"
+      },
+      {
+        "code": "4038",
+        "g": 2,
+        "label": "hành khô"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-ca-nau-am-chuan-vi-mien-bac-thom-ngon-khong-bi-tanh-24122"
+  },
+  {
+    "name": "Ốc nấu chuối đậu",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có đậu nành",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4046",
+        "g": 75,
+        "label": "lá lốt"
+      },
+      {
+        "code": "4019",
+        "g": 34,
+        "label": "chuối xanh"
+      },
+      {
+        "code": "8041",
+        "g": 25,
+        "label": "ốc bươu"
+      },
+      {
+        "code": "3027",
+        "g": 20,
+        "label": "đậu hũ chiên"
+      },
+      {
+        "code": "6002",
+        "g": 11,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4038",
+        "g": 8,
+        "label": "hành tím"
+      },
+      {
+        "code": "1019",
+        "g": 7.5,
+        "label": "bột bắp"
+      },
+      {
+        "code": "13007",
+        "g": 3.4,
+        "label": "nghệ"
+      },
+      {
+        "code": "13017",
+        "g": 1.2,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-oc-chuoi-dau-thom-ngon-khong-tanh-don-gian-nhat-01692"
+  },
+  {
+    "name": "Canh bầu nấu tôm",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4001",
+        "g": 162,
+        "label": "bầu"
+      },
+      {
+        "code": "8051",
+        "g": 23,
+        "label": "tôm tươi"
+      },
+      {
+        "code": "4037",
+        "g": 9.1,
+        "label": "hành lá"
+      },
+      {
+        "code": "4081",
+        "g": 4.2,
+        "label": "ngò rí"
+      },
+      {
+        "code": "4038",
+        "g": 4,
+        "label": "hành tím"
+      },
+      {
+        "code": "6002",
+        "g": 3.8,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 2.5,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-bau-nau-tom-tuoi-thom-mat-thanh-dam-cho-bua-com-13477"
+  },
+  {
+    "name": "Canh mồng tơi nấu tôm",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4080",
+        "g": 163,
+        "label": "mồng tơi"
+      },
+      {
+        "code": "8053",
+        "g": 23,
+        "label": "tôm khô"
+      },
+      {
+        "code": "4037",
+        "g": 12,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-mong-toi-nau-tom-kho-thom-ngon-thanh-dam-cho-12447"
+  },
+  {
+    "name": "Canh chua lá me",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "8020",
+        "g": 125,
+        "label": "cá nục"
+      },
+      {
+        "code": "4065",
+        "g": 21,
+        "label": "me"
+      },
+      {
+        "code": "4037",
+        "g": 3,
+        "label": "hành lá"
+      },
+      {
+        "code": "13017",
+        "g": 1.9,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4061",
+        "g": 1,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-chua-la-me-ca-nuc-ngon-thanh-vi-cho-bua-com-gia-11605"
+  },
+  {
+    "name": "Canh xương hầm",
+    "category": "Món canh",
+    "dish_role": "soup",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "2014",
+        "g": 98,
+        "label": "khoai tây"
+      },
+      {
+        "code": "4007",
+        "g": 54,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4038",
+        "g": 4,
+        "label": "hành tím"
+      },
+      {
+        "code": "4037",
+        "g": 3,
+        "label": "hành lá"
+      },
+      {
+        "code": "6002",
+        "g": 1.9,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4081",
+        "g": 0.6,
+        "label": "ngò rí"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-canh-xuong-ham-khoai-tay-ca-rot-ngon-ngot-don-gian-12538"
   }
 ]
