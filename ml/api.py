@@ -1464,7 +1464,7 @@ class DailyLimitOut(BaseModel):
     #: the limit, and a screen that showed "còn 250 mg" would be stating
     #: something nobody measured. `ml/daily_limits.py` adds 0 for a missing
     #: value and raises this count instead of excluding the dish, because
-    #: blocking on absent data would exclude 262 of 339 foods.
+    #: blocking on absent data would exclude 611 of 771 foods.
     missingEaten: int
     missingPlanned: int
 

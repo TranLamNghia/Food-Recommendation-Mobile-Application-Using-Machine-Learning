@@ -58,7 +58,7 @@ comparable with the model's feature rows. This is the same trap as in
 
 ## A known limitation, reported rather than hidden
 
-The **spice level** dimension is nearly impossible to cover: 307 of the 339
+The **spice level** dimension is nearly impossible to cover: 584 of the 771
 foods in the catalogue sit at spice level 0. The traversal picks up the few
 spicy ones because they sit far away, but the deck still leans heavily
 towards not-spicy, so the preference vector obtained is **weak in the spice
@@ -332,7 +332,7 @@ def build_deck(
     Raises `ValueError` when `size` is outside §7.4.1's 20-50. Returns a
     `DeckResult` with an empty `food_ids` when the F1 filter leaves nothing —
     the caller decides what that means, because "this person may eat none of
-    the 339 foods" is a different answer to the user than "the service is
+    the 771 foods" is a different answer to the user than "the service is
     down", and only the caller knows which screen to show.
     """
     if not DECK_MIN <= size <= DECK_MAX:

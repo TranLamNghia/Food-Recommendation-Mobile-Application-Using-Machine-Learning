@@ -10,7 +10,7 @@ import '../data/models/food_brief.dart';
 ///
 /// ## Why it is computed rather than stored
 ///
-/// Every one of the 339 rows in `foods` has `image_url` **null**. There is no
+/// Every one of the 771 rows in `foods` has `image_url` **null**. There is no
 /// photo set for Vietnamese dishes in this project and producing one is not a
 /// thesis task, so a card has to be able to draw itself from nothing but the
 /// dish's own data. It falls back to `dish_role`: deterministic, so the same

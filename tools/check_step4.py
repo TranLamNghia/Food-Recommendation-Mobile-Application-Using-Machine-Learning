@@ -296,8 +296,8 @@ def check_nutrient_target() -> None:
     check(value_of(dish, "purine_mg") is None, "purine has no Food field")
     check(
         "purine_mg" not in SUPPORTED_NUTRIENTS,
-        "purine is deliberately unsupported — the table publishes it for 77 "
-        "of 339 foods, and summing the rest as 0 makes the gout ceiling "
+        "purine is deliberately unsupported — the table publishes it for 160 "
+        "of 771 foods, and summing the rest as 0 makes the gout ceiling "
         "unreachable",
     )
     check(

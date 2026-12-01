@@ -168,7 +168,7 @@ def shared_food_count(cn) -> int:
     """How many foods the F1 filter can see at all.
 
     Read, never written as a literal. The catalogue grows — 318 foods became
-    339 when the rolled, salad and grilled dishes landed — and a check
+    339 when the rolled, salad and grilled dishes landed, then 771 — and a check
     written as `== 318` then fails for a reason that has nothing to do with
     the rule it is testing. Worse, it fails *loudly* and nine at a time,
     which is how a real regression hides among stale constants.
@@ -1282,8 +1282,8 @@ def check_daily_limits_sql(db: str) -> None:
                 "COMPLETE data",
             )
 
-        # Now insert a food with NO purine figure into the diary. 262 of the
-        # 339 active foods are like that, so this is the common case rather
+        # Now insert a food with NO purine figure into the diary. 611 of the
+        # 771 active foods are like that, so this is the common case rather
         # than an exception — and the flag must come on.
         with cn.cursor() as cur:
             cur.execute(

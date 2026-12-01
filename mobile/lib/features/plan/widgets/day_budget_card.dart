@@ -195,7 +195,7 @@ class _EvidenceLine extends StatelessWidget {
 
 /// Warns that the number above is **more permissive than reality**.
 ///
-/// The composition table only publishes purine for 77 of 339 dishes. Adding
+/// The composition table only publishes purine for 160 of 771 dishes. Adding
 /// the ones with no data up as 0 and showing a normal-looking number would
 /// mean a gout patient's purine ceiling is almost never reached — a safety
 /// layer failing **open** with no warning.

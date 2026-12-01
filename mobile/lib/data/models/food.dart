@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 /// `MEAL_STRUCTURE`, not missing from it: a drink at breakfast, a dessert
 /// at lunch and at dinner, a soup wherever one fits. Optional means a day
 /// already on its energy target gains none of them — they are added only
-/// while it is still short, so they cannot push it over. 46 of the 339
+/// while it is still short, so they cannot push it over. 133 of the 771
 /// dishes carry [dessert] or [drink], and no meal could hold one until
 /// `feat(ml): give desserts and drinks an optional place in the day`.
 enum DishRole {
@@ -116,7 +116,7 @@ class Food {
   /// Purine in milligrams per serving, **possibly absent**.
   ///
   /// The `double?` type is deliberate, and `null` is NOT 0. The food
-  /// composition table only publishes purine for 77 of 339 dishes, so for the
+  /// composition table only publishes purine for 160 of 771 dishes, so for the
   /// other 262 the right answer is "unknown", not "contains no purine".
   ///
   /// This field used to be left out altogether, for the reason recorded in

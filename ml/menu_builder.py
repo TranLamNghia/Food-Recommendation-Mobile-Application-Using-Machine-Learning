@@ -190,8 +190,8 @@ class NutrientTarget:
 #: The nutrients Step 4 can enforce at the day level, keyed to `Food`.
 #:
 #: **`purine_mg` is deliberately absent.** The hard rule for gout is purine
-#: <= 400 mg/day, but the composition table publishes purine for only 77 of
-#: 339 foods. Summing the missing ones as 0 would make the ceiling almost
+#: <= 400 mg/day, but the composition table publishes purine for only 160 of
+#: 771 foods. Summing the missing ones as 0 would make the ceiling almost
 #: unreachable — a safety layer failing OPEN with nothing in the logs. Gout
 #: is protected by the `exclude_tag 'Giàu purin'` rule at Step 2 instead, and
 #: `DailyPlan.unenforceable_targets` keeps the unchecked ones visible rather

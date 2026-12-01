@@ -83,7 +83,7 @@ class FoodBrief {
 
   final double servingSizeG;
 
-  /// `foods.image_url`. **Null for all 339 rows** — there is no photo set for
+  /// `foods.image_url`. **Null for all 771 rows** — there is no photo set for
   /// Vietnamese dishes in this project, and producing one is not a thesis
   /// task. So a server-fed card always falls back to its role's look.
   final String? imageUrl;
