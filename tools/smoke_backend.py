@@ -133,6 +133,47 @@ def delete_accounts(*emails: str) -> None:
         cn.close()
 
 
+#: Set once the test accounts have been deleted, so the net in `main` knows
+#: whether there is anything left to do.
+_cleaned = False
+
+
+def cleanup(email: str, *, keep: bool, crashed: bool = False) -> None:
+    """Delete the accounts this run created. Safe to call twice.
+
+    It is called twice by design: once at the end of `run`, where the message
+    belongs in the output, and once from `main`'s `finally`, as a net for the
+    path where a check raises — which used to leave five accounts behind,
+    because `run`'s own cleanup line never ran.
+
+    `_cleaned` is what keeps the second call quiet. Deleting twice would be
+    harmless, but printing a second cleanup line after the conclusion is not:
+    the conclusion has to be the last line, for the same reason `_skipped`
+    exists.
+    """
+    global _cleaned
+    if _cleaned:
+        return
+    _cleaned = True
+    if keep:
+        print(f"Keeping the test account {email} (--keep)")
+        return
+    # `fits-` is the account from the exactly-72-byte password check;
+    # `long-` never creates a row at all but is deleted anyway, so that a
+    # later change to the upper bound leaves no litter behind.
+    # `nobody-` belongs here too: §7.1.5 creates it to prove that a reset
+    # for an unknown address still answers 202, and it was left behind by
+    # every run until this line.
+    delete_accounts(email, f"fits-{email}", f"long-{email}",
+                    f"other-{email}", f"nobody-{email}")
+    if crashed:
+        print(f"\nThe run did not finish — but the test accounts were "
+              f"deleted ({email} and its four variants).")
+    else:
+        print("Deleted the test accounts; CASCADE cleared the profile, "
+              "tokens and their own dishes")
+
+
 def outbox_dir() -> pathlib.Path:
     """Where the backend writes reset mails when no SMTP host is set --
     the same default `tools/run_backend.py` hands it."""
@@ -172,6 +213,14 @@ def sha256_hex(text: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse the arguments, run the suite, and clean up whatever happens.
+
+    The suite itself is `run`. The split exists only so the cleanup can sit
+    in a `finally`: `run` is one long sequence of checks, and a check that
+    raises — a `KeyError` on a response field that changed shape, say — used
+    to skip the delete and leave five `@example.test` accounts in the real
+    database.
+    """
     _env.use_utf8()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -187,7 +236,16 @@ def main(argv: list[str] | None = None) -> int:
     global _base
     _base = args.base.rstrip("/")
 
+    # Generated here, not in `run`, because the `finally` has to know which
+    # accounts to delete even when `run` raised before its first check.
     email = f"smoke-{uuid.uuid4().hex[:12]}@example.test"
+    try:
+        return run(args, email)
+    finally:
+        cleanup(email, keep=args.keep, crashed=True)
+
+
+def run(args: argparse.Namespace, email: str) -> int:
     password = "MatKhau123"
     print(f"End-to-end test against {_base}")
     print(f"Test account: {email}")
@@ -338,8 +396,6 @@ def main(argv: list[str] | None = None) -> int:
     equals("201 Created the first time", status, 201)
     if status not in (200, 201):
         print(f"\nCould not create the profile, stopping: {body}")
-        if not args.keep:
-            delete_accounts(email)
         return 1
 
     targets = body["nutritionTargets"]
@@ -2949,19 +3005,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # -- Clean up ---------------------------------------------------------
     print()
-    if args.keep:
-        print(f"Keeping the test account {email} (--keep)")
-    else:
-        # `fits-` is the account from the exactly-72-byte password check;
-        # `long-` never creates a row at all but is deleted anyway, so that a
-        # later change to the upper bound leaves no litter behind.
-        # `nobody-` belongs here too: §7.1.5 creates it to prove that a
-        # reset for an unknown address still answers 202, and it was left
-        # behind by every run until this line.
-        delete_accounts(email, f"fits-{email}", f"long-{email}",
-                        f"other-{email}", f"nobody-{email}")
-        print("Deleted the test accounts; CASCADE cleared the profile, "
-              "tokens and their own dishes")
+    cleanup(email, keep=args.keep)
 
     print("=" * 72)
     if _failures:
