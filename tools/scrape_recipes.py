@@ -143,12 +143,17 @@ HYDRATION_BY_DISH_PREFIX = {
 # Cooking liquids that boil away or soak into the grain (coconut water in a
 # braise, in sticky rice). They keep their nutrition in the recipe but do not
 # count toward the plate weight used for scaling, or the dish would be
-# diluted into too many servings. Drinks are the exception: there the liquid
-# is the dish.
+# diluted into too many servings. Drinks and desserts (chè, jelly) are the
+# exception: there the liquid is the dish.
 COOKING_LIQUIDS = {"14006"}
 # In a braise (kho) the liquid reduces to about a third; the rest is steam,
 # not food on the plate. Elsewhere (sticky rice, batter) it is absorbed.
 LIQUID_KEPT_BY_FILE = {"mon_kho": 0.3}
+
+# Water poured into a drink or a dessert (an ignored alias, so no nutrients)
+# still counts toward the volume when the recipe is split into servings.
+DRINK_WATER = {"nước", "nước lọc", "nước sôi", "nước nóng", "nước ấm", "nước đun sôi"}
+WATER_IS_EATEN = {"do_uong", "trang_mieng"}
 
 # The page's yield is trusted when it gives a plate within this share of the
 # catalogue's usual serving; outside it the recipe is rescaled.
@@ -214,6 +219,21 @@ def clean_name(name: str) -> str:
 # Fetching
 # --------------------------------------------------------------------------
 
+LD_JSON_RE = re.compile(r'<script[^>]*application/ld\+json[^>]*>.*?</script>', re.S)
+RECIPE_LINK_RE = re.compile(r'href="/vao-bep/[a-z0-9-]+-\d{4,}"')
+
+
+def slim(page: str) -> str:
+    """The parts of a page the tool reads: the title, the JSON-LD blocks and
+    the links to other recipes. A page of the site is ~850 KB of which these
+    are a few KB, so the cache stays small enough to keep."""
+    title = re.search(r"<title>.*?</title>", page, re.S)
+    links = list(dict.fromkeys(RECIPE_LINK_RE.findall(page)))
+    return "\n".join([title.group(0) if title else "",
+                      *LD_JSON_RE.findall(page),
+                      *(f"<a {link}></a>" for link in links)])
+
+
 class Fetcher:
     """A polite, caching HTTP client. A cached page costs no request."""
 
@@ -251,6 +271,7 @@ class Fetcher:
                 return None
         self.last = time.time()
         self.requests += 1
+        body = slim(body)
         path.write_text(body, encoding="utf-8")
         return body
 
@@ -329,15 +350,25 @@ def find_recipe(fetcher: Fetcher, query: str) -> tuple[str | None, dict | None, 
     the title of each candidate page is then checked with diacritics: the
     slug cannot tell "canh" (soup) from "cánh" (wing).
     """
-    page = fetcher.get(SEARCH_URL.format(query=urllib.parse.quote(query)))
-    if page is None:
-        return None, None, ["search page could not be fetched"]
-
-    links = list(dict.fromkeys(
-        SITE + href for href in
-        re.findall(r'href="(/vao-bep/[a-z0-9-]+-\d{4,})"', page)
-    ))
-    links = [u for u in links if not any(bad in u for bad in NOT_A_RECIPE)]
+    # The site's search wants the words as one phrase of a title: "canh cua
+    # mồng tơi" finds nothing although "canh cua mồng tơi mướp" exists. So
+    # when nothing fits, search again with the last word dropped, down to two
+    # words. Ranking and the title check below still use the full name, so a
+    # broader search cannot pick a different dish.
+    links: list[str] = []
+    terms = query.split()
+    for size in range(len(terms), min(2, len(terms)) - 1, -1):
+        page = fetcher.get(SEARCH_URL.format(query=urllib.parse.quote(" ".join(terms[:size]))))
+        if page is None:
+            if not links:
+                return None, None, ["search page could not be fetched"]
+            break
+        found = [SITE + href for href in
+                 re.findall(r'href="(/vao-bep/[a-z0-9-]+-\d{4,})"', page)]
+        links = list(dict.fromkeys(
+            links + [u for u in found if not any(bad in u for bad in NOT_A_RECIPE)]))
+        if any(s >= 0.6 and full for s, full in (score_link(query, u) for u in links)):
+            break
     if not links:
         return None, None, [f"no search result for '{query}'"]
 
@@ -525,15 +556,37 @@ def to_grams(item: dict, alias: dict | None) -> float | None:
 # Building one draft
 # --------------------------------------------------------------------------
 
+def hydration_for(dish_name: str) -> dict[str, float]:
+    hydration = dict(HYDRATION_BY_CODE)
+    for prefix, factors in HYDRATION_BY_DISH_PREFIX.items():
+        if nfc(dish_name.lower()).startswith(prefix):
+            hydration.update(factors)
+    return hydration
+
+
+def plate_weight(items: list[dict], dish_name: str, file_stem: str) -> float:
+    """Weight on the plate: dry rice, beans and flour counted as cooked,
+    cooking liquids left out (except in drinks and desserts)."""
+    hydration = hydration_for(dish_name)
+    liquids = set() if file_stem in WATER_IS_EATEN else COOKING_LIQUIDS
+    return sum(float(i["g"]) * hydration.get(str(i["code"]), 1)
+               for i in items if str(i["code"]) not in liquids)
+
+
 def serving_targets() -> dict[tuple[str, str], float]:
-    """Median serving weight per (recipe file, role) in the current CSVs."""
+    """Median plate weight per (recipe file, role) in the current recipes.
+
+    Measured the same way as a new recipe's plate (cooked weight), not as
+    serving_size_g, which counts rice dry: "Cơm trắng" is 80 g of rice but a
+    200 g bowl. Comparing a cooked plate with a dry target would cut every
+    rice dish to half a portion.
+    """
     sizes: dict[tuple[str, str], list[float]] = defaultdict(list)
-    for path in FOODS_DIR.glob("*.csv"):
-        with path.open(encoding="utf-8") as handle:
-            for row in csv.DictReader(handle):
-                if row.get("serving_size_g"):
-                    sizes[(path.stem, row["dish_role"])].append(
-                        float(row["serving_size_g"]))
+    for path in RECIPES_DIR.glob("*.json"):
+        for recipe in json.loads(path.read_text(encoding="utf-8")):
+            weight = plate_weight(recipe["ingredients"], recipe["name"], path.stem)
+            if weight:
+                sizes[(path.stem, recipe["dish_role"])].append(weight)
     return {k: statistics.median(v) for k, v in sizes.items()}
 
 
@@ -592,6 +645,7 @@ def build_draft(spec: dict, url: str, recipe: dict, aliases: dict,
 
     items: list[dict] = []      # mapped, raw grams for the whole recipe
     everyday_seasoning = False
+    drink_water = 0.0           # water poured into a drink, in grams
 
     for line in lines:
         for part in parse_line(line):
@@ -607,6 +661,11 @@ def build_draft(spec: dict, url: str, recipe: dict, aliases: dict,
                     f"ingredient_aliases.json or leave it out on purpose")
                 continue
             if "ignore" in alias:
+                # In a drink, a chè or a jelly the water stays in the cup: it
+                # carries no nutrients, but a litre of ginger tea is several
+                # glasses, not one glass holding all the sugar.
+                if spec["file"] in WATER_IS_EATEN and key in DRINK_WATER:
+                    drink_water += to_grams(part, alias) or 0
                 continue
 
             code = str(alias["code"])
@@ -630,7 +689,10 @@ def build_draft(spec: dict, url: str, recipe: dict, aliases: dict,
                     continue
 
             grams *= alias.get("factor", 1)
-            waste = source.get("waste_pct") or 0
+            # A converted quantity (coconut milk as coconut flesh, cooked rice
+            # as dry rice) is already the edible part of the target entry: the
+            # coconut's shell refuse does not apply to coconut milk.
+            waste = 0 if "factor" in alias else source.get("waste_pct") or 0
             if waste and not any(w in name for w in ALREADY_EDIBLE):
                 grams *= 1 - waste / 100
                 if waste >= 20:
@@ -678,13 +740,7 @@ def build_draft(spec: dict, url: str, recipe: dict, aliases: dict,
 
     # Servings: the page's yield if it gives a plausible plate, else the
     # catalogue's median serving for this group and role.
-    hydration = dict(HYDRATION_BY_CODE)
-    for prefix, factors in HYDRATION_BY_DISH_PREFIX.items():
-        if nfc(spec["name"].lower()).startswith(prefix):
-            hydration.update(factors)
-    liquids = set() if spec["file"] == "do_uong" else COOKING_LIQUIDS
-    plate = sum(i["g"] * hydration.get(i["code"], 1)
-                for i in items if i["code"] not in liquids)
+    plate = plate_weight(items, spec["name"], spec["file"]) + drink_water
     target = float(spec.get("target_g") or targets.get(
         (spec["file"], spec["dish_role"]),
         TARGET_BY_ROLE.get(spec["dish_role"], 200)))
