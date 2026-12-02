@@ -3,7 +3,7 @@
 --  Đồ án tốt nghiệp — Trần Lâm Nghĩa (22115053122231)
 --
 --  MySQL 8.x · InnoDB · utf8mb4_unicode_ci
---  24 bảng · 32 khóa ngoại · 18 ràng buộc CHECK
+--  25 bảng · 34 khóa ngoại · 19 ràng buộc CHECK
 --
 --  LƯU Ý: trong MySQL 8, tên ràng buộc CHECK phải duy nhất trên TOÀN CSDL,
 --  không phải trên từng bảng. Đặt trùng tên ở hai bảng khác nhau sẽ báo lỗi
