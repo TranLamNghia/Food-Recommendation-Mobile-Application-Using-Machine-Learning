@@ -485,6 +485,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 104,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-che-dau-xanh-pho-tai-thom-ngon-thanh-mat-02225"
   },
@@ -535,6 +536,7 @@
         "label": "mè rang"
       }
     ],
+    "water_g": 21,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-che-troi-nuoc-kieu-thai-la-mieng-an-la-nghien-05929"
   },
@@ -572,24 +574,6 @@
     ],
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-flan-sua-tuoi-whipping-cream-mem-min-beo-thom-09873"
-  },
-  {
-    "name": "Thanh long",
-    "category": "Tráng miệng",
-    "dish_role": "dessert",
-    "spice_level": 0,
-    "tags": [
-      "Món chay",
-      "Món thuần chay"
-    ],
-    "ingredients": [
-      {
-        "code": "5044",
-        "g": 180,
-        "label": "thanh long"
-      }
-    ],
-    "note": "Phần ăn được, đã bỏ vỏ và hạt"
   },
   {
     "name": "Quýt",
@@ -682,24 +666,6 @@
     "note": "Phần ăn được, đã bỏ vỏ và hạt"
   },
   {
-    "name": "Vú sữa",
-    "category": "Tráng miệng",
-    "dish_role": "dessert",
-    "spice_level": 0,
-    "tags": [
-      "Món chay",
-      "Món thuần chay"
-    ],
-    "ingredients": [
-      {
-        "code": "5054",
-        "g": 180,
-        "label": "vú sữa"
-      }
-    ],
-    "note": "Phần ăn được, đã bỏ vỏ và hạt"
-  },
-  {
     "name": "Kiwi",
     "category": "Tráng miệng",
     "dish_role": "dessert",
@@ -771,6 +737,7 @@
         "label": "bột năng"
       }
     ],
+    "water_g": 61,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-dau-den-nuoc-cot-dua-bot-bang-ngon-ngot-thanh-09862"
   },
@@ -820,6 +787,7 @@
         "label": "sữa đặc"
       }
     ],
+    "water_g": 59,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-che-dau-do-bot-loc-mat-lanh-thom-beo-17970"
   },
@@ -864,6 +832,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 71,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-dau-trang-nau-voi-nep-mem-deo-beo-bui-13750"
   },
@@ -908,6 +877,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 39,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-che-khoai-mon-thom-ngon-de-lam-tai-nha-00175"
   },
@@ -937,6 +907,7 @@
         "label": "bột bắp"
       }
     ],
+    "water_g": 108,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-bap-nep-mem-ngon-de-lam-tai-nha-00669"
   },
@@ -1002,6 +973,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 104,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-thap-cam-truyen-thong-hat-dau-mem-bui-nuoc-cot-23713"
   },
@@ -1061,6 +1033,7 @@
         "label": "gừng"
       }
     ],
+    "water_g": 28,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cong-thuc-nau-che-san-nong-deo-thom-ngot-lanh-thich-hop-de-23548"
   },
@@ -1100,6 +1073,7 @@
         "label": "sầu riêng"
       }
     ],
+    "water_g": 105,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-che-khuc-bach-sau-rieng-thom-ngon-la-vi-11826"
   },
@@ -1155,6 +1129,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 34,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-buoi-don-gian-nhat-00570"
   },
@@ -1204,6 +1179,7 @@
         "label": "đường"
       }
     ],
+    "water_g": 53,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-ba-mau-ngot-thom-thanh-mat-giai-nhiet-mua-he-15271"
   },
@@ -1263,6 +1239,7 @@
         "label": "đường"
       }
     ],
+    "water_g": 20,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-che-thai-ngon-ngat-ngay-cho-he-nay-00751"
   },
@@ -1317,6 +1294,7 @@
         "label": "đường phèn"
       }
     ],
+    "water_g": 33,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-khoai-deo-nuoc-cot-dua-dai-loan-thom-ngon-thanh-24266"
   },
@@ -1351,6 +1329,7 @@
         "label": "bột năng"
       }
     ],
+    "water_g": 66,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-com-dau-xanh-thom-ngon-hap-dan-13044"
   },
@@ -1401,6 +1380,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 77,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-kho-bang-gao-nep-deo-ngon-thom-beo-am-bung-cho-05799"
   },
@@ -1435,6 +1415,7 @@
         "label": "muối (gia vị thông dụng)"
       }
     ],
+    "water_g": 72,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-me-den-cua-nguoi-hoa-thom-ngon-don-gian-13366"
   },
@@ -1465,6 +1446,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 130,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-dau-phong-bui-beo-thom-ngon-cuc-de-lam-09289"
   },
@@ -1509,6 +1491,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 81,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-nep-cam-thom-ngon-don-gian-an-la-ghien-13608"
   },
@@ -1548,6 +1531,7 @@
         "label": "bột năng"
       }
     ],
+    "water_g": 46,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-bi-do-bang-noi-com-dien-beo-ngon-cuc-don-gian-15699"
   },
@@ -1587,6 +1571,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 42,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-nau-che-khoai-lang-dau-xanh-thom-ngon-nhanh-chong-de-08843"
   },
@@ -1631,6 +1616,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 69,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-nau-che-dau-trang-va-che-dau-van-don-gian-va-thom-ngon-04837"
   },
@@ -1690,6 +1676,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 59,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-hoa-cau-voi-bot-san-day-che-tao-xon-ngon-sanh-07218"
   },
@@ -1729,6 +1716,7 @@
         "label": "nhãn"
       }
     ],
+    "water_g": 121,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-hat-sen-nam-tuyet-sieu-pham-cua-dai-loan-09557"
   },
@@ -1779,6 +1767,7 @@
         "label": "bắp"
       }
     ],
+    "water_g": 40,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nau-che-ba-ba-dam-chat-nam-bo-thom-ngon-de-lam-00161"
   },
@@ -1833,6 +1822,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 58,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-chuoi-nep-nuong-bot-bang-beo-ngay-thom-ngon-12320"
   },
@@ -1867,6 +1857,7 @@
         "label": "hạt chia"
       }
     ],
+    "water_g": 51,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-sua-chua-hat-chia-giam-can-tot-cho-suc-khoe-13852"
   },
@@ -1940,6 +1931,7 @@
         "label": "cơm dừa"
       }
     ],
+    "water_g": 53,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-rau-cau-dua-la-dua-thom-ngon-thanh-mat-cuc-thich-15854"
   },
@@ -1984,6 +1976,7 @@
         "label": "mâm xôi"
       }
     ],
+    "water_g": 78,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-thach-rau-cau-vien-bi-hoa-qua-trai-cay-trong-suot-11416"
   },
@@ -2722,6 +2715,7 @@
         "label": "muối"
       }
     ],
+    "water_g": 34,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-che-suong-sa-hat-luu-dep-mat-ngon-mieng--00928"
   },
@@ -2771,6 +2765,7 @@
         "label": "củ năng"
       }
     ],
+    "water_g": 8,
     "note": "",
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-che-cu-nang-trai-dua-thom-ngon-thanh-mat-de-chieu-07808"
   }

@@ -1100,87 +1100,87 @@
     "ingredients": [
       {
         "code": "8037",
-        "g": 87,
+        "g": 58,
         "label": "hến"
       },
       {
         "code": "1004",
-        "g": 60,
+        "g": 40,
         "label": "gạo tẻ (quy từ cơm chín)"
       },
       {
         "code": "3017",
-        "g": 47,
+        "g": 31,
         "label": "đậu phộng"
       },
       {
         "code": "4045",
-        "g": 42,
+        "g": 28,
         "label": "khế chua"
       },
       {
         "code": "4036",
-        "g": 31,
+        "g": 21,
         "label": "giá"
       },
       {
         "code": "4094",
-        "g": 24,
+        "g": 16,
         "label": "bạc hà"
       },
       {
         "code": "6002",
-        "g": 16,
+        "g": 11,
         "label": "dầu màu điều"
       },
       {
         "code": "7031",
-        "g": 14,
+        "g": 9.3,
         "label": "da heo"
       },
       {
         "code": "4043",
-        "g": 11,
+        "g": 7.3,
         "label": "bắp chuối"
       },
       {
         "code": "4037",
-        "g": 6.1,
+        "g": 4.1,
         "label": "hành lá"
       },
       {
         "code": "4103",
-        "g": 5.2,
+        "g": 3.5,
         "label": "tỏi"
       },
       {
         "code": "4081",
-        "g": 4.6,
+        "g": 3.1,
         "label": "ngò rí"
       },
       {
         "code": "4094",
-        "g": 4,
+        "g": 2.7,
         "label": "rau thơm"
       },
       {
         "code": "4094",
-        "g": 4,
+        "g": 2.7,
         "label": "húng lủi"
       },
       {
         "code": "4061",
-        "g": 2.6,
+        "g": 1.7,
         "label": "ớt"
       },
       {
         "code": "13005",
-        "g": 1.5,
+        "g": 1,
         "label": "muối (gia vị thông dụng)"
       },
       {
         "code": "13008",
-        "g": 0.5,
+        "g": 0.3,
         "label": "ớt bột"
       }
     ],
