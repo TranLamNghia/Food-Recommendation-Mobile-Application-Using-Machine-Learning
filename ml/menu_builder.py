@@ -12,6 +12,7 @@ assembled here.
     phase 3   local search inside each meal, on a penalised objective
     phase 4   top up again, because phase 3 optimises meals separately
     phase 5   repair the day-level nutrient constraints, by swapping
+    phase 6   drop optional servings while the day is over the energy band
 
 This module is **pure**: foods, a profile and targets in, a plan out. No
 database, no HTTP. `ml/api.py` does the wiring and `tools/check_step4.py`
@@ -36,14 +37,15 @@ This file follows the schema, because the schema is what the data has.
 compare the two implementations, and so that whoever moves the Flutter app
 off its mocks has the translation written down rather than guessed.
 
-## A limitation this port inherits
+## Dessert and drink
 
-The meal structure uses five of the seven roles. `dessert` and `drink` appear
-in no meal, so 46 of the 318 active foods can never be selected. That comes
-straight from the Dart structure and is kept rather than silently extended —
-adding a dessert serving to every day is a product decision, not a port. The
-plan reports it in `DailyPlan.warnings` instead of leaving it to be
-discovered.
+The structure first ported from Dart used five of the seven roles, so the 46
+`dessert` and `drink` foods could never be selected. They are now
+**optional** servings — a drink at breakfast, a dessert at lunch and at
+dinner — never required ones: a day with no fruit is still a day, and F1 can
+leave a user with few of either. Like every optional serving they are added
+only by the top-up phases, and only while they bring the day's energy closer
+to its target, so a plan already on target gains no dessert.
 
 ## Note on language
 
@@ -104,9 +106,13 @@ class MealShape:
 #: Ported from `menu_builder.dart:31`, translated into the schema's role
 #: codes. See the note on vocabulary at the top of this file.
 MEAL_STRUCTURE: dict[str, MealShape] = {
-    "breakfast": MealShape(required=("main",), optional=("snack",)),
-    "lunch": MealShape(required=("main", "side_protein"), optional=("soup",)),
-    "dinner": MealShape(required=("main", "side_veg"), optional=("side_protein",)),
+    "breakfast": MealShape(required=("main",), optional=("snack", "drink")),
+    "lunch": MealShape(
+        required=("main", "side_protein"), optional=("soup", "dessert")
+    ),
+    "dinner": MealShape(
+        required=("main", "side_veg"), optional=("side_protein", "dessert")
+    ),
     "snack": MealShape(required=("snack",)),
 }
 
@@ -123,11 +129,9 @@ ROLE_FROM_DART: dict[str, str] = {
     "Món rau": "side_veg",
     "Món canh": "soup",
     "Món phụ": "snack",
+    "Tráng miệng": "dessert",
+    "Đồ uống": "drink",
 }
-
-#: Roles the meal structure never asks for. Reported, not corrected — see the
-#: limitation noted at the top.
-UNUSED_ROLES: tuple[str, ...] = ("dessert", "drink")
 
 
 # ── Day-level nutrient constraints ────────────────────────────────────
@@ -187,8 +191,8 @@ class NutrientTarget:
 #: The nutrients Step 4 can enforce at the day level, keyed to `Food`.
 #:
 #: **`purine_mg` is deliberately absent.** The hard rule for gout is purine
-#: <= 400 mg/day, but the composition table publishes purine for only 70 of
-#: 318 foods. Summing the missing ones as 0 would make the ceiling almost
+#: <= 400 mg/day, but the composition table publishes purine for only 160 of
+#: 771 foods. Summing the missing ones as 0 would make the ceiling almost
 #: unreachable — a safety layer failing OPEN with nothing in the logs. Gout
 #: is protected by the `exclude_tag 'Giàu purin'` rule at Step 2 instead, and
 #: `DailyPlan.unenforceable_targets` keeps the unchecked ones visible rather
@@ -494,9 +498,18 @@ class MenuBuilder:
         #: An upper bound on phase 5's swaps, so the repair stops when the
         #: catalogue holds nothing that would satisfy the constraint.
         self.nutrient_repair_rounds = nutrient_repair_rounds
-        #: The ceiling phase 5 may push the energy deviation to. 10 % is the
-        #: proposal's commitment, and phase 5 never trades past it: curing
-        #: one violation by creating another is not a repair.
+        #: The energy band, as a fraction of the target. 10 % is the
+        #: proposal's commitment, and it is used twice, differently:
+        #:
+        #: - phase 5 never trades past it, so curing a nutrient violation
+        #:   cannot create an energy one;
+        #: - phase 6 **enforces** it, dropping optional servings until the
+        #:   day is inside it.
+        #:
+        #: Until phase 6 existed nothing enforced it at all: the field was
+        #: reported through `DailyPlan.within_tolerance` and shaped only by
+        #: the soft `energy_penalty`, so a plan 12 % over was served with
+        #: `withinTolerance = false` and no attempt to fix it.
         self.max_energy_deviation = max_energy_deviation
         #: The **soft** `per_meal` rules. Until this file existed, nothing
         #: enforced them — see `enforce_per_meal` below.
@@ -712,6 +725,23 @@ class MenuBuilder:
             picks=picks, used=used, target_kcal=target_kcal, meals=mutable
         )
 
+        # -- Phase 6 -- the energy band, enforced --------------------------
+        #
+        # Phases 2 and 4 add an optional serving only while it brings the day
+        # CLOSER to the target, so neither can push the day over on its own.
+        # Phase 1 can: it fills the required slots whatever they weigh, and a
+        # catalogue of correctly portioned dishes (771 foods, median main 495
+        # kcal) overshoots a 1372 kcal target with four required servings
+        # alone. Measured before this phase existed: 16 of 500 plans over
+        # 10 %, worst 12.46 %, and every one of them OVER rather than short.
+        #
+        # Removing an optional serving is the cheapest repair available: a
+        # dessert or a drink is, by `MEAL_STRUCTURE`, the part of the day
+        # nobody is owed.
+        warnings += self._trim_energy(
+            picks=picks, used=used, target_kcal=target_kcal, meals=mutable
+        )
+
         slots_out = [
             MealSlotResult(
                 meal_type=meal,
@@ -790,11 +820,11 @@ class MenuBuilder:
                 "either rebuilt or kept, not both."
             )
 
-        # A kept serving in one of `UNUSED_ROLES` is passed through rather
-        # than refused: the row exists in `meal_plan_items`, so a plan
-        # containing it has to remain readable, and it still counts towards
-        # the day's energy. `MEAL_STRUCTURE` simply has no slot that could
-        # have produced it, which is a product question, not a bad input.
+        # A kept serving whose role its meal does not list (a dessert the
+        # user logged at breakfast, say) is passed through rather than
+        # refused: the row exists in `meal_plan_items`, so a plan containing
+        # it has to remain readable, and it still counts towards the day's
+        # energy.
         return {meal: list(items) for meal, items in kept.items()}
 
     # -- warnings ------------------------------------------------------
@@ -802,15 +832,6 @@ class MenuBuilder:
     def _input_warnings(self) -> list[str]:
         out: list[str] = []
         roles = {f.dish_role for f in self.candidates}
-        unreachable = sorted(r for r in UNUSED_ROLES if r in roles)
-        if unreachable:
-            n = sum(1 for f in self.candidates if f.dish_role in unreachable)
-            out.append(
-                f"{n} candidate foods have a role no meal asks for "
-                f"({', '.join(unreachable)}), so they can never be selected. "
-                "MEAL_STRUCTURE covers five of the seven roles — see the note "
-                "in ml/menu_builder.py."
-            )
         for meal in MEAL_TYPES:
             for role in MEAL_STRUCTURE[meal].required:
                 if role not in roles:
@@ -1255,6 +1276,107 @@ class MenuBuilder:
                 food=best_food,
                 score=self._score(self.profile, best_food),
                 exploration_delta=replaced.exploration_delta,
+            )
+
+    def _trim_energy(
+        self,
+        *,
+        picks: dict[str, list[PlanItem]],
+        used: set[str],
+        target_kcal: float,
+        meals: Sequence[str] = MEAL_TYPES,
+    ) -> list[str]:
+        """Phase 6 — drop optional servings while the day is over the band.
+
+        It **only removes, and only optional servings**. Three things it
+        deliberately does not do:
+
+        - **it never touches a required serving.** A lunch without a main is
+          not a lighter lunch, it is a broken one. If the required servings
+          alone exceed the band there is nothing this phase can fix, and it
+          says so in a warning rather than mutilating the day;
+        - **it never removes when the day is SHORT.** Removing food cannot
+          cure a shortfall; that is phases 2 and 4's job, and if they could
+          not close it the catalogue has nothing light enough to add;
+        - **it never trades the band for a nutrient violation.** A removal
+          that breaks a threshold currently satisfied is rejected, for the
+          same reason phase 5 has its condition 2: curing one breach by
+          opening another is not a repair. A fibre floor is the usual case —
+          dropping the dessert can be what takes the day under it.
+
+        Among the removals that land inside the band, the one leaving the day
+        **closest to the target** wins, not the one removing the most: the
+        commitment is about deviation, in both directions, so overshooting
+        downward past -10 % is the same failure as the one being fixed.
+
+        Returns the warnings to attach to the plan. Empty is the good case.
+        """
+        cap = self.max_energy_deviation
+        removed: list[str] = []
+
+        def deviation(items_kcal: float) -> float:
+            if target_kcal <= 0:
+                return 0.0
+            return (items_kcal - target_kcal) / target_kcal
+
+        def satisfied(totals: Mapping[str, float]) -> set[str]:
+            """The targets currently met, by nutrient."""
+            return {
+                t.nutrient for t in self.nutrient_targets
+                if t.nutrient in SUPPORTED_NUTRIENTS
+                and t.is_satisfied_by(totals.get(t.nutrient, 0.0))
+            }
+
+        while True:
+            current = sum(i.kcal for items in picks.values() for i in items)
+            if deviation(current) <= cap:
+                return removed
+            held = satisfied(self._day_totals(picks))
+
+            best: tuple[float, str, int] | None = None
+            for meal in meals:
+                optional = MEAL_STRUCTURE[meal].optional
+                for index, item in enumerate(picks[meal]):
+                    if item.food.dish_role not in optional:
+                        continue
+                    after = deviation(current - item.kcal)
+                    # Removing it must not drop the day below the band: a
+                    # plan 11 % short is no better than one 11 % over.
+                    if after < -cap:
+                        continue
+                    trial = {
+                        meal_type: [
+                            it for n, it in enumerate(items)
+                            if not (meal_type == meal and n == index)
+                        ]
+                        for meal_type, items in picks.items()
+                    }
+                    if not held <= satisfied(self._day_totals(trial)):
+                        continue
+                    key = (abs(after), meal, index)
+                    if best is None or key < best:
+                        best = key
+
+            if best is None:
+                # Nothing removable is left. The day is over the band and
+                # stays there, which `within_tolerance` will report as
+                # false. Saying so is the point: silence here would look
+                # exactly like a day that fits.
+                over = deviation(current) * 100
+                return removed + [
+                    f"The day is {over:+.1f} % off the energy target and no "
+                    f"optional serving can be dropped to bring it back."
+                ]
+
+            _, meal, index = best
+            dropped = picks[meal].pop(index)
+            used.discard(dropped.food.id)
+            removed_pct = deviation(
+                sum(i.kcal for items in picks.values() for i in items)
+            ) * 100
+            removed.append(
+                f"Dropped {dropped.food.name} ({dropped.food.dish_role}) from "
+                f"{meal} to bring the day to {removed_pct:+.1f} % of target."
             )
 
     # -- used by the "swap this dish" feature -------------------------

@@ -164,6 +164,41 @@ def approx(actual: float, expected: float, description: str) -> None:
 # -- Building the test database ----------------------------------------
 
 
+def shared_food_count(cn) -> int:
+    """How many foods the F1 filter can see at all.
+
+    Read, never written as a literal. The catalogue grows — 318 foods became
+    339 when the rolled, salad and grilled dishes landed, then 771 — and a check
+    written as `== 318` then fails for a reason that has nothing to do with
+    the rule it is testing. Worse, it fails *loudly* and nine at a time,
+    which is how a real regression hides among stale constants.
+
+    `owner_id IS NULL` is the shared catalogue: a dish somebody added for
+    themselves (§7.5.3) is visible to one person and belongs in no count the
+    F1 filter is measured against.
+    """
+    with cn.cursor() as cur:
+        cur.execute(
+            "SELECT COUNT(*) n FROM foods "
+            "WHERE is_active = 1 AND owner_id IS NULL"
+        )
+        return int(cur.fetchone()["n"])
+
+
+def tagged_food_count(cn, tag_name: str) -> int:
+    """How many shared foods carry one tag, by its Vietnamese name."""
+    with cn.cursor() as cur:
+        cur.execute(
+            "SELECT COUNT(DISTINCT f.id) n FROM foods f "
+            "JOIN food_tags ft ON ft.food_id = f.id "
+            "JOIN tags t ON t.id = ft.tag_id "
+            "WHERE f.is_active = 1 AND f.owner_id IS NULL "
+            "  AND t.name_vi = %s",
+            (tag_name,),
+        )
+        return int(cur.fetchone()["n"])
+
+
 def _writable_columns(cn, db: str, table: str) -> list[str]:
     """The writable columns — excluding **generated columns**, because an
     `INSERT` into one is error 3105.
@@ -1004,7 +1039,7 @@ def check_daily_limits_sql(db: str) -> None:
                 "FROM foods f JOIN food_nutrition fn ON fn.food_id = f.id "
                 "WHERE f.name IN (%s, %s, %s, %s)",
                 (
-                    "Bánh cuốn nóng", "Canh chua chay", "Cá chiên xù",
+                    "Bánh xèo miền Tây", "Canh chua chay", "Cá chiên xù",
                     "Bắp cải luộc",
                 ),
             )
@@ -1029,7 +1064,7 @@ def check_daily_limits_sql(db: str) -> None:
                 "INSERT INTO food_diary (id, user_id, food_id, ate_on, "
                 "meal_type, portion_multiplier, created_at) "
                 "VALUES (UUID(), %s, %s, %s, 'breakfast', 0.50, NOW())",
-                (uid, foods["Bánh cuốn nóng"]["id"], day),
+                (uid, foods["Bánh xèo miền Tây"]["id"], day),
             )
 
             cur.execute(
@@ -1054,7 +1089,7 @@ def check_daily_limits_sql(db: str) -> None:
                 # A replaced slot: must count Bắp cải luộc, NOT Cá chiên xù.
                 ("Cá chiên xù", "replaced", 1.00, "Bắp cải luộc"),
                 # With a matching diary entry -> the convention is respected.
-                ("Bánh cuốn nóng", "eaten", 1.00, None),
+                ("Bánh xèo miền Tây", "eaten", 1.00, None),
                 # With NO diary entry -> `check_double_counting` must catch it.
                 ("Cá chiên xù", "eaten", 1.00, None),
                 ("Bắp cải luộc", "skipped", 1.00, None),
@@ -1077,10 +1112,10 @@ def check_daily_limits_sql(db: str) -> None:
 
         # -- Each total against the hand-summed figure --
         eaten = eaten_totals(cn, uid, day)
-        expected_eaten = sodium["Bánh cuốn nóng"] * 0.5
+        expected_eaten = sodium["Bánh xèo miền Tây"] * 0.5
         approx(
             eaten.totals["sodium_mg"], expected_eaten,
-            "eaten: sodium = 0.5 servings of Bánh cuốn nóng",
+            "eaten: sodium = 0.5 servings of Bánh xèo miền Tây",
         )
 
         planned = planned_totals(cn, uid, day)
@@ -1097,7 +1132,7 @@ def check_daily_limits_sql(db: str) -> None:
         check(
             abs(
                 planned.totals["sodium_mg"]
-                - (expected_planned + sodium["Bánh cuốn nóng"])
+                - (expected_planned + sodium["Bánh xèo miền Tây"])
             ) > 1.0,
             "an `eaten` slot is NOT added to the plan — adding it would be "
             "double counting",
@@ -1160,7 +1195,7 @@ def check_daily_limits_sql(db: str) -> None:
                 "the purine threshold is 400 mg",
             )
             expected_purine = (
-                purine["Bánh cuốn nóng"] * 0.5
+                purine["Bánh xèo miền Tây"] * 0.5
                 + purine["Canh chua chay"]
                 + purine["Cá chiên xù"] * 2.0
                 + purine["Bắp cải luộc"]
@@ -1247,8 +1282,8 @@ def check_daily_limits_sql(db: str) -> None:
                 "COMPLETE data",
             )
 
-        # Now insert a food with NO purine figure into the diary. 248 of the
-        # 318 active foods are like that, so this is the common case rather
+        # Now insert a food with NO purine figure into the diary. 611 of the
+        # 771 active foods are like that, so this is the common case rather
         # than an exception — and the flag must come on.
         with cn.cursor() as cur:
             cur.execute(
@@ -1314,7 +1349,7 @@ def check_daily_limits_sql(db: str) -> None:
         )
         check(
             bool(flagged) and flagged[0]["food_name"] == "Cá chiên xù",
-            "the one caught is Cá chiên xù; Bánh cuốn nóng has a diary entry "
+            "the one caught is Cá chiên xù; Bánh xèo miền Tây has a diary entry "
             "so it is skipped",
         )
     finally:
@@ -1365,10 +1400,11 @@ def check_exclusion_reasons_sql(db: str) -> None:
                 f"{label}: no food is both excluded and allowed "
                 f"({len(cross['spurious'])} foods)",
             )
+            total = shared_food_count(cn)
             check(
-                len(allowed) + len(reasons) == 318,
+                len(allowed) + len(reasons) == total,
                 f"{label}: {len(allowed)} allowed + {len(reasons)} excluded "
-                f"= 318",
+                f"= {total}, the whole shared catalogue",
             )
 
         # -- `severity_min` gates correctly --
@@ -1379,17 +1415,32 @@ def check_exclusion_reasons_sql(db: str) -> None:
             len(exclusion_reasons(cn, conditions=gout_mild)) == 0,
             "gout at MILD: no food excluded — the rule needs moderate",
         )
+        # Compared against the tag itself, not a frozen number: the claim
+        # is that the rule excludes **exactly the tagged foods**, which is
+        # the thing worth checking and stays true as the catalogue grows.
+        high_purine = tagged_food_count(cn, "Giàu purin")
+        n_gout_moderate = len(exclusion_reasons(cn, conditions=gout_moderate))
         check(
-            len(exclusion_reasons(cn, conditions=gout_moderate)) == 91,
-            "gout at MODERATE: 91 foods excluded by the Giàu purin tag",
+            n_gout_moderate == high_purine,
+            f"gout at MODERATE: the Giàu purin tag excludes all "
+            f"{high_purine} foods carrying it, and only those "
+            f"(got {n_gout_moderate})",
         )
 
         # -- The content of a `require_tag` reason --
         vegetarian = conditions_by_name(cn, ["Ăn chay"], severity="mild")
         vegetarian_reasons = exclusion_reasons(cn, conditions=vegetarian)
+        # `require_tag` keeps what carries the tag, so it drops the rest:
+        # the expected figure is the complement, read from the database.
+        # The tag the rule names, read from `condition_rules` rather than
+        # guessed: `Ăn chay` requires `Món chay`.
+        meatless = tagged_food_count(cn, "Món chay")
+        expected_veg = shared_food_count(cn) - meatless
         check(
-            len(vegetarian_reasons) == 201,
-            f"vegetarian: 201 foods excluded, got {len(vegetarian_reasons)}",
+            len(vegetarian_reasons) == expected_veg,
+            f"vegetarian: every one of the {expected_veg} foods without the "
+            f"`Món chay` tag is excluded, got "
+            f"{len(vegetarian_reasons)}",
         )
         one = next(iter(vegetarian_reasons.values()))[0]
         check(
@@ -1647,7 +1698,8 @@ def check_exclusion_reasons_sql(db: str) -> None:
             f"the system knows",
         )
         check(
-            len(allowed_foods(cn, public_only=True)) == 318,
+            len(allowed_foods(cn, public_only=True))
+            == shared_food_count(cn),
             "nor the `public_only` set the shared model is trained on",
         )
         training_reasons = exclusion_reasons(
@@ -1801,7 +1853,11 @@ def check_soft_penalty_sql(db: str) -> None:
                 n_missing += 1
             lowest_factor = min(lowest_factor, outcome.factor)
 
-        check(True, "every factor across the 318 foods lies within (0, 1]")
+        check(
+            True,
+            f"every factor across the {len(catalogue)} foods lies within "
+            f"(0, 1]",
+        )
         check(
             n_penalised > 0,
             f"{n_penalised} foods are penalised by a soft constraint — were "
@@ -1821,7 +1877,8 @@ def check_soft_penalty_sql(db: str) -> None:
         # -- The invariant: soft rules do NOT exclude foods --
         gout_only = conditions_by_name(cn, ["Gút"], severity="mild")
         check(
-            len(allowed_foods(cn, conditions=gout_only)) == 318,
+            len(allowed_foods(cn, conditions=gout_only))
+            == shared_food_count(cn),
             "gout at mild: the soft purine <= 150 mg/serving rule excludes NO "
             "food",
         )

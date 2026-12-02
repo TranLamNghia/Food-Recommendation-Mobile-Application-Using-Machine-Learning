@@ -48,11 +48,11 @@
     "dish_role": "main",
     "spice_level": 0,
     "tags": [
-      "Có gluten"
+      "Có hải sản"
     ],
     "ingredients": [
       {
-        "code": "1018",
+        "code": "1017",
         "g": 70,
         "label": "bột gạo"
       },
@@ -80,7 +80,8 @@
     "dish_role": "snack",
     "spice_level": 0,
     "tags": [
-      "Có trứng"
+      "Có trứng",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -110,5 +111,694 @@
       }
     ],
     "note": "Cuốn chay có trứng"
+  },
+  {
+    "name": "Phở cuốn",
+    "category": "Món cuốn",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "1013",
+        "g": 100,
+        "label": "bánh phở tươi"
+      },
+      {
+        "code": "7003",
+        "g": 60,
+        "label": "thịt bò"
+      },
+      {
+        "code": "4069",
+        "g": 30,
+        "label": "xà lách"
+      },
+      {
+        "code": "4081",
+        "g": 10,
+        "label": "rau mùi"
+      },
+      {
+        "code": "6002",
+        "g": 5,
+        "label": "dầu thực vật"
+      },
+      {
+        "code": "13017",
+        "g": 8,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Bánh phở lá cuốn thịt bò xào và rau sống",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-pho-cuon-thom-ngon-la-mieng-00574"
+  },
+  {
+    "name": "Bì cuốn",
+    "category": "Món cuốn",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "1010",
+        "g": 30,
+        "label": "bánh tráng"
+      },
+      {
+        "code": "7031",
+        "g": 40,
+        "label": "bì lợn"
+      },
+      {
+        "code": "7017",
+        "g": 50,
+        "label": "thịt lợn nạc"
+      },
+      {
+        "code": "1017",
+        "g": 5,
+        "label": "thính gạo"
+      },
+      {
+        "code": "4069",
+        "g": 30,
+        "label": "xà lách"
+      },
+      {
+        "code": "13017",
+        "g": 8,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Bì và thịt trộn thính, cuốn bánh tráng. Thính tính theo bột gạo",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-bi-cuon-mien-tay-thom-ngon-chuan-vi-voi-chao-inox-de-22844"
+  },
+  {
+    "name": "Bắp cải cuốn thịt",
+    "category": "Món cuốn",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4010",
+        "g": 120,
+        "label": "bắp cải"
+      },
+      {
+        "code": "7018",
+        "g": 90,
+        "label": "thịt lợn xay"
+      },
+      {
+        "code": "4007",
+        "g": 25,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4123",
+        "g": 15,
+        "label": "nấm hương"
+      },
+      {
+        "code": "4037",
+        "g": 5,
+        "label": "hành lá"
+      },
+      {
+        "code": "13017",
+        "g": 6,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Lá bắp cải cuộn thịt nấm, hấp chín",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-bap-cai-cuon-thit-thom-beo-cuc-ngon-de-lam-01571"
+  },
+  {
+    "name": "Bánh ướt thịt nướng",
+    "category": "Món cuốn",
+    "dish_role": "main",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "1017",
+        "g": 60,
+        "label": "bột gạo"
+      },
+      {
+        "code": "7017",
+        "g": 100,
+        "label": "thịt lợn nạc"
+      },
+      {
+        "code": "7069",
+        "g": 40,
+        "label": "giò lụa"
+      },
+      {
+        "code": "4027",
+        "g": 30,
+        "label": "dưa chuột"
+      },
+      {
+        "code": "4081",
+        "g": 20,
+        "label": "rau sống"
+      },
+      {
+        "code": "12014",
+        "g": 5,
+        "label": "đường"
+      },
+      {
+        "code": "13017",
+        "g": 10,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Bánh ướt tráng mỏng cuốn thịt nướng, ăn kèm chả lụa",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-uot-thit-nuong-bang-chao-tai-nha-thom-ngon-sieu-09648"
+  },
+  {
+    "name": "Bánh hỏi thịt nướng",
+    "category": "Món cuốn",
+    "dish_role": "main",
+    "spice_level": 0,
+    "tags": [
+      "Có đậu phộng",
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "1020",
+        "g": 100,
+        "label": "bánh hỏi"
+      },
+      {
+        "code": "7018",
+        "g": 100,
+        "label": "thịt lợn xay"
+      },
+      {
+        "code": "4027",
+        "g": 30,
+        "label": "dưa chuột"
+      },
+      {
+        "code": "4081",
+        "g": 20,
+        "label": "rau sống"
+      },
+      {
+        "code": "4037",
+        "g": 5,
+        "label": "hành lá"
+      },
+      {
+        "code": "6002",
+        "g": 5,
+        "label": "dầu thực vật"
+      },
+      {
+        "code": "3017",
+        "g": 5,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "13017",
+        "g": 10,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Bánh hỏi rưới mỡ hành, thịt nướng cuốn rau. Bánh hỏi tính theo bún tươi",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nem-nuong-banh-hoi-thom-ngon-bat-bai-cho-ngay-chan-15098"
+  },
+  {
+    "name": "Bánh tráng cuốn thịt heo",
+    "category": "Món cuốn",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "1010",
+        "g": 30,
+        "label": "bánh tráng"
+      },
+      {
+        "code": "7016",
+        "g": 80,
+        "label": "thịt ba chỉ"
+      },
+      {
+        "code": "4069",
+        "g": 40,
+        "label": "xà lách"
+      },
+      {
+        "code": "4027",
+        "g": 30,
+        "label": "dưa chuột"
+      },
+      {
+        "code": "5015",
+        "g": 20,
+        "label": "dứa"
+      },
+      {
+        "code": "4081",
+        "g": 10,
+        "label": "rau thơm"
+      },
+      {
+        "code": "13017",
+        "g": 12,
+        "label": "mắm nêm và nước mắm"
+      }
+    ],
+    "note": "Thịt ba chỉ luộc cuốn rau, chấm mắm nêm",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-trang-cuon-thit-heo-voi-day-du-nguyen-lieu-cuc-23621"
+  },
+  {
+    "name": "Gỏi cuốn chay",
+    "category": "Món cuốn",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay",
+      "Có đậu nành",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "1010",
+        "g": 30,
+        "label": "bánh tráng"
+      },
+      {
+        "code": "3027",
+        "g": 60,
+        "label": "đậu phụ rán"
+      },
+      {
+        "code": "1020",
+        "g": 40,
+        "label": "bún tươi"
+      },
+      {
+        "code": "4011",
+        "g": 30,
+        "label": "bắp cải tím"
+      },
+      {
+        "code": "4007",
+        "g": 20,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4069",
+        "g": 30,
+        "label": "xà lách"
+      },
+      {
+        "code": "13010",
+        "g": 10,
+        "label": "nước tương"
+      }
+    ],
+    "note": "Cuốn đậu phụ và rau củ, chấm nước tương",
+    "ref": "https://www.dienmayxanh.com/vao-bep/3-cach-lam-goi-cuon-chay-dinh-duong-ngon-mieng-02311"
+  },
+  {
+    "name": "Bánh tráng trộn",
+    "category": "Món cuốn",
+    "dish_role": "snack",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Có đậu phộng",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "5033",
+        "g": 78,
+        "label": "xoài xanh"
+      },
+      {
+        "code": "1010",
+        "g": 33,
+        "label": "bánh tráng"
+      },
+      {
+        "code": "9007",
+        "g": 29,
+        "label": "trứng cút"
+      },
+      {
+        "code": "7075",
+        "g": 23,
+        "label": "khô bò"
+      },
+      {
+        "code": "6002",
+        "g": 20,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "5046",
+        "g": 6.2,
+        "label": "quất"
+      },
+      {
+        "code": "13005",
+        "g": 4.9,
+        "label": "muối"
+      },
+      {
+        "code": "3017",
+        "g": 4.8,
+        "label": "đậu phộng"
+      },
+      {
+        "code": "8049",
+        "g": 4.5,
+        "label": "tép"
+      },
+      {
+        "code": "4038",
+        "g": 2.6,
+        "label": "hành tím"
+      },
+      {
+        "code": "4038",
+        "g": 2.6,
+        "label": "hành phi"
+      },
+      {
+        "code": "6002",
+        "g": 2.1,
+        "label": "dầu (quy từ sa tế)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-trang-tron-ngon-dung-dieu-ngay-tai-nha-00582"
+  },
+  {
+    "name": "Bánh tráng nướng",
+    "category": "Món cuốn",
+    "dish_role": "snack",
+    "spice_level": 1,
+    "tags": [
+      "Có trứng",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "7077",
+        "g": 49,
+        "label": "xúc xích"
+      },
+      {
+        "code": "9001",
+        "g": 43,
+        "label": "trứng gà"
+      },
+      {
+        "code": "7018",
+        "g": 30,
+        "label": "thịt heo"
+      },
+      {
+        "code": "4037",
+        "g": 24,
+        "label": "hành lá"
+      },
+      {
+        "code": "4038",
+        "g": 15,
+        "label": "hành tím"
+      },
+      {
+        "code": "1010",
+        "g": 10,
+        "label": "bánh tráng"
+      },
+      {
+        "code": "6001",
+        "g": 7.5,
+        "label": "bơ lạt"
+      },
+      {
+        "code": "6002",
+        "g": 5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13023",
+        "g": 3,
+        "label": "sốt mayonnaise"
+      },
+      {
+        "code": "13021",
+        "g": 3,
+        "label": "tương ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-trang-nuong-bang-noi-chien-khong-dau-gion-thom-14934"
+  },
+  {
+    "name": "Bánh ướt lòng gà",
+    "category": "Món cuốn",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "1017",
+        "g": 67,
+        "label": "bột gạo"
+      },
+      {
+        "code": "7082",
+        "g": 33,
+        "label": "lòng gà"
+      },
+      {
+        "code": "7013",
+        "g": 32,
+        "label": "đùi gà"
+      },
+      {
+        "code": "2020",
+        "g": 23,
+        "label": "bột năng"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-uot-long-ga-dam-da-ngay-mua-00809"
+  },
+  {
+    "name": "Bắp bò cuốn bánh tráng",
+    "category": "Món cuốn",
+    "dish_role": "snack",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "7003",
+        "g": 163,
+        "label": "bắp bò"
+      },
+      {
+        "code": "13017",
+        "g": 33,
+        "label": "mắm nêm"
+      },
+      {
+        "code": "5015",
+        "g": 33,
+        "label": "khóm"
+      },
+      {
+        "code": "4039",
+        "g": 21,
+        "label": "hành tây"
+      },
+      {
+        "code": "4103",
+        "g": 5,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 3.5,
+        "label": "dầu (quy từ sa tế)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-bap-bo-cuon-banh-trang-thom-ngon-cuc-nhan-voi-noi-23870"
+  },
+  {
+    "name": "Chả giò chay",
+    "category": "Món cuốn",
+    "dish_role": "snack",
+    "spice_level": 1,
+    "tags": [
+      "Món chay",
+      "Món thuần chay",
+      "Có đậu nành",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "3025",
+        "g": 51,
+        "label": "đậu hũ"
+      },
+      {
+        "code": "2013",
+        "g": 46,
+        "label": "khoai môn"
+      },
+      {
+        "code": "4007",
+        "g": 25,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4023",
+        "g": 24,
+        "label": "củ sắn"
+      },
+      {
+        "code": "3010",
+        "g": 8.2,
+        "label": "đậu xanh"
+      },
+      {
+        "code": "2015",
+        "g": 7,
+        "label": "bún tàu"
+      },
+      {
+        "code": "5003",
+        "g": 5.2,
+        "label": "chanh"
+      },
+      {
+        "code": "4121",
+        "g": 2.5,
+        "label": "nấm mèo"
+      },
+      {
+        "code": "1018",
+        "g": 2.1,
+        "label": "bột mì"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4037",
+        "g": 1.1,
+        "label": "hành"
+      },
+      {
+        "code": "4061",
+        "g": 1.1,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-cha-gio-chay-khoai-mon-dau-xanh-thanh-tinh-an-hoai-23679"
+  },
+  {
+    "name": "Bánh tráng cuộn sốt me",
+    "category": "Món cuốn",
+    "dish_role": "snack",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "5033",
+        "g": 85,
+        "label": "xoài xanh"
+      },
+      {
+        "code": "9007",
+        "g": 47,
+        "label": "trứng cút"
+      },
+      {
+        "code": "1010",
+        "g": 35,
+        "label": "bánh tráng"
+      },
+      {
+        "code": "4065",
+        "g": 15,
+        "label": "me"
+      },
+      {
+        "code": "4103",
+        "g": 11,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 5.3,
+        "label": "ớt"
+      },
+      {
+        "code": "6002",
+        "g": 3.7,
+        "label": "dầu (quy từ sa tế)"
+      },
+      {
+        "code": "4038",
+        "g": 2.8,
+        "label": "hành phi"
+      },
+      {
+        "code": "4088",
+        "g": 2.7,
+        "label": "rau răm"
+      },
+      {
+        "code": "6002",
+        "g": 1.8,
+        "label": "dầu điều"
+      },
+      {
+        "code": "13017",
+        "g": 1.1,
+        "label": "ruốc"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-trang-cuon-sot-me-chua-chua-ngot-ngot-an-la-23940"
   }
 ]

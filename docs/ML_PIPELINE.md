@@ -58,15 +58,16 @@ Mọi giai đoạn đều dựa trên một biểu diễn chung: mỗi món ăn 
 #### Chiều vị ngọt: mẫu số phải là khối lượng suất, không phải lượng bột đường
 
 Bản `v1` dùng `sugar_g / carbs_g`. Nó **vỡ ở món ít bột đường**, vì tỷ lệ nổ
-khi mẫu số nhỏ. Đo trên 318 món thật, **46 món bị kẹp về đúng 1,000** — 14 %
+khi mẫu số nhỏ. Đo trên 771 món thật, **45 món bị kẹp về đúng 1,000** — 6 %
 danh mục đọc ra "ngọt tối đa":
 
 ```
-  1.000  Trứng luộc           (0,6 g bột đường)   ← không ngọt
-  1.000  Canh hẹ đậu phụ      (2,2 g)             ← canh mặn
-  1.000  Canh măng nấu thịt bò
-  1.000  Chuối sứ                                 ← ngọt thật
-  1.000  Nước ép lựu                              ← ngọt thật
+  1.000  Trứng luộc                 (0,5 g bột đường)   ← không ngọt
+  1.000  Canh hẹ đậu phụ            (2,2 g)             ← canh mặn
+  1.000  Canh măng nấu thịt bò nạc  (2,4 g)             ← canh mặn
+  1.000  Cá trắm kho khế            (1,6 g)             ← món kho
+  1.000  Dưa hấu                                        ← ngọt thật
+  1.000  Nước ép lựu                                    ← ngọt thật
 ```
 
 Khi trứng luộc và nước ép lựu không phân biệt được trên chiều này thì Rocchio
@@ -80,15 +81,21 @@ mẫu số là khối lượng cả suất nên không bao giờ nhỏ bất th�
 
 ```
           v1 (sugar/carb)      v2 (sugar/serving, chuẩn hóa)
-  kẹp ở 1,000     46/318                1/318
+  kẹp ở 1,000     45/771                1/771
   Nước ép lựu      1.000                1.000
-  Chuối sứ         1.000                0.564
+  Chuối tiêu       0.984                0.735
+  Chuối sứ         0.406                0.542
   Dưa hấu          1.000                0.374
-  Cơm trắng        0.059                0.108
   Canh hẹ đậu phụ  1.000                0.099
   Trứng luộc       1.000                0.048
+  Cơm trắng        0.007                0.030
   Phở gà           0.002                0.002
 ```
+
+Đo lại bằng `tools/measure_pipeline_figures.py --section sweet`. Mốc trên của
+thang `v2` do **`Nước ép lựu`** đặt, ở cả danh mục 318 món và 771 món, nên
+cột `v2` gần như không đổi khi danh mục lớn lên — đó là dấu hiệu công thức
+`v2` ổn định, không phải trùng hợp.
 
 Phép **suy giá trị khuyết** cũng phải đổi mẫu số theo, nếu không nó tạo tác
 ngay trên chiều vừa sửa: khi còn chia cho `carbs_g`, cơm trắng (60 g bột
@@ -126,15 +133,23 @@ rõ nhất: "tôi muốn ăn nhiều chất xơ" là một nhu cầu phổ biế
 không nằm trong vector thì sở thích đó **không biểu diễn được** — bộ gợi ý
 chỉ bắt được nó gián tiếp qua nhóm món.
 
-Đo trên 318 món thật, mô phỏng người dùng thích 10 món giàu xơ nhất rồi chấm
-điểm cosin cho phần còn lại:
+Đo trên 771 món thật, mô phỏng người dùng thích 10 món giàu xơ nhất rồi chấm
+điểm cosin cho phần còn lại
+(`tools/measure_pipeline_figures.py --section fibre`):
 
 | Vector | Chất xơ trung bình của top-20 | Thu hẹp được |
 |---|---|---|
-| Cả danh mục (mốc dưới) | 1,75 g | — |
-| **Không có** chiều xơ | 2,97 g | 41,8 % |
-| **Có** chiều xơ | 3,50 g | 59,7 % |
-| 20 món giàu xơ nhất (mốc trên) | 4,67 g | 100 % |
+| Cả danh mục (mốc dưới) | 1,60 g | — |
+| **Không có** chiều xơ | 2,37 g | 13,2 % |
+| **Có** chiều xơ | 3,40 g | 30,8 % |
+| 20 món giàu xơ nhất (mốc trên) | 7,45 g | 100 % |
+
+Tỷ lệ thu hẹp **thấp hơn** mốc đo ở danh mục 318 món (41,8 % → 13,2 % và
+59,7 % → 30,8 %), nhưng không phải vì chiều xơ kém đi: mốc trên đã nhảy từ
+4,67 g lên 7,45 g, tức khoảng cách cần lấp rộng hơn gấp đôi. Đại lượng không
+đổi là **cái mà chiều xơ thêm vào**: nó vẫn nâng chất xơ của top-20 thêm hơn
+một gam (2,37 → 3,40 g), và vẫn hơn gấp đôi phần thu hẹp được so với khi
+không có nó.
 
 Lưu ý phạm vi: chiều này phục vụ sở thích **suy ra từ hành vi vuốt**. Một mục
 tiêu do người dùng **tự khai** — "tôi cần 25 g xơ mỗi ngày" — là đại lượng
@@ -211,32 +226,46 @@ nó được** bằng cách cộng thêm vào đúng chiều tương ứng — �
 Rocchio hoạt động trong tìm tin: vector truy vấn khởi tạo được từ ý định rõ
 ràng, không nhất thiết phải học hết từ phản hồi.
 
-Đo trên **318 món** thật, dựng thực đơn 2000 kcal cho 12 hồ sơ khẩu vị **cố ý
-không liên quan tới xơ** (thích món nước và món kho), mục tiêu 25 g/ngày:
+Đo trên **771 món** thật, dựng thực đơn 2000 kcal cho 12 hồ sơ khẩu vị **cố ý
+không liên quan tới xơ** (thích món canh, món kho và món nước), mục tiêu
+25 g/ngày. Mười hai hồ sơ đó định nghĩa ở `taste_profiles` trong
+`tools/measure_pipeline_figures.py`; chạy lại bằng `--section goal`:
 
-| Đưa mục tiêu vào đâu | Xơ/ngày | Đạt mục tiêu | Số lần Bước 4 phải sửa | Điểm hợp khẩu vị |
+| Đưa mục tiêu vào đâu | Xơ/ngày | Đạt mục tiêu | Số suất bị đổi | Điểm hợp khẩu vị |
 |---|---|---|---|---|
-| Không đâu cả | 22,0 g · 88 % | 4/12 | 0 | 0,7410 |
-| **Chỉ nhúng vào `p_u`** | 26,6 g · 106 % | 12/12 | 0 | 0,7357 |
-| **Chỉ sửa ở Bước 4** | 28,5 g · 114 % | 12/12 | **1,7** | **0,7174** |
-| **Cả hai** | 26,6 g · 106 % | 12/12 | **0** | 0,7357 |
+| Không đâu cả | 8,3 g · 33 % | 0/12 | — | 0,5925 |
+| **Chỉ nhúng vào `p_u`** | 18,6 g · 74 % | **0/12** | 4,2 | 0,6166 |
+| **Chỉ sửa ở Bước 4** | 25,4 g · 102 % | **12/12** | **2,2** | 0,5955 |
+| **Cả hai** | 27,1 g · 108 % | **12/12** | 5,2 | **0,6359** |
+
+"Số suất bị đổi" là số suất khác đi so với thực đơn cùng hồ sơ, cùng hạt
+giống, khi **không** đặt mục tiêu ở đâu cả — tức mức độ thực đơn bị kéo khỏi
+những món mà riêng khẩu vị sẽ chọn.
 
 Đọc bảng này ra kết luận:
 
-1. Nhúng vào `p_u` lấp hết khoảng cách, gần như **không tốn gì** về khẩu vị
-   (0,7410 → 0,7357). Nói cosin vô dụng với mục tiêu tự khai là sai.
-2. **Nhưng đạt được không có nghĩa là bảo đảm được.** Đúng cấu hình này, trên
-   danh mục 305 món trước đó, cho **0/12** — cùng một cơ chế, chỉ đổi danh
-   mục, kết quả nhảy từ 0/12 lên 12/12. Vector chỉ **xếp hạng**; không có gì
-   trong phép đo góc buộc tổng cả ngày phải đạt ngưỡng. Hai số đo trái ngược
-   nhau của cùng một cơ chế chính là bằng chứng rằng nó không phải bảo đảm.
-3. **Để tất cả cho Bước 4 thì tốn thật.** Bước 4 phải đổi 1,7 món mỗi ngày và
-   điểm hợp khẩu vị rơi xuống 0,7174. Làm sớm ở `p_u` thì pha 5 **không phải
-   đổi món nào** và khẩu vị giữ ở 0,7357. Đây chính là nghĩa của "không tối
-   ưu": việc nào làm được sớm mà để tới pha sửa cuối thì phải sửa thô hơn, và
-   cái bị hy sinh là khẩu vị.
-4. Dòng cuối cho thấy hai tầng **không chồng chéo vô ích**: khi `p_u` đã lo
-   xong, pha 5 tự nhận ra không còn vi phạm nào và không làm gì cả.
+1. **Nhúng vào `p_u` KHÔNG lấp nổi khoảng cách.** Nó đưa xơ từ 8,3 g lên
+   18,6 g — hơn gấp đôi — nhưng vẫn **0/12** đạt ngưỡng. Phiên bản trước của
+   mục này, đo trên danh mục 318 món, ghi 12/12 cho đúng cấu hình này và kết
+   luận rằng nhúng vào `p_u` là đủ. Kết luận đó **sai**, và cách nó sai mới là
+   điều đáng ghi: cơ chế không đổi một dòng mã nào, chỉ danh mục đổi.
+2. **Đây chính là bằng chứng rằng vector không phải một bảo đảm.** Cùng một
+   cơ chế cho 0/12 trên danh mục 305 món, 12/12 trên 318 món, và 0/12 trên
+   771 món. Vector chỉ **xếp hạng**; không có gì trong phép đo góc buộc tổng
+   cả ngày phải đạt ngưỡng. Ba số đo trái ngược của cùng một cơ chế nói rõ
+   hơn bất cứ lập luận nào: nó nghiêng được, nhưng không bảo đảm được.
+3. **Chỗ bảo đảm được là Bước 4, và nó rẻ hơn dự đoán.** Chỉ sửa ở Bước 4 đạt
+   12/12 trong khi chỉ đổi 2,2 suất mỗi ngày — ít hơn cả 4,2 suất mà việc
+   nhúng `p_u` làm đổi, và khẩu vị gần như không nhích (0,5925 → 0,5955). Giả
+   thiết cũ rằng "để tất cả cho Bước 4 thì tốn khẩu vị" không còn đứng được
+   trên danh mục này: có 113 món từ 3 g xơ trở lên để pha 5 chọn, so với 64
+   món ở danh mục cũ, nên nó không còn phải đổi thô.
+4. **Dùng cả hai vẫn là cấu hình nên chọn**, nhưng vì một lý do khác với lý
+   do cũ. Nó không giúp Bước 4 đỡ việc — ngược lại, nó làm đổi nhiều suất
+   nhất (5,2). Nó cho **điểm hợp khẩu vị cao nhất bảng** (0,6359): khi `p_u`
+   đã nghiêng về phía xơ thì những món pha 5 buộc phải đưa vào lại đúng là
+   những món người đó thích, thay vì bị áp đặt. Hai tầng không chồng chéo vô
+   ích, nhưng ích lợi nằm ở khẩu vị, không ở số lần sửa.
 
 ### Nhưng mục tiêu KHÔNG dùng được cơ chế lọc cứng của bệnh lý
 
@@ -245,20 +274,23 @@ cách lọc dị nguyên:
 
 | Ngưỡng lọc cứng | Còn lại | `main` | `side_protein` | `side_veg` | `soup` |
 |---|---|---|---|---|---|
-| không lọc | 318 | 89 | 78 | 52 | 37 |
-| `fiber ≥ 1 g` | 191 | 51 | **6** | 51 | 34 |
-| `fiber ≥ 2 g` | 115 | 27 | **1** | 39 | 17 |
-| `fiber ≥ 3 g` | 64 | 13 | **1** | 25 | 9 |
-| `fiber ≥ 5 g` | 17 | 3 | **0** | 5 | 2 |
+| không lọc | 771 | 174 | 236 | 95 | 68 |
+| `fiber ≥ 1 g` | 461 | 113 | **51** | 92 | 61 |
+| `fiber ≥ 2 g` | 254 | 59 | **13** | 68 | 28 |
+| `fiber ≥ 3 g` | 113 | 22 | **3** | 43 | 15 |
+| `fiber ≥ 5 g` | 26 | 5 | **0** | 10 | 2 |
 
-Vai trò `side_protein` **sụp từ 78 xuống 1 món** ở ngưỡng 2 g và **về 0** ở
-ngưỡng 5 g — một món thì không điền nổi hai suất bắt buộc. Lý do mang tính bản
-chất chứ không phải thiếu dữ liệu: thịt và cá vốn **không có chất xơ**, và sáu
-món còn sót ở ngưỡng 1 g đều là món nấm hoặc đậu phụ.
+Vai trò `side_protein` **sụp từ 236 xuống 3 món** ở ngưỡng 3 g và **về 0** ở
+ngưỡng 5 g. Lý do mang tính bản chất chứ không phải thiếu dữ liệu: thịt và cá
+vốn **không có chất xơ**, nên danh mục lớn gấp 2,4 lần cũng không cứu được —
+tỷ lệ sống sót của vai trò này ở ngưỡng 3 g là 1,3 %, so với 45 % của
+`side_veg`. Ba món còn sót đều là món nấm hoặc đậu phụ.
 
-Để so sánh, lọc cứng cho dị ứng hải sản loại 90/318 món mà **không vai trò nào
-về 0** — dị nguyên rải đều các vai trò, còn một vi chất thì tập trung theo nhóm
-thực phẩm.
+Để so sánh, lọc cứng cho dị ứng hải sản loại 408/771 món — hơn một nửa danh
+mục, vì nước mắm tính là hải sản — mà **không vai trò nào về 0**, còn lại 363
+món. Dị nguyên rải đều các vai trò, còn một vi chất thì tập trung theo nhóm
+thực phẩm. Đo lại bằng
+`tools/measure_pipeline_figures.py --section filter`.
 
 Nên quy tắc là: **bệnh lý thì LOẠI, mục tiêu thì NGHIÊNG.** Cùng tác động
 sớm, khác cách tác động. Lọc cứng một mục tiêu sẽ tái hiện đúng thất bại của
@@ -278,34 +310,40 @@ gender='all'  age  2–5    fiber_g  15.00 g   (có điều kiện)
 
 **Mục tiêu này có khả thi với danh mục hiện tại không** — câu hỏi bắt buộc
 phải hỏi, vì chính nó đã hạ gục ngưỡng natri 600 mg mỗi suất trước đây (loại
-58/60 món, Bước 4 không dựng nổi thực đơn). Đo trên 318 món:
+58/60 món, Bước 4 không dựng nổi thực đơn). Đo trên 771 món
+(`tools/measure_pipeline_figures.py --section feasible`):
 
 | | Chất xơ cả ngày |
 |---|---|
-| Thực đơn 14 món tối đa xơ | **86,7 g** (347 % mục tiêu) |
-| Thực đơn 14 món trung bình | 24,5 g (98 %) |
+| Thực đơn 14 món tối đa xơ | **115,1 g** (460 % mục tiêu) |
+| Thực đơn 14 món trung bình | 22,4 g (89 %) |
 | Mục tiêu WHO | 25 g |
 
-Khả thi, và khoảng cách trung bình phải lấp chỉ 0,5 g. Danh mục có 64 món ≥3 g
-và 17 món ≥5 g để Bước 4 lấy khi cần kéo lên.
+Khả thi, và khoảng cách trung bình phải lấp là 2,6 g. Danh mục có 113 món ≥3 g
+và 26 món ≥5 g để Bước 4 lấy khi cần kéo lên — gấp gần đôi số món sẵn có ở
+danh mục 318 món, và đó là lý do pha 5 giờ chỉ phải đổi 2,2 suất thay vì phải
+đổi thô như §2.5 từng ghi.
 
 **Trạng thái, theo đúng thứ tự ưu tiên mà bảng đo chỉ ra:**
 
 1. **Nhúng mục tiêu vào `p_u`** — **xong**: `PreferenceProfile.withNutrientGoals`.
-   Rẻ nhất, lấp 79 % khoảng cách, gần như không tốn khẩu vị.
+   Rẻ nhất, và trên danh mục 771 món nó lấp 61 % khoảng cách (8,3 → 18,6 g
+   trên mục tiêu 25 g) — **không tới đích**, xem §2.5 kết luận 1. Giá trị của
+   nó nằm ở khẩu vị, không ở việc đạt ngưỡng.
 2. **Ràng buộc vi chất cấp ngày trong Bước 4** — **xong**: pha 5, xem mục 7.0.
-   Đây là chỗ duy nhất **bảo đảm** được, nên không bỏ được dù đã làm việc 1.
-   Trên 318 món thật, ngưỡng natri của WHO và sàn xơ 25 g thỏa **đồng thời
-   12/12**.
+   Đây là chỗ duy nhất **bảo đảm** được, và sau khi đo lại thì nó cũng là chỗ
+   **duy nhất đạt được**. Trên 771 món thật, ngưỡng natri của WHO và sàn xơ
+   25 g thỏa **đồng thời 12/12**.
 3. Chỗ lưu mục tiêu người dùng khai — **chưa làm, cần quyết**:
    `health_profiles.goal` hiện chỉ có
    `lose_weight/maintain/gain_weight/healthy_eating`. Cách rẻ nhất là thêm giá
    trị `'goal'` vào `conditions.condition_type` rồi dùng lại `user_conditions`
    — **không thêm bảng nào**, nhưng là đổi ENUM trong ERD.
 
-Pha 5 cũng làm lộ ra rằng **ngưỡng đạm 48 g/ngày của KDIGO đạt được rất thất
-thường** — khả thi về nguyên tắc nhưng phép sửa chỉ tới được 4/12 lần. Chi
-tiết ở mục 7.0.1.
+Pha 5 cũng làm lộ ra rằng **ngưỡng đạm 48 g/ngày của KDIGO không phải lúc nào
+cũng đạt** — khả thi về nguyên tắc, và trên danh mục 771 món phép sửa tới được
+11/12 lần. Chi tiết ở mục 7.0.1, kèm cả ba lần đo và lý do con số này đi lên
+mỗi khi danh mục lớn hơn.
 
 ### 2.3 Thứ tự chiều phải ổn định
 
@@ -556,23 +594,28 @@ Khi nhiều phép đổi cùng mức cải thiện thì chọn phép **giữ kh�
 đo được ở mục 2.2 rằng bỏ mặc tiêu chí này làm điểm hợp khẩu vị rơi 7,1 % thay
 vì 2,1 %.
 
-**Kết quả trên 318 món thật**, hạn mức 2000 kcal, 12 hồ sơ khẩu vị:
+**Kết quả trên 771 món thật**, hạn mức 2000 kcal, 12 hồ sơ khẩu vị
+(`tools/measure_pipeline_figures.py --section constraints`):
 
-| Ràng buộc | Natri | Xơ | Đạm | Thỏa | Số lần đổi |
-|---|---|---|---|---|---|
-| không có | 5875 mg | 22,0 g | 76 g | — | 0 |
-| natri ≤ 2000 (tăng huyết áp) | **1792 mg** | 23,7 g | 81 g | **12/12** | 4,4 |
-| xơ ≥ 25 (mục tiêu tự khai) | 5827 mg | **26,0 g** | 77 g | **12/12** | 0,7 |
-| **cả hai cùng lúc** | **1804 mg** | **26,7 g** | 84 g | **12/12** | 5,0 |
-| đạm ≤ 48 + natri ≤ 2000 (bệnh thận) | 1856 mg | 24,1 g | 48 g | **4/12** | 9,8 |
+| Ràng buộc | Natri | Xơ | Đạm | Thỏa | Số suất bị đổi | Khẩu vị |
+|---|---|---|---|---|---|---|
+| không có | 4654 mg | 8,3 g | 99 g | — | — | 0,5925 |
+| natri ≤ 2000 (tăng huyết áp) | **1829 mg** | 11,0 g | 89 g | **12/12** | 3,4 | 0,5126 |
+| xơ ≥ 25 (mục tiêu tự khai) | 4817 mg | **25,4 g** | 102 g | **12/12** | 2,2 | 0,5955 |
+| **cả hai cùng lúc** | **1787 mg** | **25,7 g** | 85 g | **12/12** | 5,3 | 0,4868 |
+| đạm ≤ 48 + natri ≤ 2000 (bệnh thận) | 1844 mg | 12,2 g | **46 g** | **11/12** | 5,0 | 0,4919 |
 
 Hai ràng buộc ngược hướng nhau **thỏa được đồng thời** — đó là phép thử thật
-của điều kiện 2.
+của điều kiện 2. Giá phải trả hiện rõ ở cột cuối: riêng từng ràng buộc thì
+khẩu vị gần như không đổi, nhưng **hai cái cùng lúc kéo nó từ 0,5925 xuống
+0,4868**. Ràng buộc cộng lại không cộng tuyến tính, vì tập món thỏa đồng thời
+cả hai nhỏ hơn giao của hai tập một cách đáng kể.
 
-### 7.0.1 Ngưỡng đạm của KDIGO: khả thi nhưng phép sửa chỉ tới 4/12
+### 7.0.1 Ngưỡng đạm của KDIGO: đã lên 11/12, và chỗ còn thiếu vẫn là thuật toán
 
-Mục này đã **phải viết lại một lần**, và quá trình đó đáng ghi lại vì nó cho
-thấy hai loại hạn chế rất dễ bị nhầm với nhau.
+Mục này đã **phải viết lại hai lần**, và quá trình đó đáng ghi lại vì nó cho
+thấy hai loại hạn chế rất dễ bị nhầm với nhau — và vì cả hai lần viết lại đều
+do danh mục lớn lên, không do mã đổi.
 
 **Lần đo thứ nhất, trên 305 món: bất khả thi thật.** Lấy món nhẹ đạm nhất cho
 từng suất bắt buộc thì sàn cứng là **59,6 g**, trong đó riêng hai suất
@@ -598,26 +641,52 @@ nhẹ đạm hơn trứng rất nhiều. Sàn cứng đo lại:
 "bất khả thi" trước đó đã sai ngay khi danh mục đổi — và nó sai vì tôi quy một
 hạn chế **dữ liệu** thành hạn chế **thiết kế**.
 
-**Nhưng pha 5 vẫn chỉ đạt 4/12.** Khả thi không có nghĩa là tìm được. Đạm trung
-bình rơi đúng 48 g, tức nằm sát ngay mép ngưỡng. Thử tăng trần số vòng sửa:
+**Lần đo thứ ba, trên 771 món: sàn rơi tiếp xuống 15,5 g**
+(`tools/measure_pipeline_figures.py --section kdigo`):
 
-| Vòng tối đa | Đạm | Natri | Thỏa | Số lần đổi thật |
+| Vai trò | Số suất | Đạm tối thiểu | Món nhẹ nhất |
+|---|---|---|---|
+| `main` | 3 | 6,0 g | Khoai lang luộc 2,0 g |
+| `side_protein` | 2 | **2,4 g** | Kho quẹt 1,2 g |
+| `side_veg` | 3 | 1,8 g | Bí đỏ luộc 0,6 g |
+| `soup` | 2 | **3,0 g** | Súp bí đỏ 1,5 g |
+| `snack` | 1 | 1,5 g | Khoai lang chiên 1,5 g |
+| `dessert` | 2 | 0,8 g | Bưởi 0,4 g |
+| `drink` | 1 | 0,0 g | Trà tắc 0,0 g |
+| | | **15,5 g** | |
+
+Một lưu ý về con số 15,5 g: sàn `side_protein` giờ do **Kho quẹt** đặt, một
+món chấm có khẩu phần nhỏ. Sàn này vì vậy là biên dưới lý thuyết — nó giả định
+một ngày gồm toàn những món nhẹ nhất ở mỗi vai trò, điều không ai ăn. Giá trị
+của nó là để trả lời đúng một câu hỏi: ngưỡng có nằm **dưới** mức bất khả thi
+hay không. Không.
+
+**Và lần này pha 5 đạt 11/12**, không còn 4/12. Thử tăng trần số vòng sửa:
+
+| Vòng tối đa | Đạm | Natri | Thỏa | Số suất bị đổi |
 |---|---|---|---|---|
-| 12 | 48 g | 1856 mg | 4/12 | 9,8 |
-| 20 | 48 g | 1846 mg | 4/12 | 10,3 |
-| 30 | 48 g | 1846 mg | 4/12 | 10,3 |
-| 50 | 48 g | 1846 mg | 4/12 | 10,3 |
+| 12 | 46 g | 1855 mg | **11/12** | 5,1 |
+| 20 | 46 g | 1855 mg | 11/12 | 5,1 |
+| 30 | 46 g | 1855 mg | 11/12 | 5,1 |
+| 50 | 46 g | 1855 mg | 11/12 | 5,1 |
 
-**Bão hòa ở 10,3 lần đổi** — không phải hết ngân sách mà là **cực trị cục bộ**.
-Pha 5 chỉ đổi **một món mỗi bước** và chỉ nhận phép đổi làm vi phạm nặng nhất
-nhỏ lại; những cấu hình cần đổi **hai món cùng lúc** mới xuống dưới ngưỡng thì
-nó không tới được. Nới trần vòng lặp không sửa được loại hạn chế này.
+**Vẫn bão hòa, và bão hòa ngay từ vòng 12** — không phải hết ngân sách mà là
+**cực trị cục bộ**. Pha 5 chỉ đổi **một món mỗi bước** và chỉ nhận phép đổi
+làm vi phạm nặng nhất nhỏ lại; cấu hình nào cần đổi **hai món cùng lúc** mới
+xuống dưới ngưỡng thì nó không tới được. Nới trần vòng lặp không sửa được loại
+hạn chế này — kết luận đó không đổi, chỉ còn áp vào 1 hồ sơ thay vì 8.
+
+Ba lần đo của cùng một cơ chế — 0/12, 4/12, 11/12 — cho thấy chuyện gì xảy ra
+khi một hạn chế **dữ liệu** bị nhìn thành hạn chế **thuật toán**: mỗi lần danh
+mục lớn lên, phần "thuật toán" lại teo đi. Phần còn lại ở 1/12 có thể cũng
+vậy. Báo cáo nên viết "đo được 11/12 trên danh mục 771 món", không viết "thuật
+toán chỉ đạt được 11/12".
 
 Phân biệt cho rõ, vì ba thứ này đòi ba cách chữa khác nhau:
 
 | Loại hạn chế | Biểu hiện | Cách chữa |
 |---|---|---|
-| **Dữ liệu** | sàn cứng cao hơn ngưỡng | thêm món — đã làm, 59,6 → 34,5 g |
+| **Dữ liệu** | sàn cứng cao hơn ngưỡng | thêm món — đã làm hai lần, 59,6 → 34,5 → 15,5 g |
 | **Thuật toán** | sàn thấp hơn ngưỡng mà vẫn không tìm ra | cho phép đổi đôi, hoặc nhận bước đi ngang (luyện thép mô phỏng) |
 | **Thiết kế** | ngưỡng mâu thuẫn với cấu trúc bài toán | đổi cấu trúc bữa, hoặc thêm hệ số khẩu phần |
 
@@ -637,9 +706,9 @@ thường là kiểu lỗi nguy hiểm nhất với người có bệnh.
 ### 7.0.2 `purine_mg` nằm ngoài tầm thi hành
 
 Quy tắc cứng cho bệnh gút là purin ≤ 400 mg/ngày, nhưng lớp `Food` không mang
-trường purin và bảng thành phần chỉ công bố purin cho **70/318 món**, nên thêm
-vào cũng chỉ phủ 22 % danh mục. Phần bảo vệ cho bệnh gút vì vậy vẫn dựa vào
-quy tắc `exclude_tag 'Giàu purin'` ở Bước 2 — nhãn đó phủ 91 món.
+trường purin và bảng thành phần chỉ công bố purin cho **160/771 món**, nên
+thêm vào cũng chỉ phủ 21 % danh mục. Phần bảo vệ cho bệnh gút vì vậy vẫn dựa
+vào quy tắc `exclude_tag 'Giàu purin'` ở Bước 2 — nhãn đó phủ 191 món.
 
 Ràng buộc purin truyền vào Bước 4 vẫn hợp lệ, nhưng hiện ra ở
 `DailyPlan.unenforceableTargets` chứ **không** gộp vào `nutrientViolations`.
@@ -922,10 +991,17 @@ hằng ngày); vòng sau rải món ra khắp không gian. Điểm khởi đầu
 danh mục nhất, không ngẫu nhiên, vì hai người được khảo sát bằng hai bộ món
 khác nhau thì vector của họ không so được với nhau.
 
-**Hạn chế phải ghi vào báo cáo:** bộ 45 món thu được có **39 món ở mức cay 0**,
-vì cả danh mục chỉ có 24/318 món cay. Vector sở thích vì vậy **yếu ở chiều
-"Mức cay"**. Đây là hạn chế của dữ liệu, không của thuật toán, và
-`make_survey_deck.py` in cảnh báo này ra cùng bộ món.
+**Hạn chế phải ghi vào báo cáo:** bộ 45 món **đã dùng để in phiếu** có
+**39 món ở mức cay 0**, vì danh mục lúc rút bộ đó chỉ có 24/318 món cay.
+Vector sở thích thu được từ phiếu vì vậy **yếu ở chiều "Mức cay"**. Đây là
+hạn chế của dữ liệu, không của thuật toán, và `make_survey_deck.py` in cảnh
+báo này ra cùng bộ món.
+
+Con số đó là **sự thật về bộ phiếu đã phát**, nên giữ nguyên dù danh mục đã
+đổi: phiếu in rồi, người điền rồi, không rút lại được. Danh mục hiện tại có
+**187/771 món cay**, tức một bộ phiếu rút lại hôm nay sẽ không còn hạn chế
+này — nhưng dữ liệu đang có trong tay thì vẫn mang nó, và chương 3 phải nói
+theo bộ phiếu thật.
 
 **Phiếu đã điền không được commit.** Chúng chứa họ tên, email, ngày sinh, chiều
 cao, cân nặng và bệnh lý của người thật — dữ liệu sức khỏe cá nhân — và repo
@@ -1405,19 +1481,24 @@ thuộc ở đâu cả.
 ### 12.0 Hai bộ kiểm, và vì sao cần cả hai
 
 ```
-tools/check_ml.py       262 mục · hàm thuần   · KHÔNG cần CSDL
-tools/check_ml_e2e.py   190 mục · cả đường ống · tự dựng CSDL riêng rồi tự xóa
+tools/check_ml.py       276 mục · hàm thuần   · KHÔNG cần CSDL
+tools/check_ml_e2e.py   205 mục · cả đường ống · tự dựng CSDL riêng rồi tự xóa
+tools/check_step4.py    178 mục · 6 pha dựng thực đơn · KHÔNG cần CSDL
 tools/check_contrast.py  20 cặp · tương phản bảng màu theo WCAG 2.1 AA
-tools/check_flowchart.py 5 phép · sơ đồ ↔ đặc tả API ↔ lược đồ CSDL
-tools/gen_entities.py          · 24 lớp thực thể + 4 danh sách ENUM C# ↔ db/schema.sql
-tools/check_be_parity.py  76 mục · Bước 1: Python ↔ C# ↔ Dart
-tools/smoke_backend.py    93 mục · 9 endpoint trên MySQL thật
-cd backend && dotnet test  44 mục, Bước 1 phía C#, KHÔNG cần CSDL
-cd mobile && flutter test 141 mục, gồm 6 mục đối chiếu vector Dart ↔ Python
-                                  và 32 mục đối chiếu Bước 1 ba chiều
+tools/check_flowchart.py  4 phép · sơ đồ ↔ đặc tả API ↔ lược đồ CSDL
+tools/gen_entities.py          · 25 bảng · 231 cột, C# ↔ db/schema.sql
+tools/check_be_parity.py       · Bước 1: Python ↔ C# ↔ Dart (gọi hai bộ dưới)
+tools/smoke_ml_api.py   213 mục · 9 endpoint nội bộ của ML Service
+tools/smoke_backend.py  575 mục · 39 endpoint trên MySQL thật
+tools/check_energy_cohort.py   · cam kết ±10 % trên 50 người × 10 lượt rút
+cd backend && dotnet test 255 mục, Bước 1 phía C#, KHÔNG cần CSDL
+cd mobile && flutter test 309 mục, gồm 6 mục đối chiếu vector Dart ↔ Python
+                                  và 5 mục đối chiếu Bước 4 Dart ↔ Python
                                   (3 mục bị bỏ qua: `Gender` của Dart không có
                                   `other`, bản C# xử lý bằng trung điểm hai
                                   hằng số Mifflin)
+tools/measure_pipeline_figures.py · đo lại mọi con số phụ thuộc danh mục
+                                    mà tệp này trích dẫn; nó in, không ghi
 ```
 
 `check_be_parity.py` tồn tại vì **Bước 1 được hiện thực ba lần** — máy chủ
@@ -1510,6 +1591,9 @@ không chờ mã xong.
 
 Phát hiện khi chạy `ml/evaluate.py` lần đầu: **cả 318 món đều có
 `popularity_score = 0`**, vì cột này mới chỉ có `DEFAULT 0` mà chưa ai tính.
+Đo lại ngày 2026-12-02, ở danh mục 771 món: **vẫn là 771/771 món bằng 0**.
+Việc thêm 453 món không chạm tới cột này, và `tools/update_popularity.py` vẫn
+chưa chạy được vì nó cần tín hiệu người dùng thật.
 
 Hậu quả nghiêm trọng hơn vẻ ngoài của nó. §10.1 đặt `popularity` làm phương án
 **bắt buộc phải vượt qua**, nên nếu nó bằng nhau ở mọi món thì nó không sắp

@@ -290,7 +290,7 @@ def filter_by_f1(
     The paper form uses **one fixed deck for everyone**, because printing a
     per-person form is impossible — and because only a fixed deck gives enough
     observations per food to compute popularity (25 people x 40 foods = ~25
-    swipes/food; personalised, 1000 swipes spread over 318 foods leaves ~3
+    swipes/food; personalised, 1000 swipes spread over 771 foods leaves ~1
     swipes/food, and a Wilson lower bound on 3 observations is useless).
 
     But a fixed deck forces respondents to rate foods they **cannot eat**.

@@ -131,7 +131,23 @@ def main() -> int:
             result[code] = entry
             continue
 
-        gaps = [k for k in BORROWABLE if k not in entry["values"]]
+        # An `override` replaces a figure the source table DOES publish but
+        # that a person has judged to be a misprint — snakehead at 600 mg
+        # cholesterol per 100 g, ten times every other fish in the table.
+        # Only borrowable nutrients may be overridden: the macronutrient lock
+        # holds here exactly as it does for gaps. Each override names its
+        # reason in the mapping file, and the replaced figure is kept in
+        # `overridden_fct` so the change can always be traced and undone.
+        overrides = pair.get("override", {})
+        locked = [k for k in overrides if k not in BORROWABLE]
+        if locked:
+            sys.exit(f"{code}: override of {', '.join(locked)} is not allowed "
+                     f"(only {', '.join(BORROWABLE)} may be borrowed)")
+        for key in overrides:
+            if key in entry["values"]:
+                entry.setdefault("overridden_fct", {})[key] = entry["values"][key]
+
+        gaps = [k for k in BORROWABLE if k not in entry["values"] or k in overrides]
         if not gaps:
             result[code] = entry
             continue

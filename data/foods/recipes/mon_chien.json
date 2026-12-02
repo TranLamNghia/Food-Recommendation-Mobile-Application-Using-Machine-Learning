@@ -49,7 +49,8 @@
     "dish_role": "side_protein",
     "spice_level": 0,
     "tags": [
-      "Có trứng"
+      "Có trứng",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -91,7 +92,8 @@
     "dish_role": "side_protein",
     "spice_level": 0,
     "tags": [
-      "Có trứng"
+      "Có trứng",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -123,7 +125,8 @@
     "dish_role": "side_protein",
     "spice_level": 0,
     "tags": [
-      "Có đậu nành"
+      "Có đậu nành",
+      "Có hải sản"
     ],
     "ingredients": [
       {
@@ -183,7 +186,9 @@
     "category": "Món chiên rán",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7005",
@@ -208,7 +213,9 @@
     "category": "Món chiên rán",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7013",
@@ -233,7 +240,9 @@
     "category": "Món chiên rán",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7018",
@@ -477,5 +486,2751 @@
       }
     ],
     "note": "Rang săn, nêm muối. KHÔNG dùng đậu nành"
+  },
+  {
+    "name": "Bánh khọt",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Có gluten",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "1017",
+        "g": 33,
+        "label": "bột gạo"
+      },
+      {
+        "code": "14006",
+        "g": 26,
+        "label": "nước dừa"
+      },
+      {
+        "code": "8040",
+        "g": 20,
+        "label": "mực"
+      },
+      {
+        "code": "8051",
+        "g": 18,
+        "label": "tôm"
+      },
+      {
+        "code": "3001",
+        "g": 16,
+        "label": "cùi dừa (quy từ nước cốt dừa)"
+      },
+      {
+        "code": "7017",
+        "g": 13,
+        "label": "thịt nạc"
+      },
+      {
+        "code": "4069",
+        "g": 12,
+        "label": "rau ăn kèm"
+      },
+      {
+        "code": "4103",
+        "g": 8.4,
+        "label": "tỏi"
+      },
+      {
+        "code": "1018",
+        "g": 6.6,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "4038",
+        "g": 6.3,
+        "label": "hành tím"
+      },
+      {
+        "code": "9001",
+        "g": 5.6,
+        "label": "trứng gà"
+      },
+      {
+        "code": "1004",
+        "g": 3.7,
+        "label": "gạo tẻ (quy từ cơm chín)"
+      },
+      {
+        "code": "2020",
+        "g": 2,
+        "label": "bột năng"
+      },
+      {
+        "code": "13006",
+        "g": 1.3,
+        "label": "bột nghệ"
+      },
+      {
+        "code": "4121",
+        "g": 1.2,
+        "label": "nấm mèo"
+      },
+      {
+        "code": "4037",
+        "g": 1,
+        "label": "hành lá"
+      },
+      {
+        "code": "4061",
+        "g": 0.4,
+        "label": "ớt hiểm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-khot-gion-rum-thom-ngon-nhu-ngoai-hang-01776"
+  },
+  {
+    "name": "Nem chua rán",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "4069",
+        "g": 37,
+        "label": "rau ăn kèm"
+      },
+      {
+        "code": "7018",
+        "g": 33,
+        "label": "thịt heo xay"
+      },
+      {
+        "code": "1018",
+        "g": 17,
+        "label": "bột chiên xù"
+      },
+      {
+        "code": "7031",
+        "g": 11,
+        "label": "da heo"
+      },
+      {
+        "code": "9001",
+        "g": 7.1,
+        "label": "trứng gà"
+      },
+      {
+        "code": "2020",
+        "g": 2.5,
+        "label": "bột năng"
+      },
+      {
+        "code": "1017",
+        "g": 2.5,
+        "label": "thính gạo"
+      },
+      {
+        "code": "4103",
+        "g": 1.2,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 1.2,
+        "label": "hành tím"
+      },
+      {
+        "code": "12014",
+        "g": 1.2,
+        "label": "đường"
+      },
+      {
+        "code": "13017",
+        "g": 1.2,
+        "label": "nước mắm"
+      },
+      {
+        "code": "13005",
+        "g": 0.6,
+        "label": "muối"
+      },
+      {
+        "code": "13004",
+        "g": 0.4,
+        "label": "tiêu"
+      },
+      {
+        "code": "13005",
+        "g": 0.2,
+        "label": "muối (quy từ hạt nêm)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/tu-lam-nem-chua-ran-ve-sinh-an-toan-tai-nha-00732"
+  },
+  {
+    "name": "Chả lá lốt",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "7018",
+        "g": 98,
+        "label": "thịt heo"
+      },
+      {
+        "code": "4046",
+        "g": 50,
+        "label": "lá lốt"
+      },
+      {
+        "code": "6002",
+        "g": 20,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "9001",
+        "g": 11,
+        "label": "trứng gà"
+      },
+      {
+        "code": "4038",
+        "g": 6,
+        "label": "hành tím"
+      },
+      {
+        "code": "13017",
+        "g": 3.8,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-cha-la-lot-thit-heo-dam-da-thom-ngon-kho-cuong-10691"
+  },
+  {
+    "name": "Bánh mì chảo",
+    "category": "Món chiên rán",
+    "dish_role": "main",
+    "spice_level": 1,
+    "tags": [
+      "Có trứng",
+      "Có sữa / chế phẩm sữa",
+      "Có đậu nành",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "4005",
+        "g": 93,
+        "label": "cà chua"
+      },
+      {
+        "code": "7018",
+        "g": 39,
+        "label": "thịt vai"
+      },
+      {
+        "code": "1012",
+        "g": 31,
+        "label": "bánh mì"
+      },
+      {
+        "code": "10009",
+        "g": 20,
+        "label": "phô mai"
+      },
+      {
+        "code": "7077",
+        "g": 19,
+        "label": "xúc xích"
+      },
+      {
+        "code": "4036",
+        "g": 19,
+        "label": "giá đỗ"
+      },
+      {
+        "code": "4103",
+        "g": 13,
+        "label": "tỏi"
+      },
+      {
+        "code": "4039",
+        "g": 12,
+        "label": "hành tây"
+      },
+      {
+        "code": "6002",
+        "g": 12,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "1007",
+        "g": 11,
+        "label": "ngô ngọt"
+      },
+      {
+        "code": "9001",
+        "g": 8.5,
+        "label": "trứng gà"
+      },
+      {
+        "code": "4038",
+        "g": 3.1,
+        "label": "hành tím"
+      },
+      {
+        "code": "4081",
+        "g": 1.7,
+        "label": "rau mùi"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "13021",
+        "g": 0.6,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13019",
+        "g": 0.6,
+        "label": "tương"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-mi-chao-don-gian-thom-ngon-nhanh-chong-01800"
+  },
+  {
+    "name": "Bánh xèo miền Trung",
+    "category": "Món chiên rán",
+    "dish_role": "main",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có đậu phộng",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "7018",
+        "g": 76,
+        "label": "thịt heo"
+      },
+      {
+        "code": "4036",
+        "g": 44,
+        "label": "giá"
+      },
+      {
+        "code": "1017",
+        "g": 39,
+        "label": "bột bánh xèo"
+      },
+      {
+        "code": "7063",
+        "g": 23,
+        "label": "pate"
+      },
+      {
+        "code": "7018",
+        "g": 23,
+        "label": "thịt băm"
+      },
+      {
+        "code": "8051",
+        "g": 21,
+        "label": "tôm"
+      },
+      {
+        "code": "6002",
+        "g": 7.8,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4103",
+        "g": 1.6,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 1.6,
+        "label": "hành tím"
+      },
+      {
+        "code": "3017",
+        "g": 1.5,
+        "label": "đậu phộng"
+      },
+      {
+        "code": "4069",
+        "g": 1.4,
+        "label": "rau ăn kèm"
+      },
+      {
+        "code": "13005",
+        "g": 1,
+        "label": "muối (quy từ hạt nêm)"
+      },
+      {
+        "code": "6002",
+        "g": 0.8,
+        "label": "dầu màu điều"
+      },
+      {
+        "code": "1019",
+        "g": 0.8,
+        "label": "bột bắp"
+      },
+      {
+        "code": "13005",
+        "g": 0.1,
+        "label": "muối (quy từ bột ngọt)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-xeo-mien-trung-gion-tan-don-gian-thom-ngon-hap-05961"
+  },
+  {
+    "name": "Gà chiên nước mắm",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7013",
+        "g": 68,
+        "label": "cánh gà"
+      },
+      {
+        "code": "4027",
+        "g": 34,
+        "label": "dưa leo"
+      },
+      {
+        "code": "4007",
+        "g": 11,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4061",
+        "g": 7.8,
+        "label": "ớt chuông"
+      },
+      {
+        "code": "4069",
+        "g": 5.3,
+        "label": "xà lách"
+      },
+      {
+        "code": "4039",
+        "g": 4.9,
+        "label": "hành tây"
+      },
+      {
+        "code": "4038",
+        "g": 2.8,
+        "label": "hành tím"
+      },
+      {
+        "code": "4061",
+        "g": 1.5,
+        "label": "ớt"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4103",
+        "g": 1.4,
+        "label": "tỏi"
+      },
+      {
+        "code": "4081",
+        "g": 1,
+        "label": "ngò rí"
+      },
+      {
+        "code": "4011",
+        "g": 0.9,
+        "label": "bắp cải tím"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cong-thuc-lam-ga-chien-nuoc-mam-gion-ngon-dam-da-cung-salad-24245"
+  },
+  {
+    "name": "Cánh gà chiên nước mắm",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "7013",
+        "g": 77,
+        "label": "cánh gà"
+      },
+      {
+        "code": "4039",
+        "g": 31,
+        "label": "hành tây"
+      },
+      {
+        "code": "6002",
+        "g": 17,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 15,
+        "label": "nước mắm"
+      },
+      {
+        "code": "13021",
+        "g": 7.5,
+        "label": "tương ớt"
+      },
+      {
+        "code": "6001",
+        "g": 5,
+        "label": "bơ lạt"
+      },
+      {
+        "code": "4038",
+        "g": 2,
+        "label": "hành tím"
+      },
+      {
+        "code": "4103",
+        "g": 2,
+        "label": "tỏi"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-canh-ga-chien-nuoc-mam-bo-toi-don-gian-thom-ngon-14232"
+  },
+  {
+    "name": "Sườn chiên sả ớt",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "7053",
+        "g": 129,
+        "label": "sườn non"
+      },
+      {
+        "code": "1018",
+        "g": 15,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "13021",
+        "g": 7.5,
+        "label": "tương ớt"
+      },
+      {
+        "code": "4038",
+        "g": 4,
+        "label": "hành tím"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối"
+      },
+      {
+        "code": "13003",
+        "g": 1.4,
+        "label": "gừng"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-suon-chien-sa-ot-thom-ngon-dam-da-cuc-dua-com-ngay-24276"
+  },
+  {
+    "name": "Cá nục chiên",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "8020",
+        "g": 125,
+        "label": "cá nục"
+      },
+      {
+        "code": "6002",
+        "g": 12,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 2.5,
+        "label": "muối (quy từ hạt nêm)"
+      },
+      {
+        "code": "13001",
+        "g": 2,
+        "label": "bột cà ri"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ca-nuc-chien-ca-ri-thom-ngon-dam-da-hao-com-09256"
+  },
+  {
+    "name": "Cá bạc má chiên",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "8018",
+        "g": 53,
+        "label": "cá"
+      },
+      {
+        "code": "1018",
+        "g": 35,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "4103",
+        "g": 5.6,
+        "label": "tỏi"
+      },
+      {
+        "code": "13017",
+        "g": 5.2,
+        "label": "nước mắm"
+      },
+      {
+        "code": "12014",
+        "g": 2.6,
+        "label": "đường"
+      },
+      {
+        "code": "4061",
+        "g": 1.4,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-ca-bac-ma-chien-mam-toi-ot-va-chien-sot-ca-cuc-04522"
+  },
+  {
+    "name": "Cá chim chiên",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có đậu nành"
+    ],
+    "ingredients": [
+      {
+        "code": "8018",
+        "g": 85,
+        "label": "cá"
+      },
+      {
+        "code": "13017",
+        "g": 12,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4103",
+        "g": 11,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 8.9,
+        "label": "hành tím"
+      },
+      {
+        "code": "12014",
+        "g": 8.3,
+        "label": "đường"
+      },
+      {
+        "code": "13021",
+        "g": 4.2,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13019",
+        "g": 4.2,
+        "label": "tương"
+      },
+      {
+        "code": "4061",
+        "g": 2.3,
+        "label": "ớt sừng"
+      },
+      {
+        "code": "6002",
+        "g": 1.4,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 0.4,
+        "label": "muối (quy từ bột ngọt)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ca-chim-chien-mam-toi-man-ngot-dam-da-tron-vi-an-hao-22205"
+  },
+  {
+    "name": "Cá trứng chiên giòn",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "8018",
+        "g": 67,
+        "label": "cá"
+      },
+      {
+        "code": "9001",
+        "g": 19,
+        "label": "trứng gà"
+      },
+      {
+        "code": "1018",
+        "g": 11,
+        "label": "bột chiên xù"
+      },
+      {
+        "code": "1018",
+        "g": 11,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "13021",
+        "g": 6.6,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4103",
+        "g": 1.1,
+        "label": "tỏi"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/3-cach-lam-ca-trung-chien-gion-chien-bo-toi-chien-xu-don-gian-01899"
+  },
+  {
+    "name": "Cá diêu hồng chiên xù",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "8018",
+        "g": 55,
+        "label": "cá"
+      },
+      {
+        "code": "1018",
+        "g": 28,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "1018",
+        "g": 11,
+        "label": "bột chiên xù"
+      },
+      {
+        "code": "9001",
+        "g": 4.7,
+        "label": "trứng gà"
+      },
+      {
+        "code": "6002",
+        "g": 0.6,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 0.3,
+        "label": "muối"
+      },
+      {
+        "code": "13004",
+        "g": 0.3,
+        "label": "hạt tiêu"
+      },
+      {
+        "code": "13005",
+        "g": 0.1,
+        "label": "muối (quy từ hạt nêm)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ca-dieu-hong-chien-xu-gion-rum-thom-ngon-hap-dan-02161"
+  },
+  {
+    "name": "Tôm chiên xù",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "7018",
+        "g": 53,
+        "label": "giò sống"
+      },
+      {
+        "code": "8051",
+        "g": 49,
+        "label": "tôm tươi"
+      },
+      {
+        "code": "4059",
+        "g": 24,
+        "label": "củ sen"
+      },
+      {
+        "code": "4037",
+        "g": 8.1,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.3,
+        "label": "muối (quy từ hạt nêm)"
+      },
+      {
+        "code": "13004",
+        "g": 1.3,
+        "label": "tiêu"
+      },
+      {
+        "code": "13008",
+        "g": 1.3,
+        "label": "ớt bột"
+      },
+      {
+        "code": "13005",
+        "g": 0.2,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-tom-chien-xu-voi-cu-sen-gion-rum-thom-ngon-hap-dan-03802"
+  },
+  {
+    "name": "Mực chiên giòn",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8040",
+        "g": 117,
+        "label": "mực"
+      },
+      {
+        "code": "13023",
+        "g": 22,
+        "label": "mayonnaise"
+      },
+      {
+        "code": "6014",
+        "g": 11,
+        "label": "dầu oliu"
+      },
+      {
+        "code": "5003",
+        "g": 8.4,
+        "label": "nước cốt chanh"
+      },
+      {
+        "code": "4103",
+        "g": 5.8,
+        "label": "tỏi"
+      },
+      {
+        "code": "4101",
+        "g": 2.8,
+        "label": "thì là"
+      },
+      {
+        "code": "13005",
+        "g": 1.2,
+        "label": "muối"
+      },
+      {
+        "code": "13004",
+        "g": 1.2,
+        "label": "tiêu"
+      },
+      {
+        "code": "13008",
+        "g": 1.2,
+        "label": "ớt bột"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-muc-chien-gion-thi-la-ngon-la-mieng-de-lam-01597"
+  },
+  {
+    "name": "Mực chiên nước mắm",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8040",
+        "g": 88,
+        "label": "mực tươi"
+      },
+      {
+        "code": "4039",
+        "g": 14,
+        "label": "hành tây"
+      },
+      {
+        "code": "6002",
+        "g": 14,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "2020",
+        "g": 5.1,
+        "label": "bột năng"
+      },
+      {
+        "code": "13021",
+        "g": 3.4,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13017",
+        "g": 3.4,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4037",
+        "g": 2.8,
+        "label": "hành lá"
+      },
+      {
+        "code": "4103",
+        "g": 1.4,
+        "label": "tỏi"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-muc-chien-nuoc-mam-thom-ngon-dam-da-cho-bua-com-nha-14260"
+  },
+  {
+    "name": "Chả cá chiên",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8026",
+        "g": 114,
+        "label": "chả cá"
+      },
+      {
+        "code": "4038",
+        "g": 3.8,
+        "label": "hành tím"
+      },
+      {
+        "code": "4103",
+        "g": 3.8,
+        "label": "tỏi"
+      },
+      {
+        "code": "4081",
+        "g": 2.1,
+        "label": "ngò rí"
+      },
+      {
+        "code": "4037",
+        "g": 1.9,
+        "label": "hành lá"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-cha-ca-chien-nuoc-mam-thom-ngon-va-dua-com-13623"
+  },
+  {
+    "name": "Chả tôm",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "14006",
+        "g": 100,
+        "label": "nước dừa tươi"
+      },
+      {
+        "code": "8051",
+        "g": 57,
+        "label": "tôm"
+      },
+      {
+        "code": "9004",
+        "g": 29,
+        "label": "trứng vịt"
+      },
+      {
+        "code": "6004",
+        "g": 10,
+        "label": "mỡ heo"
+      },
+      {
+        "code": "4038",
+        "g": 8,
+        "label": "hành tím"
+      },
+      {
+        "code": "4103",
+        "g": 6,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 1.7,
+        "label": "muối"
+      },
+      {
+        "code": "13004",
+        "g": 0.8,
+        "label": "tiêu"
+      },
+      {
+        "code": "12013",
+        "g": 0.8,
+        "label": "đường phèn"
+      },
+      {
+        "code": "6002",
+        "g": 0.8,
+        "label": "dầu hạt điều"
+      },
+      {
+        "code": "13005",
+        "g": 0.3,
+        "label": "muối (quy từ bột ngọt)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-cha-tom-hue-dai-ngon-don-gian-hap-dan-05639"
+  },
+  {
+    "name": "Đậu hũ chiên sả",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay",
+      "Có đậu nành"
+    ],
+    "ingredients": [
+      {
+        "code": "3025",
+        "g": 121,
+        "label": "đậu hũ"
+      },
+      {
+        "code": "6002",
+        "g": 15,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối"
+      },
+      {
+        "code": "13004",
+        "g": 0.5,
+        "label": "tiêu xay"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-dau-hu-chien-sa-ot-va-chien-trung-muoi-thom-ngon-01930"
+  },
+  {
+    "name": "Trứng chiên thịt băm",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "9001",
+        "g": 70,
+        "label": "trứng gà"
+      },
+      {
+        "code": "7018",
+        "g": 41,
+        "label": "thịt heo xay"
+      },
+      {
+        "code": "4037",
+        "g": 15,
+        "label": "hành lá"
+      },
+      {
+        "code": "6002",
+        "g": 8.2,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 4.1,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-trung-chien-thit-bam-va-tom-thom-ngon-hap-dan-04348"
+  },
+  {
+    "name": "Trứng đúc thịt",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "7018",
+        "g": 75,
+        "label": "thịt băm"
+      },
+      {
+        "code": "9004",
+        "g": 29,
+        "label": "trứng vịt"
+      },
+      {
+        "code": "9001",
+        "g": 22,
+        "label": "trứng gà"
+      },
+      {
+        "code": "6002",
+        "g": 16,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4037",
+        "g": 5.7,
+        "label": "hành hoa"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-trung-duc-thit-cha-trung-thom-mem-don-gian-voi-chao-22990"
+  },
+  {
+    "name": "Thịt ba chỉ chiên giòn",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7016",
+        "g": 126,
+        "label": "thịt ba chỉ"
+      },
+      {
+        "code": "1019",
+        "g": 3.8,
+        "label": "bột ngô"
+      },
+      {
+        "code": "4103",
+        "g": 2.6,
+        "label": "tỏi"
+      },
+      {
+        "code": "13003",
+        "g": 1.2,
+        "label": "gừng"
+      },
+      {
+        "code": "4037",
+        "g": 1,
+        "label": "hành lá"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/bi-quyet-lam-thit-ba-chi-chien-gion-bi-no-tanh-tach-ma-thit-24213"
+  },
+  {
+    "name": "Thịt thăn chiên xù",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có trứng",
+      "Có đậu nành",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "7017",
+        "g": 74,
+        "label": "thịt thăn"
+      },
+      {
+        "code": "1018",
+        "g": 15,
+        "label": "bột chiên xù"
+      },
+      {
+        "code": "13023",
+        "g": 9,
+        "label": "mayonnaise"
+      },
+      {
+        "code": "1018",
+        "g": 7.5,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "9002",
+        "g": 2.6,
+        "label": "lòng đỏ trứng gà"
+      },
+      {
+        "code": "13021",
+        "g": 2.3,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13019",
+        "g": 2.3,
+        "label": "tương"
+      },
+      {
+        "code": "5003",
+        "g": 1.7,
+        "label": "nước cốt chanh"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4103",
+        "g": 0.4,
+        "label": "tỏi"
+      },
+      {
+        "code": "4037",
+        "g": 0.4,
+        "label": "hành"
+      },
+      {
+        "code": "3020",
+        "g": 0.4,
+        "label": "mè rang"
+      },
+      {
+        "code": "6012",
+        "g": 0.2,
+        "label": "dầu mè"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/bi-quyet-lam-thit-than-chien-xu-gion-tan-thom-phuc-cuc-hap-24224"
+  },
+  {
+    "name": "Thịt rang cháy cạnh",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7016",
+        "g": 122,
+        "label": "thịt ba chỉ"
+      },
+      {
+        "code": "4038",
+        "g": 6,
+        "label": "hành khô"
+      },
+      {
+        "code": "4061",
+        "g": 2.1,
+        "label": "ớt"
+      },
+      {
+        "code": "4037",
+        "g": 1.9,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-thit-rang-chay-canh-mien-bac-beo-thom-bang-chao-22745"
+  },
+  {
+    "name": "Thịt ba chỉ rang mắm tép",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "7016",
+        "g": 121,
+        "label": "thịt ba chỉ"
+      },
+      {
+        "code": "13013",
+        "g": 6.2,
+        "label": "mắm tép"
+      },
+      {
+        "code": "4103",
+        "g": 3.3,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 3.3,
+        "label": "hành tím"
+      },
+      {
+        "code": "13008",
+        "g": 2.1,
+        "label": "ớt bột"
+      },
+      {
+        "code": "6002",
+        "g": 2.1,
+        "label": "dầu màu điều"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-thit-ba-chi-rang-mam-tep-dam-da-cuc-hao-com-cho-bua-24485"
+  },
+  {
+    "name": "Chim cút chiên bơ",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "7007",
+        "g": 49,
+        "label": "chim cút"
+      },
+      {
+        "code": "13017",
+        "g": 30,
+        "label": "nước mắm"
+      },
+      {
+        "code": "12014",
+        "g": 30,
+        "label": "đường"
+      },
+      {
+        "code": "13021",
+        "g": 15,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13008",
+        "g": 4.6,
+        "label": "ớt bột"
+      },
+      {
+        "code": "13003",
+        "g": 4.1,
+        "label": "gừng"
+      },
+      {
+        "code": "6001",
+        "g": 3,
+        "label": "bơ"
+      },
+      {
+        "code": "4103",
+        "g": 1.2,
+        "label": "tỏi"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-chim-cut-chien-bo-sot-nuoc-mam-la-mieng-thom-ngon-18968"
+  },
+  {
+    "name": "Đùi gà chiên giòn",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có trứng",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "7013",
+        "g": 26,
+        "label": "đùi gà"
+      },
+      {
+        "code": "1018",
+        "g": 21,
+        "label": "bột mì đa dụng"
+      },
+      {
+        "code": "1017",
+        "g": 11,
+        "label": "bột gạo"
+      },
+      {
+        "code": "6002",
+        "g": 9.8,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "9001",
+        "g": 9.2,
+        "label": "trứng gà"
+      },
+      {
+        "code": "1018",
+        "g": 8.6,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "1019",
+        "g": 5.4,
+        "label": "bột bắp"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4103",
+        "g": 0.8,
+        "label": "tỏi"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-dui-ga-chien-gion-nhu-ngoai-hang-bang-chao-chien-23289"
+  },
+  {
+    "name": "Gà rán",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "7013",
+        "g": 80,
+        "label": "đùi gà"
+      },
+      {
+        "code": "1019",
+        "g": 13,
+        "label": "bột bắp"
+      },
+      {
+        "code": "6002",
+        "g": 13,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 7.5,
+        "label": "nước mắm"
+      },
+      {
+        "code": "1016",
+        "g": 2.5,
+        "label": "bột nếp"
+      },
+      {
+        "code": "5003",
+        "g": 1.9,
+        "label": "nước cốt chanh"
+      },
+      {
+        "code": "4038",
+        "g": 1.3,
+        "label": "hành tím"
+      },
+      {
+        "code": "13003",
+        "g": 1.1,
+        "label": "gừng"
+      },
+      {
+        "code": "4103",
+        "g": 0.8,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 0.8,
+        "label": "ớt"
+      },
+      {
+        "code": "13005",
+        "g": 0.2,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ga-ran-uop-sa-thom-gion-la-mieng-dam-vi-thai-05837"
+  },
+  {
+    "name": "Chả mực",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4005",
+        "g": 70,
+        "label": "cà chua"
+      },
+      {
+        "code": "8040",
+        "g": 57,
+        "label": "mực"
+      },
+      {
+        "code": "6002",
+        "g": 6.6,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13003",
+        "g": 2,
+        "label": "gừng"
+      },
+      {
+        "code": "4038",
+        "g": 1.2,
+        "label": "hành tím"
+      },
+      {
+        "code": "4037",
+        "g": 0.9,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 0.4,
+        "label": "muối"
+      },
+      {
+        "code": "13005",
+        "g": 0.1,
+        "label": "muối (quy từ bột ngọt)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-cha-muc-sot-ca-chua-dai-ngon-hap-dan-tai-nha-08648"
+  },
+  {
+    "name": "Cá kèo chiên",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "8001",
+        "g": 41,
+        "label": "cá kèo"
+      },
+      {
+        "code": "1018",
+        "g": 38,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "6002",
+        "g": 12,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "5003",
+        "g": 9.4,
+        "label": "chanh"
+      },
+      {
+        "code": "13023",
+        "g": 7.5,
+        "label": "mayonnaise"
+      },
+      {
+        "code": "4088",
+        "g": 4.7,
+        "label": "rau răm"
+      },
+      {
+        "code": "5003",
+        "g": 2.8,
+        "label": "nước cốt chanh"
+      },
+      {
+        "code": "4061",
+        "g": 2.1,
+        "label": "ớt sừng"
+      },
+      {
+        "code": "13005",
+        "g": 0.8,
+        "label": "muối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ca-keo-chien-gion-sot-chanh-day-thom-ngon-hap-dan-07171"
+  },
+  {
+    "name": "Tép rang khế",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8049",
+        "g": 115,
+        "label": "tép"
+      },
+      {
+        "code": "4045",
+        "g": 65,
+        "label": "khế xanh"
+      },
+      {
+        "code": "4038",
+        "g": 6,
+        "label": "hành tím"
+      },
+      {
+        "code": "4037",
+        "g": 3,
+        "label": "hành lá"
+      },
+      {
+        "code": "13017",
+        "g": 1.2,
+        "label": "nước mắm"
+      },
+      {
+        "code": "6002",
+        "g": 1.2,
+        "label": "dầu ăn"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-tep-rang-khe-chua-thom-ngon-dan-da-chuan-vi-mien-tay-05843"
+  },
+  {
+    "name": "Cá basa chiên",
+    "category": "Món chiên rán",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Có gluten",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8030",
+        "g": 47,
+        "label": "cá basa"
+      },
+      {
+        "code": "1018",
+        "g": 23,
+        "label": "bột chiên xù"
+      },
+      {
+        "code": "1018",
+        "g": 12,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "6002",
+        "g": 11,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "9001",
+        "g": 10,
+        "label": "trứng gà"
+      },
+      {
+        "code": "13005",
+        "g": 0.7,
+        "label": "muối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ca-basa-chien-xu-gion-tan-an-cuc-thich-ca-nha-deu-me-08809"
+  },
+  {
+    "name": "Bánh gối",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "1018",
+        "g": 62,
+        "label": "bột mì"
+      },
+      {
+        "code": "12014",
+        "g": 12,
+        "label": "đường"
+      },
+      {
+        "code": "3010",
+        "g": 12,
+        "label": "đậu xanh"
+      },
+      {
+        "code": "1016",
+        "g": 5,
+        "label": "bột nếp"
+      },
+      {
+        "code": "1017",
+        "g": 5,
+        "label": "bột gạo"
+      },
+      {
+        "code": "13005",
+        "g": 1.2,
+        "label": "muối"
+      },
+      {
+        "code": "13006",
+        "g": 1.2,
+        "label": "bột nghệ"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-goi-banh-quai-vac-nhan-dau-xanh-chien-gion-thom-03216"
+  },
+  {
+    "name": "Bột chiên",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "5007",
+        "g": 72,
+        "label": "chuối sứ"
+      },
+      {
+        "code": "1017",
+        "g": 33,
+        "label": "bột gạo tẻ"
+      },
+      {
+        "code": "6002",
+        "g": 16,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "1018",
+        "g": 11,
+        "label": "bột mì"
+      },
+      {
+        "code": "12014",
+        "g": 11,
+        "label": "đường"
+      },
+      {
+        "code": "3020",
+        "g": 3.2,
+        "label": "mè"
+      },
+      {
+        "code": "13005",
+        "g": 1.1,
+        "label": "muối"
+      },
+      {
+        "code": "13006",
+        "g": 1.1,
+        "label": "bột nghệ"
+      },
+      {
+        "code": "5003",
+        "g": 0.8,
+        "label": "nước cốt chanh"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-pha-bot-chien-chuoi-gion-lau-kinh-doanh-sieu-loi-23651"
+  },
+  {
+    "name": "Bánh tôm Hồ Tây",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Có gluten",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "2008",
+        "g": 31,
+        "label": "khoai lang"
+      },
+      {
+        "code": "8051",
+        "g": 28,
+        "label": "tôm"
+      },
+      {
+        "code": "1018",
+        "g": 25,
+        "label": "bột mì"
+      },
+      {
+        "code": "4069",
+        "g": 22,
+        "label": "xà lách"
+      },
+      {
+        "code": "2020",
+        "g": 12,
+        "label": "bột năng"
+      },
+      {
+        "code": "4007",
+        "g": 11,
+        "label": "cà rốt"
+      },
+      {
+        "code": "9001",
+        "g": 11,
+        "label": "trứng"
+      },
+      {
+        "code": "4096",
+        "g": 9.6,
+        "label": "su hào"
+      },
+      {
+        "code": "6002",
+        "g": 7.4,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 3.7,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4103",
+        "g": 1.5,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 1,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-tom-ho-tay-thom-ngon-gion-rum-01626"
+  },
+  {
+    "name": "Bánh rán",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có trứng",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "1018",
+        "g": 75,
+        "label": "bột mì đa dụng"
+      },
+      {
+        "code": "9001",
+        "g": 54,
+        "label": "trứng gà"
+      },
+      {
+        "code": "12014",
+        "g": 50,
+        "label": "đường"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-ran-doremon-khong-nhan-khong-can-may-danh-trung-12969"
+  },
+  {
+    "name": "Bánh chuối chiên",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "5006",
+        "g": 74,
+        "label": "chuối"
+      },
+      {
+        "code": "1017",
+        "g": 31,
+        "label": "bột gạo"
+      },
+      {
+        "code": "12014",
+        "g": 5,
+        "label": "đường"
+      },
+      {
+        "code": "12014",
+        "g": 1.9,
+        "label": "nước màu"
+      },
+      {
+        "code": "3020",
+        "g": 1.8,
+        "label": "mè"
+      },
+      {
+        "code": "1004",
+        "g": 1.5,
+        "label": "gạo tẻ (quy từ cơm chín)"
+      },
+      {
+        "code": "5003",
+        "g": 1.4,
+        "label": "nước cốt chanh"
+      },
+      {
+        "code": "6002",
+        "g": 0.6,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 0.2,
+        "label": "muối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-chuoi-chien-phong-rong-ruot-gion-tan-vang-uom-23625"
+  },
+  {
+    "name": "Khoai lang chiên",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "2008",
+        "g": 128,
+        "label": "khoai lang"
+      },
+      {
+        "code": "12014",
+        "g": 23,
+        "label": "đường"
+      },
+      {
+        "code": "6002",
+        "g": 21,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "6001",
+        "g": 15,
+        "label": "bơ lạt"
+      },
+      {
+        "code": "13017",
+        "g": 7.7,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4061",
+        "g": 3.9,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-khoai-lang-chien-nuoc-mam-cay-man-thom-ngon-kho-07313"
+  },
+  {
+    "name": "Khoai tây chiên",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "2014",
+        "g": 218,
+        "label": "khoai tây"
+      },
+      {
+        "code": "6002",
+        "g": 2.5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 1.2,
+        "label": "muối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-khoai-tay-chien-ngon-nhu-kfc-don-gian-tai-nha-voi-23316"
+  },
+  {
+    "name": "Nấm chiên bột",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có trứng",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "1018",
+        "g": 62,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "9001",
+        "g": 27,
+        "label": "trứng gà"
+      },
+      {
+        "code": "1019",
+        "g": 19,
+        "label": "bột bắp"
+      },
+      {
+        "code": "6002",
+        "g": 13,
+        "label": "dầu ăn"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nam-chien-bot-gion-rum-an-vat-sieu-ngon-cho-nhung-24351"
+  },
+  {
+    "name": "Bánh cống",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Có gluten",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4021",
+        "g": 26,
+        "label": "củ cải trắng"
+      },
+      {
+        "code": "2013",
+        "g": 25,
+        "label": "khoai môn"
+      },
+      {
+        "code": "7018",
+        "g": 20,
+        "label": "thịt xay"
+      },
+      {
+        "code": "1017",
+        "g": 20,
+        "label": "bột gạo"
+      },
+      {
+        "code": "4069",
+        "g": 18,
+        "label": "rau sống"
+      },
+      {
+        "code": "4007",
+        "g": 11,
+        "label": "cà rốt"
+      },
+      {
+        "code": "3010",
+        "g": 9.8,
+        "label": "đậu xanh"
+      },
+      {
+        "code": "8051",
+        "g": 9.2,
+        "label": "tôm"
+      },
+      {
+        "code": "1018",
+        "g": 5,
+        "label": "bột giòn"
+      },
+      {
+        "code": "1018",
+        "g": 5,
+        "label": "bột mì"
+      },
+      {
+        "code": "5003",
+        "g": 3.7,
+        "label": "chanh"
+      },
+      {
+        "code": "4103",
+        "g": 3.2,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4061",
+        "g": 0.3,
+        "label": "ớt hiểm"
+      },
+      {
+        "code": "13006",
+        "g": 0.2,
+        "label": "bột nghệ"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-cong-banh-cong-soc-trang-don-gian-tai-nha--01765"
+  },
+  {
+    "name": "Bánh cam",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "1016",
+        "g": 51,
+        "label": "bột nếp"
+      },
+      {
+        "code": "7018",
+        "g": 34,
+        "label": "thịt băm"
+      },
+      {
+        "code": "2014",
+        "g": 22,
+        "label": "khoai tây"
+      },
+      {
+        "code": "4023",
+        "g": 10,
+        "label": "củ sắn"
+      },
+      {
+        "code": "4121",
+        "g": 4.6,
+        "label": "nấm mèo"
+      },
+      {
+        "code": "4007",
+        "g": 4.5,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4103",
+        "g": 1.7,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 1.7,
+        "label": "hành tím"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4037",
+        "g": 1.3,
+        "label": "hành lá"
+      },
+      {
+        "code": "6002",
+        "g": 0.8,
+        "label": "dầu ăn"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-cam-man-mien-tay-gion-xop-cang-an-cang-ghien-23233"
+  },
+  {
+    "name": "Bánh tiêu",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "1018",
+        "g": 77,
+        "label": "bột mì đa dụng"
+      },
+      {
+        "code": "3020",
+        "g": 15,
+        "label": "mè trắng"
+      },
+      {
+        "code": "12014",
+        "g": 15,
+        "label": "đường cát"
+      },
+      {
+        "code": "6002",
+        "g": 13,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "12014",
+        "g": 1.5,
+        "label": "đường"
+      },
+      {
+        "code": "13005",
+        "g": 0.3,
+        "label": "muối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/huong-dan-chi-tiet-cach-lam-banh-tieu-chuan-vi-ngon-dung-dieu-09293"
+  },
+  {
+    "name": "Ram bắp",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "7018",
+        "g": 67,
+        "label": "thịt heo"
+      },
+      {
+        "code": "1007",
+        "g": 47,
+        "label": "bắp mỹ"
+      },
+      {
+        "code": "6002",
+        "g": 20,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4007",
+        "g": 18,
+        "label": "cà rốt"
+      },
+      {
+        "code": "9001",
+        "g": 15,
+        "label": "trứng gà"
+      },
+      {
+        "code": "4038",
+        "g": 11,
+        "label": "hành tím"
+      },
+      {
+        "code": "1010",
+        "g": 10,
+        "label": "bánh tráng"
+      },
+      {
+        "code": "4103",
+        "g": 5.1,
+        "label": "tỏi"
+      },
+      {
+        "code": "4121",
+        "g": 3.1,
+        "label": "nấm mèo"
+      },
+      {
+        "code": "4037",
+        "g": 2.1,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ram-bap-thit-gion-ngon-hap-dan-nha-nao-cung-me-12905"
+  },
+  {
+    "name": "Bánh khoai môn chiên",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "2013",
+        "g": 138,
+        "label": "khoai môn"
+      },
+      {
+        "code": "6002",
+        "g": 20,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "1018",
+        "g": 17,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "3020",
+        "g": 5.3,
+        "label": "mè trắng"
+      },
+      {
+        "code": "12014",
+        "g": 1.7,
+        "label": "đường"
+      },
+      {
+        "code": "13005",
+        "g": 1.7,
+        "label": "muối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-khoai-mon-chien-gion-thom-ngon-beo-ngay-an-la-15955"
+  },
+  {
+    "name": "Ngô chiên bơ",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có trứng",
+      "Có sữa / chế phẩm sữa",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "1018",
+        "g": 35,
+        "label": "bột chiên giòn"
+      },
+      {
+        "code": "1018",
+        "g": 35,
+        "label": "bột mì"
+      },
+      {
+        "code": "1007",
+        "g": 32,
+        "label": "bắp mỹ"
+      },
+      {
+        "code": "6002",
+        "g": 14,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "9001",
+        "g": 10,
+        "label": "trứng gà"
+      },
+      {
+        "code": "6001",
+        "g": 3.5,
+        "label": "bơ lạt"
+      },
+      {
+        "code": "12014",
+        "g": 0.7,
+        "label": "đường"
+      },
+      {
+        "code": "13005",
+        "g": 0.7,
+        "label": "muối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-bap-ngo-chien-bo-gion-thom-kho-cuong-an-la-ghien-16057"
+  },
+  {
+    "name": "Hoành thánh chiên",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "7018",
+        "g": 74,
+        "label": "thịt heo"
+      },
+      {
+        "code": "4037",
+        "g": 38,
+        "label": "hành lá"
+      },
+      {
+        "code": "1018",
+        "g": 19,
+        "label": "hoành thánh"
+      },
+      {
+        "code": "6002",
+        "g": 15,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 1.2,
+        "label": "nước mắm"
+      },
+      {
+        "code": "13005",
+        "g": 0.6,
+        "label": "muối (quy từ hạt nêm)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-hoanh-thanh-chien-nhan-thit-chien-gion-ngon-don-gian-13262"
+  },
+  {
+    "name": "Bánh bao chiên",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 0,
+    "tags": [
+      "Có trứng",
+      "Có sữa / chế phẩm sữa",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "1018",
+        "g": 35,
+        "label": "bột mì"
+      },
+      {
+        "code": "9001",
+        "g": 23,
+        "label": "trứng gà"
+      },
+      {
+        "code": "10001",
+        "g": 22,
+        "label": "sữa tươi"
+      },
+      {
+        "code": "6002",
+        "g": 16,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "7018",
+        "g": 14,
+        "label": "thịt heo xay"
+      },
+      {
+        "code": "7018",
+        "g": 13,
+        "label": "giò sống"
+      },
+      {
+        "code": "4007",
+        "g": 7.3,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4010",
+        "g": 7.3,
+        "label": "bắp cải"
+      },
+      {
+        "code": "4121",
+        "g": 4.9,
+        "label": "nấm mèo"
+      },
+      {
+        "code": "4038",
+        "g": 2.2,
+        "label": "hành tím"
+      },
+      {
+        "code": "13005",
+        "g": 0.8,
+        "label": "muối"
+      },
+      {
+        "code": "12014",
+        "g": 0.8,
+        "label": "đường"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-bao-chien-gion-thom-ngon-dai-khach-01749"
+  },
+  {
+    "name": "Chả giò rế",
+    "category": "Món chiên rán",
+    "dish_role": "snack",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "7018",
+        "g": 67,
+        "label": "thịt băm"
+      },
+      {
+        "code": "4039",
+        "g": 42,
+        "label": "hành tây"
+      },
+      {
+        "code": "4007",
+        "g": 36,
+        "label": "cà rốt"
+      },
+      {
+        "code": "8051",
+        "g": 31,
+        "label": "tôm tươi"
+      },
+      {
+        "code": "9001",
+        "g": 29,
+        "label": "trứng gà"
+      },
+      {
+        "code": "6002",
+        "g": 28,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "1010",
+        "g": 25,
+        "label": "bánh tráng"
+      },
+      {
+        "code": "4037",
+        "g": 4.1,
+        "label": "hành lá"
+      },
+      {
+        "code": "13017",
+        "g": 1.7,
+        "label": "nước mắm"
+      },
+      {
+        "code": "13021",
+        "g": 1,
+        "label": "tương ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-cha-gio-re-vang-rum-gion-tan-khong-ngay-dau-01590"
   }
 ]

@@ -156,6 +156,7 @@ CREATE TABLE health_profiles (
     date_of_birth         DATE         NOT NULL,
     height_cm             DECIMAL(5,2) NOT NULL,
     weight_kg             DECIMAL(5,2) NOT NULL,
+    target_weight_kg      DECIMAL(5,2) NULL,
     bmi                   DECIMAL(5,2) GENERATED ALWAYS AS
                               (weight_kg / ((height_cm / 100) * (height_cm / 100))) VIRTUAL,
     activity_level        ENUM('sedentary','light','moderate','active','very_active')
@@ -242,6 +243,7 @@ Khi người dùng ghi cân nặng mới, Backend ghi vào **cả hai**: cập n
 ```sql
 CREATE TABLE conditions (
     id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    code           VARCHAR(40)  NOT NULL UNIQUE,
     name_vi        VARCHAR(100) NOT NULL UNIQUE,
     condition_type ENUM('disease','allergy','intolerance','diet') NOT NULL,
     description    VARCHAR(255) NULL
@@ -386,6 +388,45 @@ Không phân biệt được hai cái từ phía máy chủ, nên xử lý theo 
 **`ON DELETE SET NULL` cho `replaced_by`, không `CASCADE`.** Việc dọn định kỳ xóa những token đã hết hạn; nếu `CASCADE` thì xóa một token hết hạn ở **giữa** chuỗi sẽ kéo theo token đang sống ở cuối chuỗi, và người dùng bị đăng xuất vì một việc dọn rác.
 
 **Lưu mã đã băm**, cùng lý do như [3.6](#36-password_resets--mã-đặt-lại-mật-khẩu): ai đọc được bảng này mà token nằm nguyên trong đó thì mạo danh được mọi phiên đang sống. SHA-256 chứ không BCrypt — token là UUID do máy chủ sinh, không phải mật khẩu người đặt, nên không dò được bằng từ điển.
+
+---
+
+## 3.8 `user_food_marks` — Dấu trang và món bị chặn
+
+```sql
+CREATE TABLE user_food_marks (
+    user_id    CHAR(36) NOT NULL,
+    food_id    CHAR(36) NOT NULL,
+    kind       ENUM('loved','blocked') NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (user_id, food_id),
+
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (food_id) REFERENCES foods(id) ON DELETE CASCADE,
+
+    INDEX idx_kind (user_id, kind)
+) ENGINE=InnoDB;
+```
+
+**Bài toán mà bảng này giải.** Hệ thống đã có ba cách để người dùng nói "không thích": vuốt trái, chấm 1 sao, và thay món trong thực đơn. Cả ba là **ý kiến** — chúng đi vào vector sở thích làm một tín hiệu, và mọi tín hiệu ưa thích đều mềm. Nhãn 0,0 ở trọng số 1,0 vẫn để món đủ điều kiện, và Bước 4 sẽ chọn nó nếu một vai trò cạn lựa chọn.
+
+Nút "đừng gợi ý món này nữa" hứa một điều khác: **không bao giờ**. Đó là một **câu lệnh**, không phải một ý kiến, nên nó phải là một bộ lọc chứ không phải một điểm số:
+
+| | |
+|---|---|
+| ý kiến ("không thích") | → điểm số — vuốt trái, chấm 1 sao |
+| câu lệnh ("đừng gợi ý") | → bộ lọc — bảng này |
+
+| Cột | Mô tả |
+|---|---|
+| `kind` | `blocked` loại món khỏi Bước 2; `loved` **không** ảnh hưởng gợi ý |
+
+**`loved` cố ý không ảnh hưởng gợi ý.** Nó là dấu trang: một chỗ để tìm lại món, không phải một lời khai về khẩu vị. Người dùng lưu một món để nấu dịp đặc biệt không có nghĩa là họ muốn thấy nó mỗi ngày. Khẩu vị đã có bảy nguồn tín hiệu khác để học.
+
+**Khóa chính là cặp `(user_id, food_id)`**, nên một người chỉ gắn **một** dấu cho một món — luật loại trừ giữa `loved` và `blocked` nằm ở CSDL thay vì ở app. Nếu luật đó nằm ở tầng mã thì hai yêu cầu đến gần nhau có thể ghi cả hai dấu, và Bước 2 sẽ phải chọn một cách tùy ý.
+
+`INDEX idx_kind (user_id, kind)` phục vụ đúng câu Bước 2 hỏi mỗi lần dựng thực đơn: *những món người này đã chặn là những món nào*. Xem `db/migrations/applied/009_user_food_marks.sql`.
 
 ---
 
@@ -822,7 +863,7 @@ CREATE TABLE rda_reference (
 ```
 
 **Vì sao khóa `uq_rda` phải đi qua `COALESCE`.** `qualifier` để trống ở mọi
-chất không phân mức hấp thu — hiện là 12/12 dòng. MySQL coi **mọi `NULL` là
+chất không phân mức hấp thu — hiện là 94/204 dòng. MySQL coi **mọi `NULL` là
 khác nhau**, nên một khóa `UNIQUE` đi thẳng qua `qualifier` sẽ không chặn
 trùng ở đúng những dòng đó. Đổi `NULL` thành chuỗi rỗng thì khóa mới cắn:
 chèn lại y nguyên một dòng đã có nay báo

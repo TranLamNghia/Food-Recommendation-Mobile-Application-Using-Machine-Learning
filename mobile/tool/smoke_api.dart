@@ -258,7 +258,7 @@ Future<void> main() async {
       'one card was incomplete');
   check('no card repeats — a deck with a dish twice wastes a swipe',
       deck.items.map((c) => c.id).toSet().length == deck.items.length);
-  // Every one of the 318 rows has `image_url` null, so a card has nothing to
+  // Every one of the 339 rows has `image_url` null, so a card has nothing to
   // draw but what `core/dish_look.dart` derives from `dish_role`. The look
   // itself cannot be checked here — it is a Flutter `Color`, and this tool
   // runs on plain Dart — so what is checked is the input it needs: a role
@@ -373,8 +373,24 @@ Future<void> main() async {
   check('nothing declared leaves the whole catalogue',
       noneDeclared.remainingFoods == noneDeclared.totalFoods,
       '${noneDeclared.remainingFoods} of ${noneDeclared.totalFoods}');
-  check('and that total is the 318 active dishes',
-      noneDeclared.totalFoods == 318, '${noneDeclared.totalFoods}');
+  // Checked against §7.5.1's own total rather than a literal. This script
+  // speaks HTTP only — it cannot count rows — and a number written here
+  // goes stale the moment the catalogue grows, as 318 did when it became
+  // 339. Comparing the two endpoints is also the stronger claim: §7.4.3
+  // counts what the survey may draw from and §7.5.1 counts what the
+  // catalogue will show, and the two disagreeing is a real defect that no
+  // constant would catch.
+  //
+  // `excludeUnsafe: false` matters: §7.5.1 filters by the signed-in
+  // profile by default, and this account has conditions declared further up,
+  // so the default would answer "what this person may eat" — 123 dishes —
+  // against §7.4.3's count of the whole catalogue. Two different questions.
+  final wholeCatalogue =
+      await foods.search(pageSize: 1, excludeUnsafe: false);
+  check('and that total is every active dish, as §7.5.1 counts them',
+      noneDeclared.totalFoods == wholeCatalogue.totalItems,
+      '§7.4.3 says ${noneDeclared.totalFoods}, '
+      '§7.5.1 says ${wholeCatalogue.totalItems}');
   check('nothing removed, and a plan is possible',
       noneDeclared.removedFoods == 0 && noneDeclared.canBuildAPlan);
   check('the breakdown by role covers the roles a day needs',
@@ -495,9 +511,19 @@ Future<void> main() async {
           soups.items.every((f) => f.dishRole == 'soup'),
       '${soups.items.length} soups');
   final lunch = await foods.search(mealType: 'lunch', pageSize: 100);
+  // Lunch is `main` + `side_protein` required, `soup` + `dessert` optional.
+  // Copied from `MEAL_STRUCTURE` in `ml/menu_builder.py`, which is the one
+  // authority — the Dart structure in `data/recommender/menu_builder.dart`
+  // cannot be read here because it still keys on Vietnamese category names
+  // rather than `dish_role`, the drift this project has yet to close.
+  //
+  // Written as a set rather than a count because what matters is which roles
+  // may NOT appear: a `drink` belongs to breakfast and a `side_veg` to
+  // dinner, so either one surfacing at lunch is a real filter bug. Asserting
+  // only "non-empty" would pass on all seven roles at once.
   check('mealType returns exactly the roles a lunch can hold',
       lunch.items.map((f) => f.dishRole).toSet().difference(
-          const {'main', 'side_protein', 'soup'}).isEmpty,
+          const {'main', 'side_protein', 'soup', 'dessert'}).isEmpty,
       '${lunch.items.map((f) => f.dishRole).toSet()}');
   final light = await foods.search(maxCalories: 100, pageSize: 100);
   check('maxCalories is a ceiling per serving',
@@ -530,7 +556,7 @@ Future<void> main() async {
   check('and this user has no mark on it yet', full.brief.mark == null,
       '${full.brief.mark}');
 
-  // The catalogue publishes purine for 70 of its 318 dishes. Over a page of
+  // The catalogue publishes purine for 77 of its 339 dishes. Over a page of
   // ten there is almost certainly at least one gap, and a gap has to arrive
   // as `null` — a 0 would read as "contains no purine", which is a different
   // and reassuring claim.

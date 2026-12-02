@@ -877,6 +877,47 @@
    "confidence": "trung binh"
   }
  },
+ "8022": {
+  "code": "8022",
+  "name_vi": "Cá lóc",
+  "name_en_fct": "Fish, snake head",
+  "values": {
+   "calories_kcal": 97.0,
+   "protein_g": 18.2,
+   "fat_g": 2.7,
+   "carbs_g": 0.0,
+   "fiber_g": 0.0,
+   "sugar_g": 0.0,
+   "cholesterol_mg": 58.0,
+   "calcium_mg": 90.0,
+   "vitamin_c_mg": 0.0,
+   "sodium_mg": 43.0,
+   "zinc_mg": 0.51,
+   "iron_mg": 0.3
+  },
+  "sources": {
+   "calories_kcal": "FCT2007",
+   "protein_g": "FCT2007",
+   "fat_g": "FCT2007",
+   "carbs_g": "FCT2007",
+   "fiber_g": "FCT2007",
+   "sugar_g": "FCT2007",
+   "cholesterol_mg": "USDA",
+   "calcium_mg": "FCT2007",
+   "vitamin_c_mg": "FCT2007",
+   "sodium_mg": "USDA",
+   "zinc_mg": "USDA",
+   "iron_mg": "USDA"
+  },
+  "overridden_fct": {
+   "cholesterol_mg": 600.0
+  },
+  "usda_ref": {
+   "fdc_id": 174186,
+   "description": "Fish, catfish, channel, wild, raw",
+   "confidence": "trung binh"
+  }
+ },
  "4005": {
   "code": "4005",
   "name_vi": "Cà chua",

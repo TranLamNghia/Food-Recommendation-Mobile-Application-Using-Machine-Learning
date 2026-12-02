@@ -169,7 +169,7 @@ def build_fixture() -> tuple[Path, int, int]:
     )
 
     missing = sorted(
-        {f.dish_role for f in foods} - set(ROLE_TO_DART) - {"dessert", "drink"}
+        {f.dish_role for f in foods} - set(ROLE_TO_DART)
     )
     if missing:
         raise SystemExit(

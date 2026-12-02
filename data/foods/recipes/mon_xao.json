@@ -4,7 +4,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4083",
@@ -34,7 +36,9 @@
     "category": "Món xào",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "7003",
@@ -97,7 +101,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4036",
@@ -122,7 +128,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4011",
@@ -152,7 +160,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4015",
@@ -182,7 +192,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4016",
@@ -212,7 +224,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4021",
@@ -242,7 +256,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4027",
@@ -272,7 +288,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4030",
@@ -302,7 +320,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4031",
@@ -332,7 +352,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4032",
@@ -362,7 +384,10 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản",
+      "Có đậu nành"
+    ],
     "ingredients": [
       {
         "code": "4035",
@@ -392,7 +417,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4036",
@@ -422,7 +449,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4042",
@@ -452,7 +481,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4052",
@@ -482,7 +513,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4053",
@@ -512,7 +545,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4054",
@@ -542,7 +577,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4055",
@@ -572,7 +609,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4057",
@@ -602,7 +641,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4058",
@@ -632,7 +673,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4059",
@@ -662,7 +705,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4063",
@@ -692,7 +737,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4068",
@@ -722,7 +769,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4076",
@@ -752,7 +801,9 @@
     "category": "Món xào",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4098",
@@ -780,7 +831,8 @@
     "tags": [
       "Món chay",
       "Món thuần chay",
-      "Có đậu nành"
+      "Có đậu nành",
+      "Có gluten"
     ],
     "ingredients": [
       {
@@ -838,5 +890,3090 @@
       }
     ],
     "note": "Xào tỏi, nêm muối. KHÔNG dùng đậu nành"
+  },
+  {
+    "name": "Mì xào",
+    "category": "Món xào",
+    "dish_role": "main",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có gluten",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4015",
+        "g": 74,
+        "label": "cải thảo"
+      },
+      {
+        "code": "1022",
+        "g": 61,
+        "label": "mì trứng"
+      },
+      {
+        "code": "8040",
+        "g": 24,
+        "label": "mực"
+      },
+      {
+        "code": "8051",
+        "g": 14,
+        "label": "tôm"
+      },
+      {
+        "code": "4007",
+        "g": 13,
+        "label": "cà rốt"
+      },
+      {
+        "code": "7068",
+        "g": 12,
+        "label": "bò viên"
+      },
+      {
+        "code": "2020",
+        "g": 3.7,
+        "label": "bột năng"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4103",
+        "g": 1.2,
+        "label": "tỏi"
+      },
+      {
+        "code": "4081",
+        "g": 1,
+        "label": "ngò rí"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-mi-xao-gion-nguoi-hoa-chuan-vi-tai-nha-bang-chao-sau-23356"
+  },
+  {
+    "name": "Miến xào cua",
+    "category": "Món xào",
+    "dish_role": "main",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8033",
+        "g": 75,
+        "label": "cua"
+      },
+      {
+        "code": "2015",
+        "g": 50,
+        "label": "miến"
+      },
+      {
+        "code": "4039",
+        "g": 31,
+        "label": "hành tây"
+      },
+      {
+        "code": "4007",
+        "g": 27,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4104",
+        "g": 20,
+        "label": "boa rô"
+      },
+      {
+        "code": "4121",
+        "g": 11,
+        "label": "nấm mèo"
+      },
+      {
+        "code": "13003",
+        "g": 6.8,
+        "label": "gừng"
+      },
+      {
+        "code": "4103",
+        "g": 4,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 4,
+        "label": "hành tím"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4061",
+        "g": 1.2,
+        "label": "ớt hiểm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-mien-xao-cua-don-gian-dai-ngon-dam-da-huong-vi-02073"
+  },
+  {
+    "name": "Miến xào lòng gà",
+    "category": "Món xào",
+    "dish_role": "main",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "2015",
+        "g": 78,
+        "label": "miến"
+      },
+      {
+        "code": "7082",
+        "g": 52,
+        "label": "lòng gà"
+      },
+      {
+        "code": "4038",
+        "g": 4.2,
+        "label": "hành tím"
+      },
+      {
+        "code": "6002",
+        "g": 3.9,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4081",
+        "g": 2.2,
+        "label": "ngò rí"
+      },
+      {
+        "code": "4037",
+        "g": 2,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-mon-mien-xao-long-ga-don-gian-thom-ngon-tham-vi-04572"
+  },
+  {
+    "name": "Phở xào bò",
+    "category": "Món xào",
+    "dish_role": "main",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có đậu nành",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "1013",
+        "g": 101,
+        "label": "bánh phở"
+      },
+      {
+        "code": "4016",
+        "g": 60,
+        "label": "cải thìa"
+      },
+      {
+        "code": "7003",
+        "g": 50,
+        "label": "thịt bò"
+      },
+      {
+        "code": "4005",
+        "g": 21,
+        "label": "cà chua"
+      },
+      {
+        "code": "4039",
+        "g": 14,
+        "label": "hành tây"
+      },
+      {
+        "code": "4007",
+        "g": 12,
+        "label": "cà rốt"
+      },
+      {
+        "code": "6002",
+        "g": 9.3,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 9.3,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4122",
+        "g": 3,
+        "label": "nấm hương khô"
+      },
+      {
+        "code": "4103",
+        "g": 2.5,
+        "label": "tỏi"
+      },
+      {
+        "code": "1019",
+        "g": 1.7,
+        "label": "bột bắp"
+      },
+      {
+        "code": "13010",
+        "g": 0.8,
+        "label": "nước tương"
+      },
+      {
+        "code": "13005",
+        "g": 0.4,
+        "label": "muối (quy từ dầu hào)"
+      },
+      {
+        "code": "13005",
+        "g": 0.3,
+        "label": "muối"
+      },
+      {
+        "code": "6012",
+        "g": 0.3,
+        "label": "dầu mè"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-pho-xao-bo-ngon-mieng-de-lam-cuc-hap-dan-08539"
+  },
+  {
+    "name": "Hủ tiếu xào",
+    "category": "Món xào",
+    "dish_role": "main",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "1013",
+        "g": 106,
+        "label": "hủ tiếu"
+      },
+      {
+        "code": "8040",
+        "g": 28,
+        "label": "mực"
+      },
+      {
+        "code": "4016",
+        "g": 27,
+        "label": "cải ngọt"
+      },
+      {
+        "code": "8026",
+        "g": 23,
+        "label": "chả cá"
+      },
+      {
+        "code": "8051",
+        "g": 16,
+        "label": "tôm"
+      },
+      {
+        "code": "4007",
+        "g": 16,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4039",
+        "g": 15,
+        "label": "hành tây"
+      },
+      {
+        "code": "2020",
+        "g": 14,
+        "label": "bột năng"
+      },
+      {
+        "code": "6002",
+        "g": 11,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4103",
+        "g": 9.9,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 8.9,
+        "label": "hành tím"
+      },
+      {
+        "code": "4037",
+        "g": 5.4,
+        "label": "hành lá"
+      },
+      {
+        "code": "4061",
+        "g": 2.9,
+        "label": "ớt sừng"
+      },
+      {
+        "code": "4038",
+        "g": 2.8,
+        "label": "hành phi"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-hu-tieu-xao-nguoi-hoa-dung-chuan-bang-chao-chong-22886"
+  },
+  {
+    "name": "Nui xào bò",
+    "category": "Món xào",
+    "dish_role": "main",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "1022",
+        "g": 71,
+        "label": "nui"
+      },
+      {
+        "code": "7003",
+        "g": 53,
+        "label": "thịt bò"
+      },
+      {
+        "code": "4005",
+        "g": 51,
+        "label": "cà chua"
+      },
+      {
+        "code": "6002",
+        "g": 8,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4018",
+        "g": 7.5,
+        "label": "cần tàu"
+      },
+      {
+        "code": "4103",
+        "g": 1.8,
+        "label": "tỏi"
+      },
+      {
+        "code": "13017",
+        "g": 0.5,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nui-xao-bo-sot-ca-chua-don-gian-cho-bua-sang-tran-06572"
+  },
+  {
+    "name": "Bánh đa xào",
+    "category": "Món xào",
+    "dish_role": "main",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Có đậu nành",
+      "Có gluten",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "1013",
+        "g": 92,
+        "label": "bánh đa đỏ"
+      },
+      {
+        "code": "8040",
+        "g": 72,
+        "label": "mực tươi"
+      },
+      {
+        "code": "4007",
+        "g": 49,
+        "label": "cà rốt"
+      },
+      {
+        "code": "8051",
+        "g": 42,
+        "label": "tôm sú"
+      },
+      {
+        "code": "13010",
+        "g": 14,
+        "label": "nước tương"
+      },
+      {
+        "code": "4038",
+        "g": 9.2,
+        "label": "hành tím"
+      },
+      {
+        "code": "4103",
+        "g": 9.2,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 4.6,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "6002",
+        "g": 3.2,
+        "label": "dầu (quy từ sa tế)"
+      },
+      {
+        "code": "13004",
+        "g": 2.8,
+        "label": "tiêu"
+      },
+      {
+        "code": "13005",
+        "g": 1.4,
+        "label": "muối (quy từ hạt nêm)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-da-xao-hai-san-thom-ngon-la-mieng-de-lam-06832"
+  },
+  {
+    "name": "Mì xào hải sản",
+    "category": "Món xào",
+    "dish_role": "main",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có gluten",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8040",
+        "g": 78,
+        "label": "mực"
+      },
+      {
+        "code": "4061",
+        "g": 62,
+        "label": "ớt chuông"
+      },
+      {
+        "code": "1022",
+        "g": 50,
+        "label": "mì"
+      },
+      {
+        "code": "4016",
+        "g": 38,
+        "label": "cải thìa"
+      },
+      {
+        "code": "8051",
+        "g": 23,
+        "label": "tôm"
+      },
+      {
+        "code": "6002",
+        "g": 15,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-mi-xao-hai-san-hap-dan-la-mieng-cho-ca-nha-01030"
+  },
+  {
+    "name": "Bún xào",
+    "category": "Món xào",
+    "dish_role": "main",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "1020",
+        "g": 150,
+        "label": "bún tươi (quy từ bún khô)"
+      },
+      {
+        "code": "4016",
+        "g": 51,
+        "label": "rau cải"
+      },
+      {
+        "code": "9001",
+        "g": 43,
+        "label": "trứng gà"
+      },
+      {
+        "code": "4039",
+        "g": 42,
+        "label": "hành tây"
+      },
+      {
+        "code": "4007",
+        "g": 36,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4038",
+        "g": 13,
+        "label": "hành tím"
+      },
+      {
+        "code": "6002",
+        "g": 7.5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 0.4,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-bun-xao-trung-thom-ngon-hap-dan-de-lam-tai-nha-09362"
+  },
+  {
+    "name": "Phở áp chảo",
+    "category": "Món xào",
+    "dish_role": "main",
+    "spice_level": 0,
+    "tags": [
+      "Có đậu nành",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "1010",
+        "g": 100,
+        "label": "bánh tráng"
+      },
+      {
+        "code": "4007",
+        "g": 54,
+        "label": "cà rốt"
+      },
+      {
+        "code": "7003",
+        "g": 49,
+        "label": "thịt bò"
+      },
+      {
+        "code": "4016",
+        "g": 38,
+        "label": "cải thìa"
+      },
+      {
+        "code": "4036",
+        "g": 24,
+        "label": "giá đỗ"
+      },
+      {
+        "code": "6002",
+        "g": 19,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13010",
+        "g": 7.5,
+        "label": "xì dầu"
+      },
+      {
+        "code": "13010",
+        "g": 7.5,
+        "label": "nước tương"
+      },
+      {
+        "code": "4038",
+        "g": 4,
+        "label": "hành tím"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối"
+      },
+      {
+        "code": "12014",
+        "g": 1.5,
+        "label": "đường"
+      },
+      {
+        "code": "4103",
+        "g": 1,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 0.5,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-pho-ap-chao-bang-banh-trang-sieu-nhanh-de-lam-13211"
+  },
+  {
+    "name": "Thịt bò xào hành tây",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "7003",
+        "g": 98,
+        "label": "thịt bò"
+      },
+      {
+        "code": "4005",
+        "g": 48,
+        "label": "cà chua"
+      },
+      {
+        "code": "4039",
+        "g": 31,
+        "label": "hành tây"
+      },
+      {
+        "code": "4038",
+        "g": 4,
+        "label": "hành tím"
+      },
+      {
+        "code": "6002",
+        "g": 3.8,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4037",
+        "g": 1.5,
+        "label": "hành lá"
+      },
+      {
+        "code": "4081",
+        "g": 0.6,
+        "label": "ngò rí"
+      },
+      {
+        "code": "13017",
+        "g": 0.6,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-thit-bo-xao-hanh-tay-ca-chua-mem-ngot-don-gian-14169"
+  },
+  {
+    "name": "Bò xào cần tây",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7003",
+        "g": 81,
+        "label": "thịt bò"
+      },
+      {
+        "code": "4018",
+        "g": 69,
+        "label": "cần tây"
+      },
+      {
+        "code": "6002",
+        "g": 2.8,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-thit-bo-xao-can-tay-don-gian-thom-ngon-day-mui-ngat-10274"
+  },
+  {
+    "name": "Bò xào súp lơ",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7017",
+        "g": 74,
+        "label": "thịt thăn"
+      },
+      {
+        "code": "4099",
+        "g": 45,
+        "label": "súp lơ"
+      },
+      {
+        "code": "1019",
+        "g": 6.2,
+        "label": "bột ngô"
+      },
+      {
+        "code": "4103",
+        "g": 4,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "13003",
+        "g": 1.4,
+        "label": "gừng"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-bo-xao-sup-lo-bong-cai-xanh-hap-dan-voi-chao-inox-22554"
+  },
+  {
+    "name": "Bò xào giá",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có đậu nành",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "7003",
+        "g": 74,
+        "label": "thịt bò"
+      },
+      {
+        "code": "4036",
+        "g": 24,
+        "label": "giá đỗ"
+      },
+      {
+        "code": "13010",
+        "g": 11,
+        "label": "nước tương"
+      },
+      {
+        "code": "6002",
+        "g": 7.5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 5.6,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4061",
+        "g": 5.1,
+        "label": "ớt"
+      },
+      {
+        "code": "4037",
+        "g": 3,
+        "label": "hành lá"
+      },
+      {
+        "code": "4103",
+        "g": 3,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 2,
+        "label": "hành tím"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-thit-bo-xao-gia-do-don-gian-thom-ngon-doi-vi-cho-gia-07623"
+  },
+  {
+    "name": "Bò xào ớt chuông",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4061",
+        "g": 92,
+        "label": "ớt chuông"
+      },
+      {
+        "code": "7003",
+        "g": 74,
+        "label": "thịt bò"
+      },
+      {
+        "code": "6002",
+        "g": 11,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4038",
+        "g": 6,
+        "label": "hành tím"
+      },
+      {
+        "code": "4103",
+        "g": 4,
+        "label": "tỏi"
+      },
+      {
+        "code": "13017",
+        "g": 3.8,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4061",
+        "g": 2.1,
+        "label": "ớt sừng"
+      },
+      {
+        "code": "13005",
+        "g": 0.3,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-bo-xao-ot-chuong-gion-ngon-de-lam-bo-duong-dam-da-09308"
+  },
+  {
+    "name": "Bò xào đậu que",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có đậu nành",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "4029",
+        "g": 90,
+        "label": "đậu que"
+      },
+      {
+        "code": "7003",
+        "g": 74,
+        "label": "bắp bò"
+      },
+      {
+        "code": "6002",
+        "g": 19,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4103",
+        "g": 7,
+        "label": "tỏi"
+      },
+      {
+        "code": "13010",
+        "g": 3.8,
+        "label": "nước tương"
+      },
+      {
+        "code": "13005",
+        "g": 0.3,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-xao-dau-que-dau-co-ve-thom-ngon-hap-dan-voi-thit-bo-va-03873"
+  },
+  {
+    "name": "Đậu bắp xào thịt bò",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "4029",
+        "g": 135,
+        "label": "đậu bắp"
+      },
+      {
+        "code": "7003",
+        "g": 49,
+        "label": "thịt bò"
+      },
+      {
+        "code": "13003",
+        "g": 9,
+        "label": "gừng"
+      },
+      {
+        "code": "4103",
+        "g": 8,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-dau-bap-xao-thit-bo-mem-mong-va-bi-quyet-xao-dau-bap-24516"
+  },
+  {
+    "name": "Thịt heo xào chua ngọt",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có đậu nành"
+    ],
+    "ingredients": [
+      {
+        "code": "7018",
+        "g": 46,
+        "label": "thịt heo"
+      },
+      {
+        "code": "4061",
+        "g": 35,
+        "label": "ớt chuông"
+      },
+      {
+        "code": "4005",
+        "g": 18,
+        "label": "cà chua"
+      },
+      {
+        "code": "6002",
+        "g": 15,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "2020",
+        "g": 14,
+        "label": "bột năng"
+      },
+      {
+        "code": "13021",
+        "g": 5.7,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13019",
+        "g": 2.8,
+        "label": "tương"
+      },
+      {
+        "code": "4103",
+        "g": 1.1,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 0.8,
+        "label": "hành tím"
+      },
+      {
+        "code": "13005",
+        "g": 0.2,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-thit-heo-xao-chua-ngot-ngon-nhu-y-an-la-ghien-09173"
+  },
+  {
+    "name": "Thịt heo xào sả ớt",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "7018",
+        "g": 98,
+        "label": "thịt heo"
+      },
+      {
+        "code": "6002",
+        "g": 7.5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4061",
+        "g": 3.1,
+        "label": "ớt"
+      },
+      {
+        "code": "13017",
+        "g": 1.2,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-thit-heo-xao-sa-ot-cuc-don-gian-ngay-tai-nha-11793"
+  },
+  {
+    "name": "Lòng già xào dưa",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7046",
+        "g": 74,
+        "label": "lòng già"
+      },
+      {
+        "code": "4112",
+        "g": 45,
+        "label": "dưa chua"
+      },
+      {
+        "code": "4005",
+        "g": 18,
+        "label": "cà chua"
+      },
+      {
+        "code": "4037",
+        "g": 7.2,
+        "label": "hành lá"
+      },
+      {
+        "code": "4103",
+        "g": 3,
+        "label": "tỏi"
+      },
+      {
+        "code": "13003",
+        "g": 2.6,
+        "label": "gừng"
+      },
+      {
+        "code": "4038",
+        "g": 2.3,
+        "label": "hành khô"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4061",
+        "g": 0.8,
+        "label": "ớt sừng"
+      },
+      {
+        "code": "13007",
+        "g": 0.3,
+        "label": "nghệ tươi"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-long-gia-xao-dua-chua-voi-bi-quyet-so-che-long-gion-24240"
+  },
+  {
+    "name": "Gà xào sả ớt",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7013",
+        "g": 96,
+        "label": "đùi gà"
+      },
+      {
+        "code": "6002",
+        "g": 14,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4061",
+        "g": 8.2,
+        "label": "ớt sừng"
+      },
+      {
+        "code": "13006",
+        "g": 5,
+        "label": "bột nghệ"
+      },
+      {
+        "code": "13005",
+        "g": 4,
+        "label": "muối (quy từ bột canh)"
+      },
+      {
+        "code": "3020",
+        "g": 2.8,
+        "label": "mè rang"
+      },
+      {
+        "code": "13005",
+        "g": 1.6,
+        "label": "muối (quy từ bột ngọt)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-mon-ga-xao-sa-ot-cay-cay-thom-nong-02056"
+  },
+  {
+    "name": "Gà xào gừng",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7013",
+        "g": 133,
+        "label": "thịt gà"
+      },
+      {
+        "code": "13003",
+        "g": 32,
+        "label": "gừng"
+      },
+      {
+        "code": "4038",
+        "g": 8,
+        "label": "hành khô"
+      },
+      {
+        "code": "6004",
+        "g": 5,
+        "label": "mỡ gà"
+      },
+      {
+        "code": "4061",
+        "g": 4.1,
+        "label": "ớt"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "13006",
+        "g": 1,
+        "label": "bột nghệ"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ga-xao-gung-thom-mem-am-bung-cho-bua-com-ngay-se-23695"
+  },
+  {
+    "name": "Gà xào nấm",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "4122",
+        "g": 23,
+        "label": "nấm hương khô"
+      },
+      {
+        "code": "7013",
+        "g": 18,
+        "label": "ức gà"
+      },
+      {
+        "code": "4123",
+        "g": 9.6,
+        "label": "nấm hương tươi"
+      },
+      {
+        "code": "1019",
+        "g": 1.9,
+        "label": "bột bắp"
+      },
+      {
+        "code": "13003",
+        "g": 1.1,
+        "label": "gừng"
+      },
+      {
+        "code": "4103",
+        "g": 1,
+        "label": "tỏi"
+      },
+      {
+        "code": "4037",
+        "g": 0.8,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 0.4,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-mon-ga-xao-nam-huong-don-gian-thom-ngon-la-mieng-02130"
+  },
+  {
+    "name": "Mực xào cần tây",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8040",
+        "g": 117,
+        "label": "mực tươi"
+      },
+      {
+        "code": "5015",
+        "g": 30,
+        "label": "dứa"
+      },
+      {
+        "code": "4005",
+        "g": 24,
+        "label": "cà chua"
+      },
+      {
+        "code": "4018",
+        "g": 13,
+        "label": "cần tây"
+      },
+      {
+        "code": "4104",
+        "g": 8,
+        "label": "tỏi tây"
+      },
+      {
+        "code": "13003",
+        "g": 6.8,
+        "label": "gừng"
+      },
+      {
+        "code": "4103",
+        "g": 5,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 4.1,
+        "label": "ớt"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-muc-xao-can-tay-dua-gion-san-sat-khong-tanh-cuc-don-24193"
+  },
+  {
+    "name": "Mực xào chua ngọt",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "5015",
+        "g": 47,
+        "label": "dứa"
+      },
+      {
+        "code": "5015",
+        "g": 47,
+        "label": "thơm"
+      },
+      {
+        "code": "8040",
+        "g": 46,
+        "label": "mực"
+      },
+      {
+        "code": "4038",
+        "g": 4.7,
+        "label": "hành tím"
+      },
+      {
+        "code": "4037",
+        "g": 3.5,
+        "label": "hành"
+      },
+      {
+        "code": "4081",
+        "g": 1.7,
+        "label": "ngò"
+      },
+      {
+        "code": "4061",
+        "g": 1.6,
+        "label": "ớt"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4103",
+        "g": 1,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 1,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "6002",
+        "g": 0.7,
+        "label": "dầu (quy từ sa tế)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-mon-muc-xao-chua-ngot-don-gian-ngon-dung-chuan-01530"
+  },
+  {
+    "name": "Mực xào sa tế",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8040",
+        "g": 130,
+        "label": "mực tươi"
+      },
+      {
+        "code": "4039",
+        "g": 42,
+        "label": "hành tây"
+      },
+      {
+        "code": "13017",
+        "g": 10,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4061",
+        "g": 5,
+        "label": "ớt"
+      },
+      {
+        "code": "13021",
+        "g": 5,
+        "label": "tương ớt"
+      },
+      {
+        "code": "12014",
+        "g": 5,
+        "label": "đường"
+      },
+      {
+        "code": "6002",
+        "g": 3.5,
+        "label": "dầu (quy từ sa tế)"
+      },
+      {
+        "code": "4037",
+        "g": 2,
+        "label": "hành lá"
+      },
+      {
+        "code": "13004",
+        "g": 1.7,
+        "label": "tiêu xay"
+      },
+      {
+        "code": "6002",
+        "g": 1.7,
+        "label": "dầu ăn"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-muc-xao-sa-te-ngon-mieng-cho-nhung-ngay-se-lanh-00467"
+  },
+  {
+    "name": "Tôm xào bông cải",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4099",
+        "g": 120,
+        "label": "bông cải"
+      },
+      {
+        "code": "8051",
+        "g": 69,
+        "label": "tôm"
+      },
+      {
+        "code": "6002",
+        "g": 15,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-tom-xao-bong-cai-va-cai-thia-thom-ngon-don-gian-07281"
+  },
+  {
+    "name": "Lươn xào sả ớt",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 2,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8038",
+        "g": 87,
+        "label": "lươn"
+      },
+      {
+        "code": "4038",
+        "g": 11,
+        "label": "hành tím"
+      },
+      {
+        "code": "6002",
+        "g": 10,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 5,
+        "label": "nước mắm"
+      },
+      {
+        "code": "13008",
+        "g": 2.5,
+        "label": "ớt bột"
+      },
+      {
+        "code": "12014",
+        "g": 2.5,
+        "label": "đường"
+      },
+      {
+        "code": "13005",
+        "g": 1,
+        "label": "muối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-luon-xao-lan-va-xao-sa-ot-bat-com-thom-ngon-hap-04836"
+  },
+  {
+    "name": "Ếch xào sả ớt",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "7080",
+        "g": 138,
+        "label": "thịt ếch"
+      },
+      {
+        "code": "4103",
+        "g": 4.4,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 2.2,
+        "label": "hành tím"
+      },
+      {
+        "code": "6002",
+        "g": 2.1,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 2.1,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4081",
+        "g": 1.2,
+        "label": "ngò rí"
+      },
+      {
+        "code": "4061",
+        "g": 1.1,
+        "label": "ớt"
+      },
+      {
+        "code": "4037",
+        "g": 0.8,
+        "label": "hành lá"
+      },
+      {
+        "code": "13001",
+        "g": 0.7,
+        "label": "bột cà ri"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ech-xao-sa-ot-ca-ri-dam-da-thom-lung-ngon-kho-cuong-11269"
+  },
+  {
+    "name": "Chim cút xào sả ớt",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7007",
+        "g": 100,
+        "label": "chim cút"
+      },
+      {
+        "code": "13003",
+        "g": 6.8,
+        "label": "gừng"
+      },
+      {
+        "code": "4103",
+        "g": 6,
+        "label": "tỏi"
+      },
+      {
+        "code": "4081",
+        "g": 4.2,
+        "label": "rau mùi"
+      },
+      {
+        "code": "4061",
+        "g": 4.1,
+        "label": "ớt"
+      },
+      {
+        "code": "4038",
+        "g": 4,
+        "label": "hành tím"
+      },
+      {
+        "code": "4037",
+        "g": 3.8,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-mon-chim-cut-xao-sa-ot-thom-nong-hap-dan-cho-bua-com-24418"
+  },
+  {
+    "name": "Hến xào",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4027",
+        "g": 81,
+        "label": "dưa chuột"
+      },
+      {
+        "code": "8037",
+        "g": 50,
+        "label": "hến"
+      },
+      {
+        "code": "4005",
+        "g": 41,
+        "label": "cà chua"
+      },
+      {
+        "code": "4018",
+        "g": 18,
+        "label": "cần tàu"
+      },
+      {
+        "code": "6002",
+        "g": 4.3,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4103",
+        "g": 2.1,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4061",
+        "g": 0.6,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-hen-xao-dua-chuot-ca-chua-thom-ngon-dua-com-07745"
+  },
+  {
+    "name": "Trứng xào cà chua",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "4005",
+        "g": 95,
+        "label": "cà chua"
+      },
+      {
+        "code": "9001",
+        "g": 43,
+        "label": "trứng gà"
+      },
+      {
+        "code": "4038",
+        "g": 8,
+        "label": "hành tím"
+      },
+      {
+        "code": "4104",
+        "g": 4,
+        "label": "boa rô"
+      },
+      {
+        "code": "6002",
+        "g": 3.8,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 2.5,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-trung-xao-ca-chua-mon-an-don-gian-nhung-cuc-ngon-11549"
+  },
+  {
+    "name": "Mề gà xào",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "5004",
+        "g": 45,
+        "label": "chôm chôm"
+      },
+      {
+        "code": "7048",
+        "g": 43,
+        "label": "mề gà"
+      },
+      {
+        "code": "4005",
+        "g": 34,
+        "label": "cà chua"
+      },
+      {
+        "code": "4017",
+        "g": 14,
+        "label": "rau cần"
+      },
+      {
+        "code": "4039",
+        "g": 5.6,
+        "label": "hành tây"
+      },
+      {
+        "code": "2020",
+        "g": 2.7,
+        "label": "bột năng"
+      },
+      {
+        "code": "13003",
+        "g": 2.4,
+        "label": "gừng"
+      },
+      {
+        "code": "5003",
+        "g": 1.7,
+        "label": "chanh"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4103",
+        "g": 1.4,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 0.4,
+        "label": "dầu ăn"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-me-ga-xao-chom-thanh-mat-thom-ngon-hap-dan-cuc-hao-10926"
+  },
+  {
+    "name": "Tim heo xào",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4036",
+        "g": 127,
+        "label": "giá đỗ"
+      },
+      {
+        "code": "7057",
+        "g": 63,
+        "label": "tim heo"
+      },
+      {
+        "code": "6002",
+        "g": 10,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 3.3,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4081",
+        "g": 2.8,
+        "label": "ngò rí"
+      },
+      {
+        "code": "4038",
+        "g": 2.7,
+        "label": "hành tím"
+      },
+      {
+        "code": "4037",
+        "g": 2.5,
+        "label": "hành lá"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-tim-heo-xao-gia-do-thom-ngon-nhe-vi-cuc-bat-com-13003"
+  },
+  {
+    "name": "Thịt heo xào nấm",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7018",
+        "g": 80,
+        "label": "thịt heo"
+      },
+      {
+        "code": "4122",
+        "g": 12,
+        "label": "nấm đông cô"
+      },
+      {
+        "code": "4038",
+        "g": 4.4,
+        "label": "hành tím"
+      },
+      {
+        "code": "4061",
+        "g": 2.2,
+        "label": "ớt"
+      },
+      {
+        "code": "13021",
+        "g": 2,
+        "label": "tương ớt"
+      },
+      {
+        "code": "4037",
+        "g": 1.7,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 0.8,
+        "label": "muối"
+      },
+      {
+        "code": "13005",
+        "g": 0.3,
+        "label": "muối (quy từ bột ngọt)"
+      },
+      {
+        "code": "13005",
+        "g": 0.1,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-thit-heo-xao-nam-dong-co-nam-huong-dam-da-cho-bua-15023"
+  },
+  {
+    "name": "Bò viên sốt cà chua",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "4005",
+        "g": 86,
+        "label": "cà chua"
+      },
+      {
+        "code": "7003",
+        "g": 38,
+        "label": "thịt bò"
+      },
+      {
+        "code": "7018",
+        "g": 23,
+        "label": "thịt heo xay"
+      },
+      {
+        "code": "9001",
+        "g": 6.5,
+        "label": "trứng gà"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-mon-bo-vien-sot-ca-chua-cuc-thom-ngon-hap-dan-cho-24412"
+  },
+  {
+    "name": "Sườn xào chua ngọt",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "7053",
+        "g": 91,
+        "label": "sườn non"
+      },
+      {
+        "code": "5003",
+        "g": 32,
+        "label": "chanh"
+      },
+      {
+        "code": "4038",
+        "g": 6.8,
+        "label": "hành tím"
+      },
+      {
+        "code": "2020",
+        "g": 6.4,
+        "label": "bột năng"
+      },
+      {
+        "code": "4103",
+        "g": 5.1,
+        "label": "tỏi"
+      },
+      {
+        "code": "4069",
+        "g": 3.8,
+        "label": "rau ăn kèm"
+      },
+      {
+        "code": "4061",
+        "g": 1.7,
+        "label": "ớt"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-suon-xao-chua-ngot-mien-bac-bang-chao-inox-chong-22548"
+  },
+  {
+    "name": "Đậu hũ nhồi thịt sốt cà chua",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có đậu nành",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "3027",
+        "g": 39,
+        "label": "đậu hũ chiên"
+      },
+      {
+        "code": "4005",
+        "g": 28,
+        "label": "cà chua"
+      },
+      {
+        "code": "7016",
+        "g": 14,
+        "label": "thịt nạc dăm"
+      },
+      {
+        "code": "6002",
+        "g": 13,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4121",
+        "g": 8.8,
+        "label": "nấm mèo"
+      },
+      {
+        "code": "4038",
+        "g": 7.8,
+        "label": "hành tím"
+      },
+      {
+        "code": "13010",
+        "g": 5.8,
+        "label": "nước tương"
+      },
+      {
+        "code": "13021",
+        "g": 1.5,
+        "label": "tương ớt"
+      },
+      {
+        "code": "4037",
+        "g": 0.6,
+        "label": "hành lá"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-dau-hu-nhoi-thit-sot-ca-chua-don-gian-dam-da-02146"
+  },
+  {
+    "name": "Su hào xào",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4096",
+        "g": 155,
+        "label": "su hào"
+      },
+      {
+        "code": "4126",
+        "g": 25,
+        "label": "nấm"
+      },
+      {
+        "code": "4103",
+        "g": 8,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4037",
+        "g": 4.1,
+        "label": "hành lá"
+      },
+      {
+        "code": "4081",
+        "g": 2.8,
+        "label": "ngò rí"
+      },
+      {
+        "code": "13005",
+        "g": 0.4,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-su-hao-xao-nam-thom-ngon-thanh-vi-cho-bua-an-16437"
+  },
+  {
+    "name": "Súp lơ trắng xào",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "4099",
+        "g": 120,
+        "label": "súp lơ"
+      },
+      {
+        "code": "4121",
+        "g": 14,
+        "label": "nấm mèo"
+      },
+      {
+        "code": "7018",
+        "g": 12,
+        "label": "thịt heo"
+      },
+      {
+        "code": "4037",
+        "g": 12,
+        "label": "hành lá"
+      },
+      {
+        "code": "4103",
+        "g": 8,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 7.5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4061",
+        "g": 4.1,
+        "label": "ớt"
+      },
+      {
+        "code": "6012",
+        "g": 2.5,
+        "label": "dầu mè"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối"
+      },
+      {
+        "code": "13005",
+        "g": 0.2,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-sup-lo-trang-xao-nam-ngon-lanh-don-gian-cho-bua-com-14188"
+  },
+  {
+    "name": "Cải xoong xào tỏi",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4016",
+        "g": 185,
+        "label": "cải xoong"
+      },
+      {
+        "code": "6002",
+        "g": 9.1,
+        "label": "dầu"
+      },
+      {
+        "code": "4103",
+        "g": 7.3,
+        "label": "tỏi"
+      },
+      {
+        "code": "6012",
+        "g": 1.5,
+        "label": "dầu mè"
+      },
+      {
+        "code": "12014",
+        "g": 0.8,
+        "label": "đường"
+      },
+      {
+        "code": "13005",
+        "g": 0.6,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-rau-cai-xoong-xao-toi-xanh-muot-ngon-chuan-vi-cho-24309"
+  },
+  {
+    "name": "Rau bí xào tỏi",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4066",
+        "g": 174,
+        "label": "rau bí"
+      },
+      {
+        "code": "4103",
+        "g": 24,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 3.8,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 2.3,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-rau-bi-xao-toi-va-rau-bi-xao-tom-thom-ngon-hap-dan-04223"
+  },
+  {
+    "name": "Rau má xào tỏi",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4079",
+        "g": 250,
+        "label": "rau má"
+      },
+      {
+        "code": "4103",
+        "g": 4,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 3.8,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-rau-ma-xao-toi-thom-ngon-thanh-mat-cho-bua-com-gia-24436"
+  },
+  {
+    "name": "Mồng tơi xào tỏi",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4080",
+        "g": 208,
+        "label": "mồng tơi"
+      },
+      {
+        "code": "6002",
+        "g": 15,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4103",
+        "g": 10,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 2.5,
+        "label": "muối"
+      },
+      {
+        "code": "13017",
+        "g": 2.5,
+        "label": "nước mắm"
+      },
+      {
+        "code": "13005",
+        "g": 1.2,
+        "label": "muối (quy từ hạt nêm)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-mong-toi-xao-toi-va-xao-nam-bao-ngu-nhanh-chong-06138"
+  },
+  {
+    "name": "Bí đỏ xào tỏi",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4003",
+        "g": 163,
+        "label": "bí đỏ"
+      },
+      {
+        "code": "4103",
+        "g": 32,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 15,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4037",
+        "g": 3.8,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-bi-do-xao-toi-bui-beo-thom-ngon-cuc-don-gian-cho-bua-24295"
+  },
+  {
+    "name": "Cải ngồng xào tỏi",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4016",
+        "g": 152,
+        "label": "cải ngồng"
+      },
+      {
+        "code": "6002",
+        "g": 21,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4103",
+        "g": 16,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 2.5,
+        "label": "muối (quy từ hạt nêm)"
+      },
+      {
+        "code": "13005",
+        "g": 0.8,
+        "label": "muối (quy từ bột ngọt)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-cai-ngong-xao-toi-dan-da-thom-ngon-kho-cuong-11916"
+  },
+  {
+    "name": "Nấm kim châm xào",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "4126",
+        "g": 71,
+        "label": "nấm kim châm"
+      },
+      {
+        "code": "9001",
+        "g": 61,
+        "label": "trứng gà"
+      },
+      {
+        "code": "4005",
+        "g": 45,
+        "label": "cà chua"
+      },
+      {
+        "code": "6002",
+        "g": 14,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4037",
+        "g": 3.6,
+        "label": "hành lá"
+      },
+      {
+        "code": "1019",
+        "g": 3.6,
+        "label": "bột bắp"
+      },
+      {
+        "code": "13005",
+        "g": 1.2,
+        "label": "muối (quy từ hạt nêm)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nam-kim-cham-xao-trung-ca-chua-bo-duong-voi-chao-22586"
+  },
+  {
+    "name": "Khoai tây xào",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 2,
+    "tags": [
+      "Món chay",
+      "Món thuần chay",
+      "Có đậu nành",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "2014",
+        "g": 109,
+        "label": "khoai tây"
+      },
+      {
+        "code": "6002",
+        "g": 22,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4063",
+        "g": 22,
+        "label": "ớt chuông xanh"
+      },
+      {
+        "code": "4061",
+        "g": 20,
+        "label": "ớt chuông đỏ"
+      },
+      {
+        "code": "4039",
+        "g": 10,
+        "label": "hành tây"
+      },
+      {
+        "code": "1019",
+        "g": 7.5,
+        "label": "bột ngô"
+      },
+      {
+        "code": "13021",
+        "g": 5,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13008",
+        "g": 3.8,
+        "label": "ớt bột"
+      },
+      {
+        "code": "13005",
+        "g": 2.5,
+        "label": "muối"
+      },
+      {
+        "code": "4103",
+        "g": 2.5,
+        "label": "tỏi"
+      },
+      {
+        "code": "13010",
+        "g": 2.5,
+        "label": "xì dầu"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-khoai-tay-xao-cay-don-gian-thom-ngon-la-mieng-03915"
+  },
+  {
+    "name": "Đậu bắp xào tỏi",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4029",
+        "g": 171,
+        "label": "đậu bắp"
+      },
+      {
+        "code": "6002",
+        "g": 22,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4103",
+        "g": 11,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-dau-bap-xao-toi-don-gian-thom-ngon-an-la-ghien-06213"
+  },
+  {
+    "name": "Cà tím xào",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Món chay",
+      "Có trứng",
+      "Có đậu nành"
+    ],
+    "ingredients": [
+      {
+        "code": "4004",
+        "g": 98,
+        "label": "cà tím"
+      },
+      {
+        "code": "3025",
+        "g": 41,
+        "label": "đậu hũ"
+      },
+      {
+        "code": "9001",
+        "g": 35,
+        "label": "trứng gà"
+      },
+      {
+        "code": "4039",
+        "g": 14,
+        "label": "hành tây"
+      },
+      {
+        "code": "5003",
+        "g": 7.7,
+        "label": "chanh"
+      },
+      {
+        "code": "4061",
+        "g": 3.4,
+        "label": "ớt sừng"
+      },
+      {
+        "code": "4103",
+        "g": 3.3,
+        "label": "tỏi"
+      },
+      {
+        "code": "4037",
+        "g": 1.6,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-ca-tim-xao-trung-beo-ngay-an-voi-com-trang-bang-chao-23262"
+  },
+  {
+    "name": "Khổ qua xào trứng",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "4055",
+        "g": 160,
+        "label": "khổ qua"
+      },
+      {
+        "code": "9004",
+        "g": 57,
+        "label": "trứng vịt"
+      },
+      {
+        "code": "6002",
+        "g": 26,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-kho-qua-xao-trung-beo-thom-thanh-mat-de-lam-11057"
+  },
+  {
+    "name": "Bầu xào trứng",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "4001",
+        "g": 129,
+        "label": "bầu"
+      },
+      {
+        "code": "9004",
+        "g": 38,
+        "label": "trứng vịt"
+      },
+      {
+        "code": "6002",
+        "g": 10,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-bau-xao-trung-va-xao-tom-don-gian-ngon-mieng-02202"
+  },
+  {
+    "name": "Cải thìa xào tỏi",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4016",
+        "g": 152,
+        "label": "cải thìa"
+      },
+      {
+        "code": "6002",
+        "g": 20,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4103",
+        "g": 16,
+        "label": "tỏi"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-cai-thia-xao-toi-don-gian-thom-ngon-chi-trong-2-buoc-12196"
+  },
+  {
+    "name": "Ngồng tỏi xào",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Có đậu nành",
+      "Có gluten"
+    ],
+    "ingredients": [
+      {
+        "code": "4104",
+        "g": 100,
+        "label": "ngồng tỏi"
+      },
+      {
+        "code": "7003",
+        "g": 49,
+        "label": "thịt bò"
+      },
+      {
+        "code": "6002",
+        "g": 7.5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4103",
+        "g": 2.5,
+        "label": "tỏi"
+      },
+      {
+        "code": "13010",
+        "g": 1.2,
+        "label": "nước tương"
+      },
+      {
+        "code": "6012",
+        "g": 1.2,
+        "label": "dầu mè"
+      },
+      {
+        "code": "13005",
+        "g": 0.1,
+        "label": "muối (quy từ dầu hào)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/3-cach-lam-ngong-toi-xao-thom-ngon-dam-da-cho-bua-com-gia-08787"
+  },
+  {
+    "name": "Nấm rơm xào",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4125",
+        "g": 146,
+        "label": "nấm rơm"
+      },
+      {
+        "code": "4103",
+        "g": 39,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 6.6,
+        "label": "ớt"
+      },
+      {
+        "code": "4038",
+        "g": 6.5,
+        "label": "hành tím"
+      },
+      {
+        "code": "4037",
+        "g": 6.2,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nam-rom-xao-toi-thom-lung-thanh-dam-bang-chao-chong-23100"
+  },
+  {
+    "name": "Rau củ xào thập cẩm",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4004",
+        "g": 63,
+        "label": "cà tím"
+      },
+      {
+        "code": "4098",
+        "g": 53,
+        "label": "su su"
+      },
+      {
+        "code": "4007",
+        "g": 45,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4023",
+        "g": 42,
+        "label": "củ sắn"
+      },
+      {
+        "code": "4030",
+        "g": 15,
+        "label": "đậu đũa"
+      },
+      {
+        "code": "4061",
+        "g": 6.7,
+        "label": "ớt"
+      },
+      {
+        "code": "13017",
+        "g": 3.3,
+        "label": "nước mắm"
+      },
+      {
+        "code": "13001",
+        "g": 3.3,
+        "label": "bột cà ri"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-rau-cu-xao-thap-cam-ca-ri-va-bo-toi-don-gian-bat-04499"
+  },
+  {
+    "name": "Cần tây xào",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có trứng"
+    ],
+    "ingredients": [
+      {
+        "code": "9001",
+        "g": 86,
+        "label": "trứng"
+      },
+      {
+        "code": "4018",
+        "g": 50,
+        "label": "cần tây"
+      },
+      {
+        "code": "4038",
+        "g": 24,
+        "label": "hành tím"
+      },
+      {
+        "code": "4103",
+        "g": 12,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13005",
+        "g": 2.5,
+        "label": "muối"
+      },
+      {
+        "code": "13005",
+        "g": 1.2,
+        "label": "muối (quy từ hạt nêm)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-can-tay-xao-trung-bo-duong-moi-la-thom-phung-phuc-07257"
+  },
+  {
+    "name": "Bắp xào bơ",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "1007",
+        "g": 138,
+        "label": "bắp mỹ"
+      },
+      {
+        "code": "4103",
+        "g": 20,
+        "label": "tỏi"
+      },
+      {
+        "code": "6002",
+        "g": 7.5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "6001",
+        "g": 2.5,
+        "label": "bơ"
+      },
+      {
+        "code": "13017",
+        "g": 2.5,
+        "label": "nước mắm"
+      },
+      {
+        "code": "12014",
+        "g": 1.5,
+        "label": "đường"
+      },
+      {
+        "code": "13005",
+        "g": 0.8,
+        "label": "muối (quy từ hạt nêm)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-bap-xao-bo-toi-thom-ngon-la-mieng-nhat-dinh-phai-thu-16603"
+  },
+  {
+    "name": "Nấm xào thập cẩm",
+    "category": "Món xào",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4126",
+        "g": 71,
+        "label": "nấm kim châm"
+      },
+      {
+        "code": "4126",
+        "g": 48,
+        "label": "nấm bào ngư"
+      },
+      {
+        "code": "4126",
+        "g": 48,
+        "label": "nấm đùi gà"
+      },
+      {
+        "code": "4007",
+        "g": 17,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4038",
+        "g": 10,
+        "label": "hành tím"
+      },
+      {
+        "code": "4042",
+        "g": 8.3,
+        "label": "hẹ"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4123",
+        "g": 1,
+        "label": "nấm hương"
+      },
+      {
+        "code": "3020",
+        "g": 0.9,
+        "label": "mè rang"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-mon-nam-xao-thap-cam-don-gian-thom-ngon-ai-cung-23582"
+  },
+  {
+    "name": "Chả cá basa sốt cà chua",
+    "category": "Món xào",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4005",
+        "g": 119,
+        "label": "cà chua"
+      },
+      {
+        "code": "8026",
+        "g": 49,
+        "label": "chả cá"
+      },
+      {
+        "code": "6002",
+        "g": 15,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13021",
+        "g": 3.8,
+        "label": "tương ớt"
+      },
+      {
+        "code": "4103",
+        "g": 3,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 2,
+        "label": "hành tím"
+      },
+      {
+        "code": "4037",
+        "g": 1.5,
+        "label": "hành lá"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-cha-ca-basa-sot-ca-chua-thom-ngon-chuan-vi-cho-bua-14202"
   }
 ]

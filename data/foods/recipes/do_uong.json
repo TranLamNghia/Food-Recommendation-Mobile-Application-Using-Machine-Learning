@@ -389,5 +389,1059 @@
       }
     ],
     "note": "Xay bơ với sữa đậu nành, không thêm đường"
+  },
+  {
+    "name": "Trà chanh",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "12026",
+        "g": 10,
+        "label": "mật ong"
+      },
+      {
+        "code": "12014",
+        "g": 7.5,
+        "label": "đường (quy từ nước đường)"
+      },
+      {
+        "code": "12014",
+        "g": 6,
+        "label": "đường (quy từ siro)"
+      },
+      {
+        "code": "5003",
+        "g": 3.8,
+        "label": "nước cốt chanh"
+      }
+    ],
+    "water_g": 193,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-tra-chanh-dao-thanh-mat-giai-nhiet-ngon-nhu-ngoai-10158"
+  },
+  {
+    "name": "Trà tắc",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "12014",
+        "g": 45,
+        "label": "đường"
+      },
+      {
+        "code": "12014",
+        "g": 20,
+        "label": "đường (quy từ nước đường)"
+      }
+    ],
+    "water_g": 155,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-tra-tac-nha-dam-thanh-mat-de-lam-tai-nha-15744"
+  },
+  {
+    "name": "Trà gừng",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "5002",
+        "g": 69,
+        "label": "cam"
+      },
+      {
+        "code": "13003",
+        "g": 6.8,
+        "label": "gừng"
+      },
+      {
+        "code": "12014",
+        "g": 2.5,
+        "label": "đường"
+      }
+    ],
+    "water_g": 142,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/4-cach-pha-tra-gung-nong-am-bung-giai-cam-cho-mua-mua-lanh-10425"
+  },
+  {
+    "name": "Trà đào",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "5016",
+        "g": 175,
+        "label": "đào"
+      },
+      {
+        "code": "12014",
+        "g": 15,
+        "label": "đường"
+      },
+      {
+        "code": "12014",
+        "g": 6.6,
+        "label": "đường (quy từ siro)"
+      },
+      {
+        "code": "5003",
+        "g": 1.4,
+        "label": "nước cốt chanh"
+      }
+    ],
+    "water_g": 22,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-tra-dao-giai-nhiet-trong-nhung-ngay-nong-buc-00522"
+  },
+  {
+    "name": "Rau má đậu xanh",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "4079",
+        "g": 50,
+        "label": "rau má"
+      },
+      {
+        "code": "10008",
+        "g": 50,
+        "label": "sữa đặc"
+      },
+      {
+        "code": "3010",
+        "g": 39,
+        "label": "đậu xanh cà vỏ"
+      },
+      {
+        "code": "3001",
+        "g": 30,
+        "label": "cùi dừa (quy từ bột cốt dừa)"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "water_g": 58,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-rau-ma-dau-xanh-sua-dua-cong-thuc-kinh-doanh-thom-24455"
+  },
+  {
+    "name": "Sữa bắp",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "1007",
+        "g": 25,
+        "label": "bắp"
+      },
+      {
+        "code": "12013",
+        "g": 9,
+        "label": "đường phèn"
+      },
+      {
+        "code": "3001",
+        "g": 4.3,
+        "label": "cùi dừa (quy từ nước cốt dừa)"
+      },
+      {
+        "code": "4040",
+        "g": 1.1,
+        "label": "hạt sen"
+      }
+    ],
+    "water_g": 181,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-sua-bap-bang-may-lam-sua-hat-thom-ngon-cuc-don-gian-17873"
+  },
+  {
+    "name": "Sữa đậu xanh",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "4003",
+        "g": 71,
+        "label": "bí đỏ"
+      },
+      {
+        "code": "10008",
+        "g": 38,
+        "label": "sữa đặc"
+      },
+      {
+        "code": "12014",
+        "g": 25,
+        "label": "đường"
+      },
+      {
+        "code": "3010",
+        "g": 24,
+        "label": "đậu xanh không vỏ"
+      }
+    ],
+    "water_g": 62,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-sua-dau-xanh-bi-do-sanh-min-thom-ngon-day-dinh-duong-11383"
+  },
+  {
+    "name": "Sữa đậu đen",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "3004",
+        "g": 59,
+        "label": "đậu đen"
+      },
+      {
+        "code": "10001",
+        "g": 44,
+        "label": "sữa tươi"
+      },
+      {
+        "code": "12013",
+        "g": 10,
+        "label": "đường phèn"
+      },
+      {
+        "code": "13005",
+        "g": 0.2,
+        "label": "muối"
+      }
+    ],
+    "water_g": 107,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-sua-dau-den-thom-ngon-bo-duong-tai-nha-de-chieu-dai-09258"
+  },
+  {
+    "name": "Sữa gạo",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "10001",
+        "g": 46,
+        "label": "sữa tươi không đường"
+      },
+      {
+        "code": "1005",
+        "g": 13,
+        "label": "gạo lứt"
+      },
+      {
+        "code": "12013",
+        "g": 13,
+        "label": "đường phèn"
+      }
+    ],
+    "water_g": 148,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-sua-gao-lut-ngon-bo-re-vo-cung-don-gian-00875"
+  },
+  {
+    "name": "Nước sâm bí đao",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4002",
+        "g": 58,
+        "label": "bí đao"
+      },
+      {
+        "code": "12013",
+        "g": 3.9,
+        "label": "đường phèn"
+      },
+      {
+        "code": "12014",
+        "g": 3.9,
+        "label": "đường cát"
+      },
+      {
+        "code": "13005",
+        "g": 0.1,
+        "label": "muối"
+      }
+    ],
+    "water_g": 154,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-nuoc-sam-bi-dao-thanh-mat-giai-nhiet-tai-nha-cuc-don-24380"
+  },
+  {
+    "name": "Sinh tố dâu",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "10001",
+        "g": 85,
+        "label": "sữa"
+      },
+      {
+        "code": "5009",
+        "g": 60,
+        "label": "dâu tây"
+      },
+      {
+        "code": "10004",
+        "g": 44,
+        "label": "sữa chua"
+      },
+      {
+        "code": "5006",
+        "g": 31,
+        "label": "chuối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-sinh-to-dau-chuoi-thom-ngon-cuc-don-gian-cho-bua-24512"
+  },
+  {
+    "name": "Sinh tố mãng cầu",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "5025",
+        "g": 111,
+        "label": "mãng cầu"
+      },
+      {
+        "code": "10001",
+        "g": 62,
+        "label": "sữa tươi"
+      },
+      {
+        "code": "12014",
+        "g": 25,
+        "label": "đường"
+      },
+      {
+        "code": "10008",
+        "g": 13,
+        "label": "sữa đặc"
+      },
+      {
+        "code": "10009",
+        "g": 8.5,
+        "label": "phô mai"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-sinh-to-mang-cau-gai-voi-sua-thom-beo-hap-dan-13336"
+  },
+  {
+    "name": "Sinh tố chuối",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "10001",
+        "g": 104,
+        "label": "sữa tươi"
+      },
+      {
+        "code": "4080",
+        "g": 86,
+        "label": "rau chân vịt"
+      },
+      {
+        "code": "5006",
+        "g": 25,
+        "label": "chuối"
+      },
+      {
+        "code": "12026",
+        "g": 5.2,
+        "label": "mật ong"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/soc-voi-ly-sinh-to-chuoi-rau-chan-vit-giam-can-sau-tet-00857"
+  },
+  {
+    "name": "Sinh tố mít",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "10001",
+        "g": 95,
+        "label": "sữa tươi"
+      },
+      {
+        "code": "5028",
+        "g": 68,
+        "label": "mít"
+      },
+      {
+        "code": "10008",
+        "g": 34,
+        "label": "sữa đặc"
+      },
+      {
+        "code": "12014",
+        "g": 23,
+        "label": "đường"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-sinh-to-mit-ngot-ngon-kho-cuong-cho-ngay-nang-nong-15260"
+  },
+  {
+    "name": "Sinh tố sapoche",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "5022",
+        "g": 134,
+        "label": "sapoche"
+      },
+      {
+        "code": "10001",
+        "g": 75,
+        "label": "sữa tươi không đường"
+      },
+      {
+        "code": "10008",
+        "g": 11,
+        "label": "sữa đặc"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/3-cach-lam-sinh-to-sapoche-don-gian-ngot-mat-day-dinh-duong-04406"
+  },
+  {
+    "name": "Sinh tố đu đủ",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "5017",
+        "g": 148,
+        "label": "đu đủ"
+      },
+      {
+        "code": "12014",
+        "g": 13,
+        "label": "đường"
+      },
+      {
+        "code": "12026",
+        "g": 2.8,
+        "label": "mật ong"
+      }
+    ],
+    "water_g": 56,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-sinh-to-du-du-bang-may-xay-sinh-to-00251"
+  },
+  {
+    "name": "Sinh tố dưa hấu",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "10001",
+        "g": 70,
+        "label": "sữa tươi"
+      },
+      {
+        "code": "5011",
+        "g": 52,
+        "label": "dưa hấu"
+      },
+      {
+        "code": "12014",
+        "g": 5,
+        "label": "đường"
+      }
+    ],
+    "water_g": 93,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/10-cach-lam-sinh-to-dua-hau-ngon-don-gian-cuc-mat-lanh-08592"
+  },
+  {
+    "name": "Nước ép dưa hấu",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "5051",
+        "g": 88,
+        "label": "táo"
+      },
+      {
+        "code": "5011",
+        "g": 78,
+        "label": "dưa hấu"
+      },
+      {
+        "code": "5003",
+        "g": 0.9,
+        "label": "nước cốt chanh"
+      }
+    ],
+    "water_g": 53,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nuoc-ep-dua-hau-tao-nang-cao-suc-de-khang-cuc-ngon-13669"
+  },
+  {
+    "name": "Nước ép táo",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "5051",
+        "g": 207,
+        "label": "táo"
+      },
+      {
+        "code": "5003",
+        "g": 8.2,
+        "label": "chanh"
+      },
+      {
+        "code": "12014",
+        "g": 2.2,
+        "label": "đường"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nuoc-ep-tao-bang-may-ep-cham-thom-mat-cuc-nhanh-14746"
+  },
+  {
+    "name": "Nước ép cần tây",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4027",
+        "g": 71,
+        "label": "dưa chuột"
+      },
+      {
+        "code": "4017",
+        "g": 48,
+        "label": "rau cần"
+      },
+      {
+        "code": "5003",
+        "g": 19,
+        "label": "chanh"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nuoc-ep-can-tay-dua-chuot-thanh-mat-duong-da-dep-15333"
+  },
+  {
+    "name": "Nước ép dưa leo",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "4027",
+        "g": 61,
+        "label": "dưa leo"
+      },
+      {
+        "code": "4007",
+        "g": 46,
+        "label": "cà rốt"
+      },
+      {
+        "code": "13003",
+        "g": 12,
+        "label": "gừng"
+      },
+      {
+        "code": "5003",
+        "g": 9.6,
+        "label": "nước cốt chanh"
+      },
+      {
+        "code": "12014",
+        "g": 6.4,
+        "label": "đường"
+      }
+    ],
+    "water_g": 85,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/3-cach-lam-nuoc-ep-dua-leo-dua-chuot-giam-can-01638"
+  },
+  {
+    "name": "Nước ép nho",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "5037",
+        "g": 196,
+        "label": "nho"
+      },
+      {
+        "code": "12014",
+        "g": 5,
+        "label": "đường"
+      }
+    ],
+    "water_g": 19,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nuoc-ep-nho-do-bang-may-xay-sinh-to-thom-ngon-thanh-14153"
+  },
+  {
+    "name": "Nước ép cam cà rốt",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "5002",
+        "g": 133,
+        "label": "cam"
+      },
+      {
+        "code": "4007",
+        "g": 86,
+        "label": "cà rốt"
+      },
+      {
+        "code": "12014",
+        "g": 0.6,
+        "label": "đường"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nuoc-ep-cam-ca-rot-mat-lanh-bang-may-ep-giai-nhiet-09275"
+  },
+  {
+    "name": "Cà phê sữa đá",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "10008",
+        "g": 44,
+        "label": "sữa đặc"
+      }
+    ],
+    "water_g": 176,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-pha-ca-phe-sua-da-thom-ngon-dung-dieu-ma-ban-nen-biet-12935"
+  },
+  {
+    "name": "Bạc xỉu",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "10008",
+        "g": 50,
+        "label": "sữa đặc"
+      },
+      {
+        "code": "3001",
+        "g": 48,
+        "label": "cùi dừa (quy từ nước cốt dừa)"
+      }
+    ],
+    "water_g": 122,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-bac-xiu-cot-dua-thom-beo-dam-vi-thu-la-ghien-ngay-10826"
+  },
+  {
+    "name": "Ca cao sữa",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "10001",
+        "g": 100,
+        "label": "sữa tươi không đường"
+      },
+      {
+        "code": "10008",
+        "g": 35,
+        "label": "sữa đặc"
+      },
+      {
+        "code": "12012",
+        "g": 10,
+        "label": "bột ca cao"
+      }
+    ],
+    "water_g": 75,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-pha-ca-cao-sua-da-ngon-lanh-mat-lanh-cuc-da-vo-cung-don-11512"
+  },
+  {
+    "name": "Trà sữa trân châu",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "2020",
+        "g": 34,
+        "label": "bột năng"
+      },
+      {
+        "code": "12014",
+        "g": 27,
+        "label": "đường nâu"
+      },
+      {
+        "code": "10006",
+        "g": 14,
+        "label": "sữa bột"
+      },
+      {
+        "code": "1017",
+        "g": 2.3,
+        "label": "bột gạo"
+      },
+      {
+        "code": "12012",
+        "g": 1.1,
+        "label": "bột ca cao"
+      }
+    ],
+    "water_g": 142,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-tra-sua-tran-chau-duong-den-don-gian-tai-nha-ngon-08545"
+  },
+  {
+    "name": "Sữa chua đá",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "10001",
+        "g": 84,
+        "label": "sữa tươi"
+      },
+      {
+        "code": "10004",
+        "g": 77,
+        "label": "sữa chua"
+      },
+      {
+        "code": "10008",
+        "g": 31,
+        "label": "sữa đặc"
+      },
+      {
+        "code": "5003",
+        "g": 29,
+        "label": "chanh"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-sua-chua-da-xay-thom-ngon-hap-dan-tai-nha-13791"
+  },
+  {
+    "name": "Nước dừa tắc",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "14006",
+        "g": 189,
+        "label": "dừa tươi"
+      },
+      {
+        "code": "5046",
+        "g": 24,
+        "label": "tắc"
+      },
+      {
+        "code": "12014",
+        "g": 6.3,
+        "label": "đường"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nuoc-dua-tac-thom-ngon-thanh-mat-cho-ngay-nang-nong-15485"
+  },
+  {
+    "name": "Nước sấu đá",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "5003",
+        "g": 36,
+        "label": "chanh"
+      },
+      {
+        "code": "5049",
+        "g": 33,
+        "label": "sấu ngâm"
+      },
+      {
+        "code": "12014",
+        "g": 15,
+        "label": "đường (quy từ nước sấu ngâm)"
+      },
+      {
+        "code": "12014",
+        "g": 4.9,
+        "label": "đường (quy từ nước đường)"
+      }
+    ],
+    "water_g": 131,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-pha-nuoc-sau-da-ngon-ngot-chua-thanh-giai-nhiet-co-the-10469"
+  },
+  {
+    "name": "Sữa chua uống",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "10001",
+        "g": 100,
+        "label": "sữa tiệt trùng"
+      },
+      {
+        "code": "10004",
+        "g": 20,
+        "label": "sữa chua"
+      }
+    ],
+    "water_g": 100,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-sua-chua-uong-yakult-bang-noi-com-dien-00646"
+  },
+  {
+    "name": "Sinh tố bí đỏ",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "10001",
+        "g": 75,
+        "label": "sữa tươi"
+      },
+      {
+        "code": "4003",
+        "g": 61,
+        "label": "bí đỏ"
+      },
+      {
+        "code": "5006",
+        "g": 46,
+        "label": "chuối"
+      },
+      {
+        "code": "10004",
+        "g": 37,
+        "label": "sữa chua"
+      },
+      {
+        "code": "13003",
+        "g": 1.6,
+        "label": "gừng"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/3-cach-lam-sinh-to-bi-do-thom-beo-bo-duong-giup-tang-can-hieu-11232"
+  },
+  {
+    "name": "Nước chanh muối",
+    "category": "Đồ uống",
+    "dish_role": "drink",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay"
+    ],
+    "ingredients": [
+      {
+        "code": "12014",
+        "g": 22,
+        "label": "đường (quy từ nước đường)"
+      },
+      {
+        "code": "5003",
+        "g": 15,
+        "label": "chanh"
+      },
+      {
+        "code": "5003",
+        "g": 3.8,
+        "label": "nước chanh"
+      }
+    ],
+    "water_g": 179,
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-pha-nuoc-chanh-muoi-ngon-chuan-vi-giai-nhiet-cuc-da-24404"
   }
 ]

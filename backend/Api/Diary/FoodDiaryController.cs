@@ -606,6 +606,14 @@ public sealed class FoodDiaryController(
     }
 
     /// <summary>
+    /// The <c>rda_reference.qualifier</c> read for a nutrient the source
+    /// splits: iron at 10 % bioavailability ("trung bình"), zinc at medium
+    /// absorption ("vừa"). See <see cref="MicronutrientsAsync"/>.
+    /// </summary>
+    internal static readonly string[] DefaultQualifiers =
+        ["bioavail_10pct", "absorb_medium"];
+
+    /// <summary>
     /// Every nutrient with a recommended intake for this user, other than
     /// the four already in <c>targets</c>.
     ///
@@ -613,12 +621,15 @@ public sealed class FoodDiaryController(
     /// hard-coded set of micronutrients, so loading more of the source
     /// document widens this screen without a code change.</para>
     ///
-    /// <para><b>Rows with a <c>qualifier</c> are skipped.</b> The source
-    /// gives iron three values by dietary bioavailability and zinc three by
-    /// absorption level — two different axes, which is why the schema keeps
-    /// the label verbatim instead of ranking them. Picking one here would
-    /// invent a conversion the document does not make, so a nutrient that
-    /// only has qualified rows is left out rather than guessed at.</para>
+    /// <para><b>Iron and zinc are read at the middle of their axis.</b> The
+    /// source gives iron by dietary bioavailability (10 % and 15 %) and zinc
+    /// by absorption (low, medium, high) — two different axes, which is why
+    /// the schema keeps each label verbatim instead of ranking them. Which
+    /// row applies depends on how much meat, fish and vitamin C the user's
+    /// diet holds, and the app does not know that; the middle row of each
+    /// axis (<see cref="DefaultQualifiers"/>) is the assumption that is
+    /// least wrong in both directions. No figure is converted: each value
+    /// shown is one the document prints.</para>
     /// </summary>
     private async Task<List<MicronutrientDto>> MicronutrientsAsync(
         HealthProfiles profile,
@@ -632,7 +643,11 @@ public sealed class FoodDiaryController(
         var age = NutritionTargets.Age(profile.DateOfBirth, day);
 
         var reference = await db.RdaReference
-            .Where(r => r.Qualifier == null
+            .Where(r => (r.Qualifier == null
+                         // Enumerable.Contains named outright: C# 14 binds
+                         // `array.Contains` to the ReadOnlySpan overload,
+                         // which EF cannot translate (a 500 at run time).
+                         || Enumerable.Contains(DefaultQualifiers, r.Qualifier))
                         && (r.Gender == profile.Gender || r.Gender == "all")
                         && r.AgeMin <= age && age <= r.AgeMax)
             .ToListAsync(ct);

@@ -181,6 +181,16 @@
       "usda": "Peanuts, all types, raw",
       "confidence": "trung binh",
       "why": "Mục USDA là đậu phộng SỐNG, bảng gốc là hạt khô. Chỉ vay đường và vitamin C, hai chất không đổi đáng kể khi rang."
+    },
+    "8022": {
+      "vi": "Cá lóc",
+      "fdc_id": 174186,
+      "usda": "Fish, catfish, channel, wild, raw",
+      "confidence": "trung binh",
+      "why": "USDA không có cá lóc. Cá trê nheo hoang dã là cá nước ngọt thịt trắng, macro sát nhất trong các ứng viên đã so (95 so với 97 kcal, lipid 2,8 so với 2,7 g); cá chó, cá rô Mỹ, cá walleye nạc hơn hẳn.",
+      "override": {
+        "cholesterol_mg": "Bảng gốc in 600 mg/100 g (trang 410, đã đối chiếu bản PDF), gấp gần mười lần mọi loài cá khác trong cùng bảng (45–70 mg) và các loài cá nước ngọt ở USDA (39–90 mg). Coi là lỗi in; số gốc giữ trong overridden_fct của ingredients.json."
+      }
     }
   },
   "khong_anh_xa": {

@@ -161,7 +161,7 @@ OUT_GROUND_TRUTH = OUT_DIR / "khau_vi_that.json"
 #: The names of the 20 dimensions, in `FeatureSpace.encode` order: 8 fixed
 #: dimensions then the category one-hot in `sorted()` order. The one-hot part
 #: is **derived from the deck itself** in `dimension_labels()` rather than
-#: typed out, because the order depends on the 318 foods in the database —
+#: typed out, because the order depends on the foods in the database —
 #: typed out, it stays right until the day somebody adds a category.
 #:
 #: The labels are Vietnamese: they are the same contract as

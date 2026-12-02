@@ -69,7 +69,7 @@ LOOKUP_ROWS = {
     "tags": 13,
     "conditions": 13,
     "condition_rules": 20,
-    "rda_reference": 12,
+    "rda_reference": 204,
 }
 
 

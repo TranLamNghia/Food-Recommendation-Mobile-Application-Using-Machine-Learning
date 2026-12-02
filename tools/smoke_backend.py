@@ -46,6 +46,13 @@ _base = BASE
 _failures: list[str] = []
 _checks = 0
 
+#: Sections this run did not test, so the conclusion cannot claim a
+#: coverage it did not have. Skipping is deliberate — see §7.4.1 — but a
+#: `[skip]` line scrolls away while the last line gets read and quoted,
+#: and "575/575, 39 endpoints" over a run that tested 245 checks is the
+#: sort of green that hides a regression.
+_skipped: list[str] = []
+
 
 def call(method: str, path: str, body=None, token: str | None = None):
     """Call the API; returns `(HTTP status, JSON-decoded body or None)`."""
@@ -126,6 +133,47 @@ def delete_accounts(*emails: str) -> None:
         cn.close()
 
 
+#: Set once the test accounts have been deleted, so the net in `main` knows
+#: whether there is anything left to do.
+_cleaned = False
+
+
+def cleanup(email: str, *, keep: bool, crashed: bool = False) -> None:
+    """Delete the accounts this run created. Safe to call twice.
+
+    It is called twice by design: once at the end of `run`, where the message
+    belongs in the output, and once from `main`'s `finally`, as a net for the
+    path where a check raises — which used to leave five accounts behind,
+    because `run`'s own cleanup line never ran.
+
+    `_cleaned` is what keeps the second call quiet. Deleting twice would be
+    harmless, but printing a second cleanup line after the conclusion is not:
+    the conclusion has to be the last line, for the same reason `_skipped`
+    exists.
+    """
+    global _cleaned
+    if _cleaned:
+        return
+    _cleaned = True
+    if keep:
+        print(f"Keeping the test account {email} (--keep)")
+        return
+    # `fits-` is the account from the exactly-72-byte password check;
+    # `long-` never creates a row at all but is deleted anyway, so that a
+    # later change to the upper bound leaves no litter behind.
+    # `nobody-` belongs here too: §7.1.5 creates it to prove that a reset
+    # for an unknown address still answers 202, and it was left behind by
+    # every run until this line.
+    delete_accounts(email, f"fits-{email}", f"long-{email}",
+                    f"other-{email}", f"nobody-{email}")
+    if crashed:
+        print(f"\nThe run did not finish — but the test accounts were "
+              f"deleted ({email} and its four variants).")
+    else:
+        print("Deleted the test accounts; CASCADE cleared the profile, "
+              "tokens and their own dishes")
+
+
 def outbox_dir() -> pathlib.Path:
     """Where the backend writes reset mails when no SMTP host is set --
     the same default `tools/run_backend.py` hands it."""
@@ -165,6 +213,14 @@ def sha256_hex(text: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse the arguments, run the suite, and clean up whatever happens.
+
+    The suite itself is `run`. The split exists only so the cleanup can sit
+    in a `finally`: `run` is one long sequence of checks, and a check that
+    raises — a `KeyError` on a response field that changed shape, say — used
+    to skip the delete and leave five `@example.test` accounts in the real
+    database.
+    """
     _env.use_utf8()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -180,7 +236,16 @@ def main(argv: list[str] | None = None) -> int:
     global _base
     _base = args.base.rstrip("/")
 
+    # Generated here, not in `run`, because the `finally` has to know which
+    # accounts to delete even when `run` raised before its first check.
     email = f"smoke-{uuid.uuid4().hex[:12]}@example.test"
+    try:
+        return run(args, email)
+    finally:
+        cleanup(email, keep=args.keep, crashed=True)
+
+
+def run(args: argparse.Namespace, email: str) -> int:
     password = "MatKhau123"
     print(f"End-to-end test against {_base}")
     print(f"Test account: {email}")
@@ -331,8 +396,6 @@ def main(argv: list[str] | None = None) -> int:
     equals("201 Created the first time", status, 201)
     if status not in (200, 201):
         print(f"\nCould not create the profile, stopping: {body}")
-        if not args.keep:
-            delete_accounts(email)
         return 1
 
     targets = body["nutritionTargets"]
@@ -723,9 +786,14 @@ def main(argv: list[str] | None = None) -> int:
     print("\n§7.4.1  GET /onboarding/survey")
     status, deck = call("GET", "/onboarding/survey?size=30", token=token)
     if status == 503 and error_code(deck) == "ML_UNAVAILABLE":
+        _skipped.append("§7.4 and §7.6 — the ML service was not reachable")
         print("  [skip] the ML service is not reachable, so §7.4 and §7.6")
         print("         cannot be tested. Start it and run this again:")
         print("           python tools/run_ml_service.py")
+        print("         If it IS running, check the address: on Windows\n"
+              "         `localhost` can cost ~2 s resolving to ::1 first,\n"
+              "         which alone exceeds the 2000 ms ML timeout. Use\n"
+              "         ML_SERVICE_URL=http://127.0.0.1:<port>.")
     else:
         equals("the deck returns 200", status, 200)
         deck = deck or {}
@@ -1005,7 +1073,9 @@ def main(argv: list[str] | None = None) -> int:
         equals(
             "mealType returns exactly the roles a lunch can hold",
             sorted({i["dishRole"] for i in (lunch or {}).get("items", [])}),
-            ["main", "side_protein", "soup"],
+            # Dessert is an optional serving at lunch since the 46 desserts
+            # and drinks were given a place in the meal structure.
+            ["dessert", "main", "side_protein", "soup"],
         )
 
         status, light = call(
@@ -1848,6 +1918,16 @@ def main(argv: list[str] | None = None) -> int:
                          - round(100 * micro["consumed"] / micro["rda"], 1))
                   <= 0.1,
                   f"{micro['consumed']}/{micro['rda']} != {micro['pct']}%")
+        # The test user is a man of 22: NIN 2016's 20-29 row, with iron and
+        # zinc read at the middle of their axes (10 % bioavailability,
+        # medium absorption). Each figure is the one the book prints.
+        equals("the micronutrient targets are NIN 2016's for a man of 22, "
+               "plus WHO's fibre",
+               {m["nutrient"]: m["rda"]
+                for m in summary.get("micronutrients") or []},
+               {"calcium_mg": 800.0, "fiber_g": 25.0, "iron_mg": 11.9,
+                "vitamin_a_mcg": 850.0, "vitamin_c_mg": 100.0,
+                "zinc_mg": 10.0})
         check("no macronutrient appears among the micronutrients, which "
               "would send the same figure twice",
               not ({m["nutrient"] for m in
@@ -2448,6 +2528,7 @@ def main(argv: list[str] | None = None) -> int:
 
     status, body = call("GET", f"/foods/{dish_id}", token=token)
     if status == 503 and error_code(body) == "ML_UNAVAILABLE":
+        _skipped.append("§7.5.2 — no ML service, so the new dish was not scored")
         print("  [skip] no ML service, so §7.5.2 of the new dish cannot run")
     else:
         equals("its owner can open it", status, 200)
@@ -2657,6 +2738,7 @@ def main(argv: list[str] | None = None) -> int:
     status, body = call("POST", "/meal-plans", {"planDate": tomorrow},
                         token=token)
     if status == 503 and error_code(body) == "ML_UNAVAILABLE":
+        _skipped.append("the plan for tomorrow — no ML service to build one")
         print("  [skip] no ML service, so no plan for tomorrow to leave out")
     else:
         check("a plan for tomorrow was built", status in (200, 201),
@@ -2923,16 +3005,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # -- Clean up ---------------------------------------------------------
     print()
-    if args.keep:
-        print(f"Keeping the test account {email} (--keep)")
-    else:
-        # `fits-` is the account from the exactly-72-byte password check;
-        # `long-` never creates a row at all but is deleted anyway, so that a
-        # later change to the upper bound leaves no litter behind.
-        delete_accounts(email, f"fits-{email}", f"long-{email}",
-                        f"other-{email}")
-        print("Deleted 3 test accounts; CASCADE cleared the profile, tokens "
-              "and their own dishes")
+    cleanup(email, keep=args.keep)
 
     print("=" * 72)
     if _failures:
@@ -2940,6 +3013,14 @@ def main(argv: list[str] | None = None) -> int:
         for x in _failures:
             print("  -", x)
         return 1
+    if _skipped:
+        print(f"{_checks}/{_checks} checks passed, but this run was NOT "
+              f"the full suite — {len(_skipped)} section(s) were skipped:")
+        for name in _skipped:
+            print("  -", name)
+        print("So this is not a sign-off on the 39 endpoints. Fix the "
+              "skips and run it again.")
+        return 0
     print(f"{_checks}/{_checks} checks passed — 39 endpoints behave per the "
           f"specification against the real database.")
     return 0

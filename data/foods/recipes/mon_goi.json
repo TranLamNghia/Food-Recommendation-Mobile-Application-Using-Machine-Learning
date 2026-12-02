@@ -37,7 +37,9 @@
     "category": "Món gỏi / nộm",
     "dish_role": "side_veg",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có hải sản"
+    ],
     "ingredients": [
       {
         "code": "4010",
@@ -45,7 +47,7 @@
         "label": "bắp cải"
       },
       {
-        "code": "7003",
+        "code": "7013",
         "g": 60,
         "label": "thịt gà"
       },
@@ -89,5 +91,1625 @@
       }
     ],
     "note": "Trộn nhẹ, không nêm mắm"
+  },
+  {
+    "name": "Nộm hoa chuối",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có đậu phộng",
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4043",
+        "g": 100,
+        "label": "hoa chuối"
+      },
+      {
+        "code": "4036",
+        "g": 25,
+        "label": "giá đỗ"
+      },
+      {
+        "code": "4007",
+        "g": 30,
+        "label": "cà rốt"
+      },
+      {
+        "code": "3017",
+        "g": 15,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "4081",
+        "g": 5,
+        "label": "rau thơm"
+      },
+      {
+        "code": "12014",
+        "g": 5,
+        "label": "đường"
+      },
+      {
+        "code": "13017",
+        "g": 8,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Hoa chuối bào trộn chua ngọt, rắc lạc rang",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-nom-hoa-chuoi-chay-thom-ngon-don-gian-d-02222"
+  },
+  {
+    "name": "Nộm đu đủ bò khô",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có đậu phộng",
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4033",
+        "g": 100,
+        "label": "đu đủ xanh"
+      },
+      {
+        "code": "4007",
+        "g": 30,
+        "label": "cà rốt"
+      },
+      {
+        "code": "7075",
+        "g": 25,
+        "label": "bò khô"
+      },
+      {
+        "code": "4039",
+        "g": 10,
+        "label": "hành tây"
+      },
+      {
+        "code": "3017",
+        "g": 5,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "12014",
+        "g": 8,
+        "label": "đường"
+      },
+      {
+        "code": "13017",
+        "g": 9,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Đu đủ xanh bào sợi trộn bò khô, kiểu phố cổ Hà Nội",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nom-du-du-bo-kho-gion-ngon-kho-cuong-don-gian-tai-13187"
+  },
+  {
+    "name": "Gỏi ngó sen tôm thịt",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có đậu phộng",
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4059",
+        "g": 80,
+        "label": "ngó sen"
+      },
+      {
+        "code": "8051",
+        "g": 40,
+        "label": "tôm biển"
+      },
+      {
+        "code": "7016",
+        "g": 30,
+        "label": "thịt ba chỉ"
+      },
+      {
+        "code": "4007",
+        "g": 20,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4039",
+        "g": 10,
+        "label": "hành tây"
+      },
+      {
+        "code": "3017",
+        "g": 5,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "12014",
+        "g": 5,
+        "label": "đường"
+      },
+      {
+        "code": "13017",
+        "g": 8,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Ngó sen trộn tôm luộc, thịt ba chỉ. Ngó sen tính theo mục thân ngầm sen",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-ngo-sen-tom-thit-gion-ngon-don-gian-02544"
+  },
+  {
+    "name": "Nộm rau muống",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có đậu phộng",
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "4083",
+        "g": 150,
+        "label": "rau muống"
+      },
+      {
+        "code": "3017",
+        "g": 15,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "4103",
+        "g": 3,
+        "label": "tỏi"
+      },
+      {
+        "code": "12014",
+        "g": 6,
+        "label": "đường"
+      },
+      {
+        "code": "13017",
+        "g": 10,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Rau muống chần trộn chua ngọt với lạc rang",
+    "ref": "https://www.dienmayxanh.com/vao-bep/3-cach-nom-rau-muong-don-gian-dan-gia-ngon-dam-da-01635"
+  },
+  {
+    "name": "Gỏi xoài xanh tôm khô",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có đậu phộng",
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "5033",
+        "g": 100,
+        "label": "xoài xanh"
+      },
+      {
+        "code": "8053",
+        "g": 15,
+        "label": "tôm khô"
+      },
+      {
+        "code": "3017",
+        "g": 5,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "4081",
+        "g": 5,
+        "label": "rau thơm"
+      },
+      {
+        "code": "12014",
+        "g": 6,
+        "label": "đường"
+      },
+      {
+        "code": "13017",
+        "g": 8,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Xoài xanh bào sợi trộn tôm khô chua ngọt",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-xoai-tom-kho-chua-ngot-la-mieng-thanh-mat-07759"
+  },
+  {
+    "name": "Gỏi tai heo",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "7054",
+        "g": 75,
+        "label": "tai lợn"
+      },
+      {
+        "code": "4027",
+        "g": 60,
+        "label": "dưa chuột"
+      },
+      {
+        "code": "4007",
+        "g": 20,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4039",
+        "g": 15,
+        "label": "hành tây"
+      },
+      {
+        "code": "4081",
+        "g": 5,
+        "label": "rau răm"
+      },
+      {
+        "code": "12014",
+        "g": 6,
+        "label": "đường"
+      },
+      {
+        "code": "13017",
+        "g": 8,
+        "label": "nước mắm"
+      }
+    ],
+    "note": "Tai lợn luộc thái mỏng trộn dưa chuột",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-tai-heo-dua-leo-gion-ngon-don-gian-tai-nha-00160"
+  },
+  {
+    "name": "Nộm su hào cà rốt",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 0,
+    "tags": [
+      "Món chay",
+      "Món thuần chay",
+      "Có đậu phộng"
+    ],
+    "ingredients": [
+      {
+        "code": "4096",
+        "g": 120,
+        "label": "su hào"
+      },
+      {
+        "code": "4007",
+        "g": 35,
+        "label": "cà rốt"
+      },
+      {
+        "code": "3017",
+        "g": 10,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "4103",
+        "g": 3,
+        "label": "tỏi"
+      },
+      {
+        "code": "12014",
+        "g": 6,
+        "label": "đường"
+      }
+    ],
+    "note": "Trộn giấm đường, không nêm mắm",
+    "ref": "https://www.dienmayxanh.com/vao-bep/huong-dan-cach-lam-mon-nom-su-hao-ca-rot-chay-01043"
+  },
+  {
+    "name": "Gỏi bò rau má",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có đậu phộng"
+    ],
+    "ingredients": [
+      {
+        "code": "7003",
+        "g": 90,
+        "label": "thịt bò"
+      },
+      {
+        "code": "4039",
+        "g": 29,
+        "label": "hành tây"
+      },
+      {
+        "code": "4007",
+        "g": 25,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4079",
+        "g": 23,
+        "label": "rau má"
+      },
+      {
+        "code": "5046",
+        "g": 13,
+        "label": "tắc"
+      },
+      {
+        "code": "4103",
+        "g": 2.8,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 1.9,
+        "label": "ớt sừng"
+      },
+      {
+        "code": "4038",
+        "g": 1.8,
+        "label": "hành phi"
+      },
+      {
+        "code": "4094",
+        "g": 1.7,
+        "label": "rau húng"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "3017",
+        "g": 0.7,
+        "label": "đậu phộng rang"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-bo-rau-ma-thom-ngon-thanh-mat-giai-nhiet-cho-ca-24199"
+  },
+  {
+    "name": "Bò tái chanh",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có đậu phộng"
+    ],
+    "ingredients": [
+      {
+        "code": "7003",
+        "g": 121,
+        "label": "thịt bò"
+      },
+      {
+        "code": "4039",
+        "g": 30,
+        "label": "hành tây"
+      },
+      {
+        "code": "6002",
+        "g": 18,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 7.2,
+        "label": "nước mắm"
+      },
+      {
+        "code": "5003",
+        "g": 4.5,
+        "label": "chanh"
+      },
+      {
+        "code": "4061",
+        "g": 2.5,
+        "label": "ớt"
+      },
+      {
+        "code": "4103",
+        "g": 2.4,
+        "label": "tỏi"
+      },
+      {
+        "code": "3017",
+        "g": 1.8,
+        "label": "đậu phộng"
+      },
+      {
+        "code": "4075",
+        "g": 0.6,
+        "label": "húng quế"
+      },
+      {
+        "code": "4088",
+        "g": 0.5,
+        "label": "rau răm"
+      },
+      {
+        "code": "12014",
+        "g": 0.4,
+        "label": "đường"
+      },
+      {
+        "code": "13005",
+        "g": 0.2,
+        "label": "muối (quy từ hạt nêm)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-bo-tai-chanh-thom-ngon-don-gian-hap-dan-cho-ca-nha-07388"
+  },
+  {
+    "name": "Gỏi mực",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "2013",
+        "g": 35,
+        "label": "khoai môn"
+      },
+      {
+        "code": "8040",
+        "g": 33,
+        "label": "mực ống"
+      },
+      {
+        "code": "4007",
+        "g": 25,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4021",
+        "g": 24,
+        "label": "củ cải trắng"
+      },
+      {
+        "code": "8040",
+        "g": 22,
+        "label": "mực"
+      },
+      {
+        "code": "8051",
+        "g": 13,
+        "label": "tôm"
+      },
+      {
+        "code": "4027",
+        "g": 13,
+        "label": "dưa leo"
+      },
+      {
+        "code": "4061",
+        "g": 4.6,
+        "label": "ớt sừng"
+      },
+      {
+        "code": "13017",
+        "g": 4.2,
+        "label": "nước mắm"
+      },
+      {
+        "code": "5003",
+        "g": 3.2,
+        "label": "nước cốt chanh"
+      },
+      {
+        "code": "4081",
+        "g": 2.4,
+        "label": "ngò gai"
+      },
+      {
+        "code": "4094",
+        "g": 2.1,
+        "label": "húng lủi"
+      },
+      {
+        "code": "12014",
+        "g": 2.1,
+        "label": "đường"
+      },
+      {
+        "code": "13021",
+        "g": 2.1,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13003",
+        "g": 1.3,
+        "label": "gừng"
+      },
+      {
+        "code": "4088",
+        "g": 1.1,
+        "label": "rau răm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-muc-sa-kieu-va-khoai-mon-chien-gion-ngon-hap-dan-04920"
+  },
+  {
+    "name": "Gỏi tôm",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có đậu phộng",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8051",
+        "g": 115,
+        "label": "tôm sú"
+      },
+      {
+        "code": "5003",
+        "g": 19,
+        "label": "chanh"
+      },
+      {
+        "code": "13017",
+        "g": 9.4,
+        "label": "nước mắm"
+      },
+      {
+        "code": "3017",
+        "g": 7.3,
+        "label": "đậu phộng"
+      },
+      {
+        "code": "4061",
+        "g": 4.1,
+        "label": "ớt"
+      },
+      {
+        "code": "4038",
+        "g": 3,
+        "label": "hành phi"
+      },
+      {
+        "code": "4103",
+        "g": 3,
+        "label": "tỏi"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-tom-rau-nhut-la-mieng-hap-dan-thom-ngon-kho-11710"
+  },
+  {
+    "name": "Gỏi xoài khô cá sặc",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "8018",
+        "g": 108,
+        "label": "cá"
+      },
+      {
+        "code": "5033",
+        "g": 42,
+        "label": "xoài xanh"
+      },
+      {
+        "code": "5003",
+        "g": 13,
+        "label": "chanh"
+      },
+      {
+        "code": "4088",
+        "g": 6.6,
+        "label": "rau răm"
+      },
+      {
+        "code": "4038",
+        "g": 4.2,
+        "label": "hành phi"
+      },
+      {
+        "code": "12014",
+        "g": 4,
+        "label": "đường"
+      },
+      {
+        "code": "4061",
+        "g": 2.9,
+        "label": "ớt sừng"
+      },
+      {
+        "code": "13017",
+        "g": 2.6,
+        "label": "nước mắm"
+      },
+      {
+        "code": "6002",
+        "g": 2.6,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4103",
+        "g": 1.4,
+        "label": "tỏi"
+      },
+      {
+        "code": "4094",
+        "g": 1.2,
+        "label": "húng lủi"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-xoai-kho-ca-sac-don-gian-thom-ngon-kho-cuong-an-07864"
+  },
+  {
+    "name": "Gỏi cá trích",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Có trứng",
+      "Có đậu phộng"
+    ],
+    "ingredients": [
+      {
+        "code": "8031",
+        "g": 45,
+        "label": "cá trích"
+      },
+      {
+        "code": "5006",
+        "g": 34,
+        "label": "chuối"
+      },
+      {
+        "code": "4039",
+        "g": 29,
+        "label": "hành tây"
+      },
+      {
+        "code": "5003",
+        "g": 26,
+        "label": "chanh"
+      },
+      {
+        "code": "4005",
+        "g": 22,
+        "label": "cà chua"
+      },
+      {
+        "code": "9001",
+        "g": 10,
+        "label": "trứng gà"
+      },
+      {
+        "code": "3017",
+        "g": 6.8,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "2020",
+        "g": 3.5,
+        "label": "bột năng"
+      },
+      {
+        "code": "13017",
+        "g": 3.5,
+        "label": "nước mắm"
+      },
+      {
+        "code": "6002",
+        "g": 3.5,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "4103",
+        "g": 0.6,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 0.6,
+        "label": "hành tím"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/huong-dan-cach-lam-goi-ca-trich-dac-san-phu-quoc-cuc-ngon-00044"
+  },
+  {
+    "name": "Gà xé phay",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "7013",
+        "g": 120,
+        "label": "gà"
+      },
+      {
+        "code": "13017",
+        "g": 15,
+        "label": "nước mắm"
+      },
+      {
+        "code": "13003",
+        "g": 6,
+        "label": "gừng"
+      },
+      {
+        "code": "5003",
+        "g": 5.6,
+        "label": "nước cốt chanh"
+      },
+      {
+        "code": "4061",
+        "g": 2.7,
+        "label": "ớt sừng"
+      },
+      {
+        "code": "4088",
+        "g": 2.5,
+        "label": "rau răm"
+      },
+      {
+        "code": "13005",
+        "g": 1,
+        "label": "muối"
+      },
+      {
+        "code": "12014",
+        "g": 1,
+        "label": "đường"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-ga-xe-phay-ngon-cho-ngay-tet-00545"
+  },
+  {
+    "name": "Nộm gà hoa chuối",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có đậu phộng"
+    ],
+    "ingredients": [
+      {
+        "code": "4043",
+        "g": 95,
+        "label": "hoa chuối"
+      },
+      {
+        "code": "7013",
+        "g": 80,
+        "label": "thịt gà"
+      },
+      {
+        "code": "5003",
+        "g": 25,
+        "label": "chanh"
+      },
+      {
+        "code": "3017",
+        "g": 9.8,
+        "label": "lạc"
+      },
+      {
+        "code": "13021",
+        "g": 5,
+        "label": "tương ớt"
+      },
+      {
+        "code": "4103",
+        "g": 4,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 2.7,
+        "label": "ớt"
+      },
+      {
+        "code": "4094",
+        "g": 2.5,
+        "label": "rau thơm"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nom-ga-hoa-chuoi-gion-ngon-chuan-vi-giai-ngay-cuc-de-24181"
+  },
+  {
+    "name": "Salad cá ngừ",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "4027",
+        "g": 62,
+        "label": "dưa leo"
+      },
+      {
+        "code": "4039",
+        "g": 54,
+        "label": "hành tây"
+      },
+      {
+        "code": "8019",
+        "g": 50,
+        "label": "cá ngừ"
+      },
+      {
+        "code": "5003",
+        "g": 16,
+        "label": "chanh"
+      },
+      {
+        "code": "4081",
+        "g": 7.3,
+        "label": "rau mùi"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-salad-ca-ngu-thom-ngon-giam-can-02630"
+  },
+  {
+    "name": "Gỏi gà măng cụt",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 0,
+    "tags": [],
+    "ingredients": [
+      {
+        "code": "4053",
+        "g": 66,
+        "label": "măng"
+      },
+      {
+        "code": "7013",
+        "g": 55,
+        "label": "gà ta"
+      },
+      {
+        "code": "4011",
+        "g": 34,
+        "label": "bắp cải tím"
+      },
+      {
+        "code": "4027",
+        "g": 13,
+        "label": "dưa chuột"
+      },
+      {
+        "code": "4039",
+        "g": 11,
+        "label": "hành tây"
+      },
+      {
+        "code": "4007",
+        "g": 9.5,
+        "label": "cà rốt"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4094",
+        "g": 0.7,
+        "label": "rau thơm"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/mon-goi-ga-mang-cut-co-mau-sac-bat-mat-vi-gion-ngot-cua-mang-24507"
+  },
+  {
+    "name": "Gỏi ốc",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8041",
+        "g": 68,
+        "label": "ốc"
+      },
+      {
+        "code": "4027",
+        "g": 59,
+        "label": "dưa leo"
+      },
+      {
+        "code": "4007",
+        "g": 22,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4094",
+        "g": 15,
+        "label": "rau thơm"
+      },
+      {
+        "code": "5003",
+        "g": 7.7,
+        "label": "chanh"
+      },
+      {
+        "code": "6002",
+        "g": 6.2,
+        "label": "dầu ăn"
+      },
+      {
+        "code": "13017",
+        "g": 4.1,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4103",
+        "g": 3.3,
+        "label": "tỏi"
+      },
+      {
+        "code": "13021",
+        "g": 3.1,
+        "label": "tương ớt"
+      },
+      {
+        "code": "4061",
+        "g": 0.8,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-oc-mong-tay-thom-ngon-don-gian-va-la-mieng-14069"
+  },
+  {
+    "name": "Nộm đu đủ",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có đậu phộng"
+    ],
+    "ingredients": [
+      {
+        "code": "5017",
+        "g": 66,
+        "label": "đu đủ"
+      },
+      {
+        "code": "4007",
+        "g": 27,
+        "label": "cà rốt"
+      },
+      {
+        "code": "7075",
+        "g": 25,
+        "label": "bò khô"
+      },
+      {
+        "code": "5003",
+        "g": 19,
+        "label": "chanh"
+      },
+      {
+        "code": "4039",
+        "g": 16,
+        "label": "hành tây"
+      },
+      {
+        "code": "12014",
+        "g": 11,
+        "label": "đường"
+      },
+      {
+        "code": "13017",
+        "g": 7.5,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4038",
+        "g": 6,
+        "label": "hành tím"
+      },
+      {
+        "code": "3017",
+        "g": 4.9,
+        "label": "đậu phộng"
+      },
+      {
+        "code": "4088",
+        "g": 2.8,
+        "label": "rau răm"
+      },
+      {
+        "code": "4094",
+        "g": 2.8,
+        "label": "húng lủi"
+      },
+      {
+        "code": "4061",
+        "g": 2.1,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nom-du-du-bo-kho-gion-ngon-kho-cuong-don-gian-tai-13187"
+  },
+  {
+    "name": "Gỏi mít",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có đậu phộng",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "5028",
+        "g": 60,
+        "label": "mít"
+      },
+      {
+        "code": "8051",
+        "g": 41,
+        "label": "tôm"
+      },
+      {
+        "code": "3017",
+        "g": 22,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "4038",
+        "g": 21,
+        "label": "hành tím"
+      },
+      {
+        "code": "13017",
+        "g": 13,
+        "label": "nước mắm"
+      },
+      {
+        "code": "5003",
+        "g": 8.3,
+        "label": "chanh"
+      },
+      {
+        "code": "4103",
+        "g": 7.1,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 5.4,
+        "label": "ớt"
+      },
+      {
+        "code": "4075",
+        "g": 3.5,
+        "label": "rau quế"
+      },
+      {
+        "code": "4088",
+        "g": 3.3,
+        "label": "rau răm"
+      },
+      {
+        "code": "4094",
+        "g": 3.3,
+        "label": "rau húng"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-mit-non-tom-thit-cuc-ngon-cuc-don-gia-02085"
+  },
+  {
+    "name": "Gỏi sầu đâu",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "8022",
+        "g": 79,
+        "label": "cá lóc"
+      },
+      {
+        "code": "4027",
+        "g": 54,
+        "label": "dưa leo"
+      },
+      {
+        "code": "4005",
+        "g": 36,
+        "label": "cà chua"
+      },
+      {
+        "code": "13017",
+        "g": 5.7,
+        "label": "nước mắm"
+      },
+      {
+        "code": "12014",
+        "g": 5.7,
+        "label": "đường"
+      },
+      {
+        "code": "4065",
+        "g": 4.8,
+        "label": "nước me"
+      },
+      {
+        "code": "4103",
+        "g": 1.5,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 0.8,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-sau-dau-kho-ca-loc-chuan-vi-mien-tay-don-gian-08086"
+  },
+  {
+    "name": "Nộm măng",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Món chay",
+      "Món thuần chay",
+      "Có đậu phộng"
+    ],
+    "ingredients": [
+      {
+        "code": "4053",
+        "g": 83,
+        "label": "măng"
+      },
+      {
+        "code": "3017",
+        "g": 33,
+        "label": "lạc"
+      },
+      {
+        "code": "4081",
+        "g": 14,
+        "label": "rau mùi"
+      },
+      {
+        "code": "4094",
+        "g": 12,
+        "label": "bạc hà"
+      },
+      {
+        "code": "5003",
+        "g": 12,
+        "label": "chanh"
+      },
+      {
+        "code": "4103",
+        "g": 2.7,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 2.7,
+        "label": "ớt"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nom-mang-gion-ngon-cuc-don-gian-ngay-tai-nha-cung-24387"
+  },
+  {
+    "name": "Nộm bí xanh",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có đậu phộng"
+    ],
+    "ingredients": [
+      {
+        "code": "4002",
+        "g": 125,
+        "label": "bí xanh"
+      },
+      {
+        "code": "4007",
+        "g": 36,
+        "label": "cà rốt"
+      },
+      {
+        "code": "7016",
+        "g": 33,
+        "label": "thịt ba chỉ"
+      },
+      {
+        "code": "5003",
+        "g": 5,
+        "label": "nước cốt chanh"
+      },
+      {
+        "code": "4103",
+        "g": 3.3,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 3.3,
+        "label": "ớt"
+      },
+      {
+        "code": "4038",
+        "g": 2.7,
+        "label": "hành khô"
+      },
+      {
+        "code": "4094",
+        "g": 2.5,
+        "label": "rau húng"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "3017",
+        "g": 1,
+        "label": "lạc"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nom-bi-xanh-ca-rot-thit-ba-chi-thom-ngon-thanh-mat-24293"
+  },
+  {
+    "name": "Gỏi rau càng cua",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_protein",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có đậu phộng",
+      "Giàu purin"
+    ],
+    "ingredients": [
+      {
+        "code": "7016",
+        "g": 98,
+        "label": "thịt ba rọi"
+      },
+      {
+        "code": "4069",
+        "g": 60,
+        "label": "rau càng cua"
+      },
+      {
+        "code": "8051",
+        "g": 46,
+        "label": "tôm"
+      },
+      {
+        "code": "5003",
+        "g": 12,
+        "label": "chanh"
+      },
+      {
+        "code": "13017",
+        "g": 10,
+        "label": "nước mắm"
+      },
+      {
+        "code": "12014",
+        "g": 10,
+        "label": "đường"
+      },
+      {
+        "code": "4103",
+        "g": 6.7,
+        "label": "tỏi"
+      },
+      {
+        "code": "4094",
+        "g": 5,
+        "label": "rau húng"
+      },
+      {
+        "code": "3017",
+        "g": 4.9,
+        "label": "đậu phộng rang"
+      },
+      {
+        "code": "4038",
+        "g": 4,
+        "label": "hành phi"
+      },
+      {
+        "code": "4061",
+        "g": 2.7,
+        "label": "ớt"
+      },
+      {
+        "code": "4038",
+        "g": 1.3,
+        "label": "hành tím"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-rau-cang-cua-tom-thit-chua-ngot-don-gian-cho-gia-10198"
+  },
+  {
+    "name": "Nộm giá đỗ",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có sữa / chế phẩm sữa"
+    ],
+    "ingredients": [
+      {
+        "code": "7041",
+        "g": 75,
+        "label": "gan heo"
+      },
+      {
+        "code": "7030",
+        "g": 61,
+        "label": "cật heo"
+      },
+      {
+        "code": "4036",
+        "g": 48,
+        "label": "giá đỗ"
+      },
+      {
+        "code": "10001",
+        "g": 38,
+        "label": "sữa tươi không đường"
+      },
+      {
+        "code": "4103",
+        "g": 8,
+        "label": "tỏi"
+      },
+      {
+        "code": "4038",
+        "g": 6,
+        "label": "hành tím"
+      },
+      {
+        "code": "5003",
+        "g": 2.8,
+        "label": "nước cốt chanh"
+      },
+      {
+        "code": "4094",
+        "g": 1.9,
+        "label": "rau thơm"
+      },
+      {
+        "code": "13021",
+        "g": 1.9,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13005",
+        "g": 1.5,
+        "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "4061",
+        "g": 1,
+        "label": "ớt"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nom-gia-do-tim-cat-thom-ngon-thanh-mat-doi-vi-18098"
+  },
+  {
+    "name": "Gỏi bắp chuối chay",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản",
+      "Có đậu phộng"
+    ],
+    "ingredients": [
+      {
+        "code": "4043",
+        "g": 71,
+        "label": "bắp chuối"
+      },
+      {
+        "code": "4038",
+        "g": 28,
+        "label": "hành tím"
+      },
+      {
+        "code": "12014",
+        "g": 22,
+        "label": "đường"
+      },
+      {
+        "code": "13017",
+        "g": 15,
+        "label": "nước mắm"
+      },
+      {
+        "code": "4061",
+        "g": 4.1,
+        "label": "ớt"
+      },
+      {
+        "code": "4088",
+        "g": 3.8,
+        "label": "rau răm"
+      },
+      {
+        "code": "3017",
+        "g": 1.5,
+        "label": "đậu phộng rang"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-goi-bap-chuoi-chay-voi-cong-thuc-don-gian-nhung-ngon-23849"
+  },
+  {
+    "name": "Salad rau củ",
+    "category": "Món gỏi / nộm",
+    "dish_role": "side_veg",
+    "spice_level": 1,
+    "tags": [
+      "Có hải sản"
+    ],
+    "ingredients": [
+      {
+        "code": "5041",
+        "g": 34,
+        "label": "quả bơ"
+      },
+      {
+        "code": "4027",
+        "g": 32,
+        "label": "dưa leo"
+      },
+      {
+        "code": "4069",
+        "g": 30,
+        "label": "rau xà lách"
+      },
+      {
+        "code": "4027",
+        "g": 16,
+        "label": "dưa chuột"
+      },
+      {
+        "code": "4005",
+        "g": 16,
+        "label": "cà chua bi"
+      },
+      {
+        "code": "1007",
+        "g": 15,
+        "label": "bắp"
+      },
+      {
+        "code": "4039",
+        "g": 14,
+        "label": "hành tây"
+      },
+      {
+        "code": "5003",
+        "g": 13,
+        "label": "chanh"
+      },
+      {
+        "code": "4081",
+        "g": 9.5,
+        "label": "rau mùi"
+      },
+      {
+        "code": "13021",
+        "g": 3.4,
+        "label": "tương ớt"
+      },
+      {
+        "code": "13017",
+        "g": 1.7,
+        "label": "nước mắm"
+      },
+      {
+        "code": "6014",
+        "g": 1.1,
+        "label": "dầu ô liu"
+      },
+      {
+        "code": "4061",
+        "g": 0.5,
+        "label": "ớt"
+      },
+      {
+        "code": "12014",
+        "g": 0.3,
+        "label": "đường"
+      },
+      {
+        "code": "13005",
+        "g": 0.3,
+        "label": "muối"
+      }
+    ],
+    "note": "",
+    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-salad-rau-cu-thap-cam-giam-can-thom-ngon-02606"
   }
 ]

@@ -105,10 +105,18 @@ public static class Enums
     /// <c>Api.Planning.MealStructure</c> mirrors which roles belong to which
     /// meal.
     ///
-    /// <para><c>dessert</c> and <c>drink</c> are in the column and in no
-    /// meal: 46 of the 318 foods carry them, and no meal has a slot that
-    /// could hold one. That is an open product question, not an oversight —
-    /// <c>DailyPlan.warnings</c> reports it on every plan.</para>
+    /// <para><c>soup</c>, <c>dessert</c> and <c>drink</c> are <b>optional</b>
+    /// servings: a drink at breakfast, a dessert at lunch and at dinner, and
+    /// a soup wherever one fits. Optional means a plan already on target
+    /// gains none of them — they are added only while the day is still
+    /// short of its energy figure, so they cannot push it over.</para>
+    ///
+    /// <para>They had no slot at all until
+    /// <c>feat(ml): give desserts and drinks an optional place in the day</c>,
+    /// which is why <c>MealsRequiring</c> still answers empty for all three:
+    /// no meal is <i>assembled around</i> them, so losing one cannot leave a
+    /// meal short. <c>DailyPlan.warnings</c> reports only missing
+    /// <b>required</b> servings, and never these.</para>
     /// </summary>
     public static readonly string[] DishRole =
         ["main", "side_protein", "side_veg", "soup", "snack", "dessert",

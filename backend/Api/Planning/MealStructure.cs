@@ -31,13 +31,13 @@ namespace Api.Planning;
 /// </summary>
 public static class MealStructure
 {
-    public static readonly string[] Breakfast = ["main", "snack"];
+    public static readonly string[] Breakfast = ["main", "snack", "drink"];
 
     public static readonly string[] Lunch =
-        ["main", "side_protein", "soup"];
+        ["main", "side_protein", "soup", "dessert"];
 
     public static readonly string[] Dinner =
-        ["main", "side_veg", "side_protein"];
+        ["main", "side_veg", "side_protein", "dessert"];
 
     public static readonly string[] Snack = ["snack"];
 
@@ -91,8 +91,8 @@ public static class MealStructure
     ///
     /// <para><c>soup</c> is deliberately absent: it is optional in the one
     /// meal that has it, so a catalogue with no soup left still assembles a
-    /// day. So are <c>dessert</c> and <c>drink</c>, which no meal asks for at
-    /// all.</para>
+    /// day. So are <c>dessert</c> and <c>drink</c>, optional wherever they
+    /// appear.</para>
     /// </summary>
     /// <para>Typed <c>IReadOnlyList</c> and not <c>string[]</c> on purpose:
     /// section 15 of the checker finds the arrays it audits by the

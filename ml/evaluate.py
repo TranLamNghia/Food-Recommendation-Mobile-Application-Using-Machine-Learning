@@ -38,7 +38,7 @@ folds by person, so one person is never on both sides.
 **Ranking metrics are computed per user, then averaged.** Pooling every
 sample from every user into one list and computing `precision@5` is wrong:
 the user never sees such a mixed list. `k_value` exists because they only
-see 4-6 servings a day; `precision` over all 318 foods says nothing.
+see 4-6 servings a day; `precision` over all 771 foods says nothing.
 
 Run:
     python -m ml.evaluate --dataset d1 --model gb-d1-1            # dry run

@@ -734,7 +734,7 @@ public sealed class FoodController(
         // The role's ids first, then the intersection in memory. The other
         // way round — sending the pool into the query — puts a couple of
         // hundred UUIDs into an `IN` list to answer a question about one
-        // role, which holds well under two hundred foods of the 318.
+        // role, which holds only a fraction of the catalogue.
         var inRole = await db.Foods
             .Where(f => f.IsActive
                         && f.DishRole == dishRole

@@ -119,7 +119,7 @@ class FoodApi {
   /// that is not there.
   ///
   /// One page, and that is enough: a user with more than a hundred
-  /// bookmarked dishes out of a 318-dish catalogue has bookmarked a third of
+  /// bookmarked dishes out of a 771-dish catalogue has bookmarked a third of
   /// everything, and a second page would be the smaller of their problems.
   Future<List<FoodBrief>> marked(String kind) async => (await search(
     mark: kind,

@@ -808,7 +808,7 @@ void main() {
             'fiberG': 1.2,
             'sugarG': 3.0,
             'sodiumMg': 1600.0,
-            // Deliberately absent, as they are for most of the 318 dishes.
+            // Deliberately absent, as they are for most of the 771 dishes.
             'purineMg': null,
             'calciumMg': null,
           },

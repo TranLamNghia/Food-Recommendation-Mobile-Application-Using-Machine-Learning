@@ -3,7 +3,7 @@
 """Compute `foods.popularity_score` from real signals.
 
 Task 9 of `ML_PIPELINE.md` section 12. The column currently reads 0 for **all
-318 foods** because it only ever had `DEFAULT 0` and nobody computed it, and
+771 foods** because it only ever had `DEFAULT 0` and nobody computed it, and
 the consequence is worse than it looks: section 10.1 makes `popularity` the
 baseline that **must** be beaten, so if it is equal across every food it
 ranks nothing — every food ties, and the core research question becomes a

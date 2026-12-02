@@ -179,6 +179,14 @@ SCENARIOS = [
         ["Ăn thuần chay", "Dị ứng đậu nành", "Tăng huyết áp"],
     ),
     ("Soy allergy", ["Dị ứng đậu nành"]),
+    # Soy sauce carries `Có gluten` as well as `Có đậu nành`, and it is the
+    # seasoning of most vegetarian dishes — so a vegetarian who cannot eat
+    # gluten loses far more than gluten alone would suggest.
+    ("Gluten intolerance", ["Không dung nạp gluten"]),
+    ("Vegetarian + gluten intolerance", ["Ăn chay", "Không dung nạp gluten"]),
+    # Lactose excludes nothing because no recipe has a milk ingredient — not
+    # because dairy dishes go untagged. Listed so the number stays in view.
+    ("Lactose intolerance", ["Không dung nạp lactose"]),
 ]
 
 # The minimum number of foods per role for Step 4 to build one day.

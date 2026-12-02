@@ -20,3 +20,36 @@ Nước ép mận,Đồ uống,drink,0,220,44.0,1.3,8.6,0.4,1.5,21.8,0.0,0.0,52.
 Nước ép mít,Đồ uống,drink,0,220,110.0,1.3,24.4,0.7,2.6,,6.6,0.0,,46.2,0.9,1.5,33.0,11.0,Món chay|Món thuần chay,"Công thức: mít 220g. Ép từ quả tươi, không thêm đường"
 Nước ép cà chua,Đồ uống,drink,0,220,44.0,1.3,8.8,0.4,1.8,5.8,26.4,0.0,24.2,26.4,3.1,1.6,82.3,88.0,Món chay|Món thuần chay,"Công thức: cà chua 220g. Ép tươi, không thêm muối hay đường"
 Sinh tố bơ,Đồ uống,drink,0,270,130.8,6.8,4.0,9.8,0.6,,82.5,0.0,,85.8,3.5,0.7,0.0,0.0,Có đậu nành|Món chay|Món thuần chay,"Công thức: bơ 120g + sữa đậu nành 150g. Xay bơ với sữa đậu nành, không thêm đường"
+Trà chanh,Đồ uống,drink,0,220,87.2,0.1,21.7,0.0,0.0,,0.5,0.0,,2.0,0.1,0.0,0.0,3.3,Món chay|Món thuần chay,Công thức: mật ong 10g + đường (quy từ nước đường) 7.5g + đường (quy từ siro) 6g + nước cốt chanh 3.8g + nước 193g
+Trà tắc,Đồ uống,drink,0,220,258.1,0.0,64.5,0.0,0.0,,,0.0,,0.0,0.0,,0.0,0.0,Món chay|Món thuần chay,Công thức: đường 45g + đường (quy từ nước đường) 20g + nước 155g
+Trà gừng,Đồ uống,drink,0,220,38.1,0.6,8.6,0.1,1.2,6.6,3.2,0.0,,27.5,0.4,0.2,7.7,27.9,Món chay|Món thuần chay,Công thức: cam 69g + gừng 6.8g + đường 2.5g + nước 142g
+Trà đào,Đồ uống,drink,0,220,140.3,1.6,32.5,0.4,2.6,,0.0,0.0,,35.6,0.8,0.3,28.5,18.6,Món chay|Món thuần chay,Công thức: đào 175g + đường 15g + đường (quy từ siro) 6.6g + nước cốt chanh 1.4g + nước 22g
+Rau má đậu xanh,Đồ uống,drink,0,228,416.3,16.2,51.5,16.1,5.3,,585.8,0.0,,304.2,12.7,1.9,86.2,20.7,Món chay|Có sữa / chế phẩm sữa,Công thức: rau má 50g + sữa đặc 50g + đậu xanh cà vỏ 39g + cùi dừa (quy từ bột cốt dừa) 30g + muối (gia vị thông dụng) 1.5g + nước 58g
+Sữa bắp,Đồ uống,drink,0,220,101.7,1.3,19.3,2.1,0.5,9.1,4.6,0.0,13.0,19.1,2.0,0.6,0.0,3.3,Món chay|Món thuần chay,Công thức: bắp 25g + đường phèn 9g + cùi dừa (quy từ nước cốt dừa) 4.3g + hạt sen 1.1g + nước 181g
+Sữa đậu xanh,Đồ uống,drink,0,220,324.8,8.9,63.2,4.0,1.6,,7.1,0.0,,149.1,1.8,0.3,286.3,6.6,Món chay|Có sữa / chế phẩm sữa,Công thức: bí đỏ 71g + sữa đặc 38g + đường 25g + đậu xanh không vỏ 24g + nước 62g
+Sữa đậu đen,Đồ uống,drink,0,220,263.3,16.0,43.3,2.9,2.4,11.9,248.6,18.5,131.0,103.9,4.2,0.2,24.3,2.2,Món chay|Có sữa / chế phẩm sữa,Công thức: đậu đen 59g + sữa tươi 44g + đường phèn 10g + muối 0.2g + nước 107g
+Sữa gạo,Đồ uống,drink,0,220,129.6,2.8,24.3,2.4,0.4,14.9,180.5,19.3,,80.4,1.2,0.5,23.8,0.5,Món chay|Có sữa / chế phẩm sữa,Công thức: sữa tươi không đường 46g + gạo lứt 13g + đường phèn 13g + nước 148g
+Nước sâm bí đao,Đồ uống,drink,0,220,37.7,0.3,9.1,0.0,0.6,3.8,47.8,0.0,0.0,22.2,0.4,0.0,0.2,9.3,Món chay|Món thuần chay,Công thức: bí đao 58g + đường phèn 3.9g + đường cát 3.9g + muối 0.1g + nước 154g
+Sinh tố dâu,Đồ uống,drink,0,220,132.9,6.1,14.4,5.7,3.2,10.3,370.7,41.4,30.3,171.7,0.7,0.7,58.0,39.1,Món chay|Có sữa / chế phẩm sữa,Công thức: sữa 85g + dâu tây 60g + sữa chua 44g + chuối 31g
+Sinh tố mãng cầu,Đồ uống,drink,0,220,279.9,7.6,46.3,7.2,2.1,,292.8,35.0,,221.1,1.0,,64.4,21.8,Món chay|Có sữa / chế phẩm sữa,Công thức: mãng cầu 111g + sữa tươi 62g + đường 25g + sữa đặc 13g + phô mai 8.5g
+Sinh tố chuối,Đồ uống,drink,0,220,120.0,6.0,13.5,4.7,2.8,12.7,432.3,43.7,14.2,279.4,1.7,1.0,192.3,64.7,Món chay|Có sữa / chế phẩm sữa,Công thức: sữa tươi 104g + rau chân vịt 86g + chuối 25g + mật ong 5.2g
+Sinh tố mít,Đồ uống,drink,0,220,309.9,6.9,54.0,7.4,0.8,,363.0,39.9,,232.7,0.6,0.8,80.6,4.4,Món chay|Có sữa / chế phẩm sữa,Công thức: sữa tươi 95g + mít 68g + sữa đặc 34g + đường 23g
+Sinh tố sapoche,Đồ uống,drink,0,220,156.8,4.5,23.2,5.2,3.4,,301.1,31.5,,193.5,3.2,0.4,45.7,11.5,Món chay|Có sữa / chế phẩm sữa,Công thức: sapoche 134g + sữa tươi không đường 75g + sữa đặc 11g
+Sinh tố đu đủ,Đồ uống,drink,0,220,114.0,1.5,26.4,0.1,0.9,11.0,6.0,0.0,,59.3,3.9,0.2,81.0,80.0,Món chay|Món thuần chay,Công thức: đu đủ 148g + đường 13g + mật ong 2.8g + nước 56g
+Sinh tố dưa hấu,Đồ uống,drink,0,220,80.0,3.4,9.5,3.2,0.3,6.9,268.6,29.4,,88.2,0.6,0.3,51.1,4.3,Món chay|Có sữa / chế phẩm sữa,Công thức: sữa tươi 70g + dưa hấu 52g + đường 5g + nước 93g
+Nước ép dưa hấu,Đồ uống,drink,0,220,54.9,1.4,11.5,0.3,0.9,14.0,17.1,0.0,,23.3,3.0,0.3,24.6,12.3,Món chay|Món thuần chay,Công thức: táo 88g + dưa hấu 78g + nước cốt chanh 0.9g + nước 53g
+Nước ép táo,Đồ uống,drink,0,217,110.1,1.1,25.3,0.4,1.3,,31.3,0.0,,42.6,5.2,0.4,5.6,20.8,Món chay|Món thuần chay,Công thức: táo 207g + chanh 8.2g + đường 2.2g
+Nước ép cần tây,Đồ uống,drink,0,138,20.7,1.2,3.6,0.1,1.5,,9.8,0.0,,172.7,2.3,0.1,90.0,21.1,Món chay|Món thuần chay,Công thức: dưa chuột 71g + rau cần 48g + chanh 19g
+Nước ép dưa leo,Đồ uống,drink,0,220,58.9,1.3,12.8,0.3,1.5,3.3,33.0,0.0,,44.9,1.3,0.7,393.6,14.7,Món chay|Món thuần chay,Công thức: dưa leo 61g + cà rốt 46g + gừng 12g + nước cốt chanh 9.6g + đường 6.4g + nước 85g
+Nước ép nho,Đồ uống,drink,0,220,153.1,0.8,36.9,0.4,1.2,30.3,3.9,0.0,52.9,33.3,1.2,0.1,6.4,5.9,Món chay|Món thuần chay,Công thức: nho 196g + đường 5g + nước 19g
+Nước ép cam cà rốt,Đồ uống,drink,0,220,86.5,2.5,18.3,0.3,2.9,16.3,50.0,0.0,39.9,82.2,1.2,1.2,737.7,60.1,Món chay|Món thuần chay,Công thức: cam 133g + cà rốt 86g + đường 0.6g
+Cà phê sữa đá,Đồ uống,drink,0,220,147.8,3.6,24.6,3.9,0.0,,,,,135.1,0.3,,27.4,0.0,Món chay|Có sữa / chế phẩm sữa,Công thức: sữa đặc 44g + nước 176g
+Bạc xỉu,Đồ uống,drink,0,220,344.6,6.4,31.0,21.7,2.0,,3.4,0.0,,167.9,14.7,2.4,31.1,1.0,Món chay|Có sữa / chế phẩm sữa,Công thức: sữa đặc 50g + cùi dừa (quy từ nước cốt dừa) 48g + nước 122g
+Ca cao sữa,Đồ uống,drink,0,220,233.0,8.7,29.7,8.9,0.5,5.4,382.1,42.0,,240.2,1.7,1.1,73.6,1.0,Món chay|Có sữa / chế phẩm sữa,Công thức: sữa tươi không đường 100g + sữa đặc 35g + bột ca cao 10g + nước 75g
+Trà sữa trân châu,Đồ uống,drink,0,220,302.4,5.0,61.7,4.0,0.8,,52.2,13.6,,162.0,0.4,0.6,45.0,1.4,Món chay|Có sữa / chế phẩm sữa,Công thức: bột năng 34g + đường nâu 27g + sữa bột 14g + bột gạo 2.3g + bột ca cao 1.1g + nước 142g
+Sữa chua đá,Đồ uống,drink,0,221,220.2,8.6,25.5,9.4,0.4,8.0,355.5,45.3,,300.0,0.5,0.8,82.8,23.9,Món chay|Có sữa / chế phẩm sữa,Công thức: sữa tươi 84g + sữa chua 77g + sữa đặc 31g + chanh 29g
+Nước dừa tắc,Đồ uống,drink,0,219,70.9,1.0,16.6,0.0,1.0,,,0.0,,143.2,0.6,,2.0,12.2,Món chay|Món thuần chay,Công thức: dừa tươi 189g + tắc 24g + đường 6.3g
+Nước sấu đá,Đồ uống,drink,0,220,100.2,0.8,24.1,0.1,1.4,,,0.0,,47.4,0.2,,0.0,28.7,Món chay|Món thuần chay,Công thức: chanh 36g + sấu ngâm 33g + đường (quy từ nước sấu ngâm) 15g + đường (quy từ nước đường) 4.9g + nước 131g
+Sữa chua uống,Đồ uống,drink,0,220,86.2,4.6,5.5,5.1,0.0,6.2,389.2,44.6,,144.0,0.1,0.5,57.0,1.2,Món chay|Có sữa / chế phẩm sữa,Công thức: sữa tiệt trùng 100g + sữa chua 20g + nước 100g
+Sinh tố bí đỏ,Đồ uống,drink,0,221,120.8,4.7,14.4,4.9,1.7,11.3,314.8,36.3,,155.5,0.7,0.7,275.1,8.8,Món chay|Có sữa / chế phẩm sữa,Công thức: sữa tươi 75g + bí đỏ 61g + chuối 46g + sữa chua 37g + gừng 1.6g
+Nước chanh muối,Đồ uống,drink,0,220,91.9,0.2,22.7,0.1,0.2,,0.6,0.0,,7.5,0.1,0.0,0.0,14.5,Món chay|Món thuần chay,Công thức: đường (quy từ nước đường) 22g + chanh 15g + nước chanh 3.8g + nước 179g

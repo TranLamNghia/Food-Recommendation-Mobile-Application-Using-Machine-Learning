@@ -44,7 +44,6 @@ from ml.menu_builder import (  # noqa: E402
     NUTRIENT_OF_FOOD,
     ROLE_FROM_DART,
     SUPPORTED_NUTRIENTS,
-    UNUSED_ROLES,
     DailyPlan,
     MenuBuilder,
     NutrientTarget,
@@ -226,13 +225,19 @@ def check_structure() -> None:
         f"every role in the meal structure exists in the schema ENUM, got "
         f"{sorted(used - set(SCHEMA_ROLES))} outside it",
     )
-    # The limitation the port inherits, asserted so it cannot be forgotten:
-    # two roles are in the ENUM and in no meal, so those foods are
-    # unreachable. The builder reports it in `warnings`.
+    # Every role in the ENUM has a place in some meal — otherwise the foods
+    # carrying it can never be selected, which is how 46 desserts and drinks
+    # once sat in the catalogue unused.
     check(
-        set(UNUSED_ROLES) == set(SCHEMA_ROLES) - used,
-        f"UNUSED_ROLES lists exactly the roles no meal asks for, got "
+        used == set(SCHEMA_ROLES),
+        f"every schema role appears in some meal, missing "
         f"{sorted(set(SCHEMA_ROLES) - used)}",
+    )
+    required = {r for s in MEAL_STRUCTURE.values() for r in s.required}
+    check(
+        not required & {"dessert", "drink"},
+        "dessert and drink are never required — a day without fruit is "
+        "still a day",
     )
     check(
         all(s.required for s in MEAL_STRUCTURE.values()),
@@ -291,8 +296,8 @@ def check_nutrient_target() -> None:
     check(value_of(dish, "purine_mg") is None, "purine has no Food field")
     check(
         "purine_mg" not in SUPPORTED_NUTRIENTS,
-        "purine is deliberately unsupported — the table publishes it for 70 "
-        "of 318 foods, and summing the rest as 0 makes the gout ceiling "
+        "purine is deliberately unsupported — the table publishes it for 160 "
+        "of 771 foods, and summing the rest as 0 makes the gout ceiling "
         "unreachable",
     )
     check(
@@ -475,17 +480,21 @@ def check_missing_roles() -> None:
         "and that a meal came out short",
     )
 
-    # An unreachable role is reported too: `dessert` and `drink` are in the
-    # schema and in no meal.
+    # A dessert is a serving like any optional one: it can land at lunch or
+    # dinner, never at breakfast or the snack.
     with_dessert = catalogue() + [food("d1", "dessert", 150)]
     plan = build(builder(with_dessert))
+    placed = [
+        s.meal_type for s in plan.slots
+        for i in s.items if i.food.dish_role == "dessert"
+    ]
     check(
-        any("never be selected" in w for w in plan.warnings),
-        f"foods whose role no meal asks for are reported, got {plan.warnings}",
+        set(placed) <= {"lunch", "dinner"},
+        f"a dessert is placed only where a meal lists it, got {placed}",
     )
     check(
-        all(i.food.dish_role != "dessert" for i in plan.items),
-        "and are indeed never selected",
+        not any("never be selected" in w for w in plan.warnings),
+        f"no role is reported unreachable any more, got {plan.warnings}",
     )
 
 
@@ -667,11 +676,169 @@ def check_repair() -> None:
     )
 
 
-# -- 9. The per-meal scope, newly enforced -----------------------------
+# -- 9. Phase 6, the energy band ----------------------------------------
+
+
+def check_trim_energy() -> None:
+    print("9. Phase 6 — enforcing the energy band")
+
+    # Phase 6 is tested on a hand-built day rather than through `build`,
+    # for the same reason `_greedy_pick` is: the state it reacts to is one
+    # phases 2 and 4 cannot produce on their own. They add an optional
+    # serving only while it brings the day CLOSER to the target, so the
+    # over-band day phase 6 exists for is reached by phase 3 — which
+    # optimises each meal separately and can raise the day's energy after
+    # phase 2 has already placed a dessert. Driving `build` into that state
+    # takes a catalogue built to force it, and the check would then be
+    # testing the catalogue.
+
+    b = builder()
+
+    def day(**per_meal: list[PlanItem]) -> dict[str, list[PlanItem]]:
+        return {meal: list(per_meal.get(meal, [])) for meal in MEAL_TYPES}
+
+    def item(food_id: str, role: str, kcal: int, **kw) -> PlanItem:
+        return PlanItem(food=food(food_id, role, kcal, **kw), score=0.5)
+
+    def kcal_of(picks: dict[str, list[PlanItem]]) -> float:
+        return sum(i.kcal for items in picks.values() for i in items)
+
+    # -- it removes, and the day lands inside the band --
+    # 1150 against 1000 is +15 %; dropping the 200 kcal dessert leaves
+    # 950, which is -5 %.
+    picks = day(
+        breakfast=[item("b-main", "main", 300)],
+        lunch=[item("l-main", "main", 300), item("l-sp", "side_protein", 200),
+               item("l-dessert", "dessert", 200)],
+        dinner=[item("d-main", "main", 150)],
+    )
+    assert kcal_of(picks) == 1150.0
+    used = {i.food.id for items in picks.values() for i in items}
+    notes = b._trim_energy(picks=picks, used=used, target_kcal=1000.0)
+    check(kcal_of(picks) == 950.0, f"the dessert went, day is {kcal_of(picks)}")
+    check(
+        all(i.food.dish_role != "dessert" for i in picks["lunch"]),
+        "and it is the dessert that went, not a required serving",
+    )
+    check(len(notes) == 1 and "Dropped" in notes[0],
+          f"one note says what was dropped, got {notes}")
+    check("l-dessert" not in used, "the dropped food is free to use again")
+
+    # -- it picks the removal that lands CLOSEST to the target, not the
+    # biggest one. 1180 against 1000 is +18 %. Dropping the 300 kcal
+    # dessert leaves 880, which is -12 % — outside the band in the other
+    # direction, so it is not allowed. Dropping the 150 kcal drink leaves
+    # 1030, which is +3 %.
+    picks = day(
+        breakfast=[item("b2-main", "main", 730), item("b2-drink", "drink", 150)],
+        lunch=[item("l2-dessert", "dessert", 300)],
+    )
+    assert kcal_of(picks) == 1180.0
+    b._trim_energy(picks=picks, used=set(), target_kcal=1000.0)
+    check(kcal_of(picks) == 1030.0,
+          f"it dropped the 150 kcal drink, day is {kcal_of(picks)}")
+    check(any(i.food.id == "l2-dessert" for i in picks["lunch"]),
+          "the 300 kcal dessert stayed — dropping it would have left the day "
+          "12 % SHORT, which is the same failure in the other direction")
+
+    # -- it keeps going until the day is inside the band --
+    # 1550 is +55 %, and no single removal is enough: the 400 leaves +15 %.
+    picks = day(
+        breakfast=[item("b9-main", "main", 500), item("b9-drink", "drink", 150)],
+        lunch=[item("l9-main", "main", 500), item("l9-dessert", "dessert", 400)],
+    )
+    assert kcal_of(picks) == 1550.0
+    notes = b._trim_energy(picks=picks, used=set(), target_kcal=1000.0)
+    check(kcal_of(picks) == 1000.0,
+          f"both optional servings went, day is {kcal_of(picks)}")
+    check(len(notes) == 2, f"and each removal is reported, got {len(notes)}")
+
+    # -- it refuses a removal that would undershoot --
+    # 1120 is +12 %. The only optional is 400 kcal, and dropping it leaves
+    # 720, which is -28 %: the same failure in the other direction.
+    picks = day(
+        breakfast=[item("b3-main", "main", 720)],
+        lunch=[item("l3-dessert", "dessert", 400)],
+    )
+    notes = b._trim_energy(picks=picks, used=set(), target_kcal=1000.0)
+    check(kcal_of(picks) == 1120.0,
+          "nothing was removed, because -28 % is no better than +12 %")
+    check(notes and "no optional serving can be dropped" in notes[0],
+          f"and the plan carries the warning, got {notes}")
+
+    # -- it refuses a removal that breaks a satisfied nutrient floor --
+    floor = NutrientTarget.at_least("fiber_g", 20.0, "WHO")
+    bf = builder(nutrient_targets=[floor])
+    picks = day(
+        breakfast=[item("b4-main", "main", 300, fiber=2.0)],
+        lunch=[item("l4-main", "main", 300, fiber=2.0),
+               item("l4-sp", "side_protein", 200, fiber=2.0),
+               item("l4-dessert", "dessert", 200, fiber=14.0)],
+        dinner=[item("d4-main", "main", 150, fiber=2.0)],
+    )
+    assert kcal_of(picks) == 1150.0
+    assert bf._day_totals(picks)["fiber_g"] == 22.0
+    notes = bf._trim_energy(picks=picks, used=set(), target_kcal=1000.0)
+    check(
+        kcal_of(picks) == 1150.0,
+        "the dessert stayed: dropping it would take fibre from 22 g to 8 g, "
+        "under a floor that is currently met",
+    )
+    check(bool(notes), "and that is reported rather than passed off as a fit")
+
+    # -- a floor already broken is not a reason to keep the dessert --
+    # Same day, but the floor is 30 g: fibre is 22 g, so it is NOT
+    # currently satisfied, and `held` therefore does not contain it.
+    bf2 = builder(nutrient_targets=[NutrientTarget.at_least("fiber_g", 30.0, "WHO")])
+    picks = day(
+        breakfast=[item("b5-main", "main", 300, fiber=2.0)],
+        lunch=[item("l5-main", "main", 300, fiber=2.0),
+               item("l5-sp", "side_protein", 200, fiber=2.0),
+               item("l5-dessert", "dessert", 200, fiber=14.0)],
+        dinner=[item("d5-main", "main", 150, fiber=2.0)],
+    )
+    bf2._trim_energy(picks=picks, used=set(), target_kcal=1000.0)
+    check(
+        kcal_of(picks) == 950.0,
+        "it removed the dessert, because the fibre floor was already missed "
+        "and keeping the dessert would not have met it either",
+    )
+
+    # -- a short day is left alone --
+    picks = day(breakfast=[item("b6-main", "main", 400)],
+                lunch=[item("l6-dessert", "dessert", 100)])
+    notes = b._trim_energy(picks=picks, used=set(), target_kcal=1000.0)
+    check(kcal_of(picks) == 500.0 and notes == [],
+          "a day 50 % SHORT is untouched — removing food cannot cure that")
+
+    # -- required servings are never removed --
+    picks = day(
+        breakfast=[item("b7-main", "main", 700)],
+        lunch=[item("l7-main", "main", 700), item("l7-sp", "side_protein", 300)],
+    )
+    notes = b._trim_energy(picks=picks, used=set(), target_kcal=1000.0)
+    check(
+        kcal_of(picks) == 1700.0,
+        "a day 70 % over with NO optional serving keeps all three required "
+        "ones rather than being cut to fit",
+    )
+    check(notes and "+70.0 %" in notes[0],
+          f"and the warning names the deviation, got {notes}")
+
+    # -- the band comes from the builder, not a literal --
+    loose = builder(max_energy_deviation=0.50)
+    picks = day(breakfast=[item("b8-main", "main", 1000),
+                           item("b8-drink", "drink", 200)])
+    loose._trim_energy(picks=picks, used=set(), target_kcal=1000.0)
+    check(kcal_of(picks) == 1200.0,
+          "+20 % is inside a 50 % band, so nothing is dropped")
+
+
+# -- 10. The per-meal scope, newly enforced ----------------------------
 
 
 def check_per_meal() -> None:
-    print("9. The `per_meal` scope — the gap Step 4 closes")
+    print("10. The `per_meal` scope — the gap Step 4 closes")
 
     check(
         ENFORCED_BY["per_meal"] == "ml/scoring.meal_penalty",
@@ -811,11 +978,11 @@ def check_per_meal() -> None:
     )
 
 
-# -- 10. Exploration ---------------------------------------------------
+# -- 11. Exploration ---------------------------------------------------
 
 
 def check_exploration() -> None:
-    print("10. Exploration — the 70-30 mechanism")
+    print("11. Exploration — the 70-30 mechanism")
 
     b = builder(exploration_ratio=0.3)
     slots = b._assign_exploration_slots(0.3)
@@ -892,11 +1059,11 @@ def check_exploration() -> None:
     )
 
 
-# -- 11. The plan as a row ---------------------------------------------
+# -- 12. The plan as a row ---------------------------------------------
 
 
 def check_plan_row() -> None:
-    print("11. The plan as `meal_plans` and `meal_plan_items`")
+    print("12. The plan as `meal_plans` and `meal_plan_items`")
 
     plan = build(builder(
         nutrient_targets=[NutrientTarget.at_most("sodium_mg", 5000.0)],
@@ -942,11 +1109,11 @@ def check_plan_row() -> None:
     )
 
 
-# -- 12. Alternatives for one serving ----------------------------------
+# -- 13. Alternatives for one serving ----------------------------------
 
 
 def check_alternatives() -> None:
-    print("12. Alternatives — the `swap this dish` list")
+    print("13. Alternatives — the `swap this dish` list")
 
     b = builder()
     item = PlanItem(food=food("main-1", "main", 420), score=0.5)
@@ -974,11 +1141,11 @@ def check_alternatives() -> None:
     )
 
 
-# -- 13. Stage 2 — the model's score reaching the plan -----------------
+# -- 14. Stage 2 — the model's score reaching the plan -----------------
 
 
 def check_ml_scores() -> None:
-    print("13. Stage 2 — the model's score reaching the plan")
+    print("14. Stage 2 — the model's score reaching the plan")
 
     foods = role_catalogue()
     space = FeatureSpace.from_foods(foods)
@@ -1051,11 +1218,11 @@ def check_ml_scores() -> None:
     )
 
 
-# -- 14. Rebuilding one meal of a day ----------------------------------
+# -- 15. Rebuilding one meal of a day ----------------------------------
 
 
 def check_one_meal() -> None:
-    print("14. Rebuilding one meal — the day stays the unit of measurement")
+    print("15. Rebuilding one meal — the day stays the unit of measurement")
 
     foods = role_catalogue(per_role=5)
 
@@ -1255,7 +1422,7 @@ def check_one_meal() -> None:
     )
 
 
-# -- 15. The C# mirror of the meal structure ---------------------------
+# -- 16. The C# mirror of the meal structure ---------------------------
 
 #: `backend/Api/Planning/MealStructure.cs` keeps the role sets of each meal so
 #: that §7.5.1's `mealType` filter can be answered in SQL. The arrays are
@@ -1272,7 +1439,7 @@ RE_CS_ARRAY = re.compile(
 
 
 def check_csharp_mirror() -> None:
-    print("15. The C# mirror of MEAL_STRUCTURE")
+    print("16. The C# mirror of MEAL_STRUCTURE")
 
     if not MEAL_STRUCTURE_CS.exists():
         check(False, f"{MEAL_STRUCTURE_CS} does not exist")
@@ -1367,6 +1534,7 @@ def main() -> int:
         check_top_up,
         check_local_search,
         check_repair,
+        check_trim_energy,
         check_per_meal,
         check_exploration,
         check_plan_row,

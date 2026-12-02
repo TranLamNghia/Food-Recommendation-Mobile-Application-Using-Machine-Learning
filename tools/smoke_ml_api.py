@@ -26,6 +26,7 @@ import argparse
 import json
 import pathlib
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -1203,37 +1204,64 @@ def main(argv: list[str] | None = None) -> int:
         )
         before_train = _models()
         serving_before = _serving_version()
-        status, body = call(
-            "POST",
-            "/train",
-            {
-                "datasetVersion": dataset["v"],
-                "algorithm": "logistic_regression",
-                "activate": False,
-            },
-            key=key,
+
+        # §8.3's lock, tested the way `TrainingRegistry`'s own docstring
+        # states the race: **two simultaneous** `POST /train` requests, where
+        # without the lock both would read the flag as free and both would
+        # write `ml_models`.
+        #
+        # This used to send the second request only after the first had
+        # returned, and assert `409`. That assertion holds only while the
+        # first run is still going, and `logistic_regression` over this
+        # dataset finishes in well under a second — so the lock was already
+        # free and `202` was the honest answer. The check failed for a reason
+        # that had nothing to do with the lock, and worse, the accepted
+        # second run trained a model nothing cleaned up: one junk
+        # `ml_models` row and one orphan `.joblib` per run of this file.
+        #
+        # Firing both at once removes the dependency on how fast an algorithm
+        # trains. Both carry the SAME payload on purpose: whichever one wins
+        # the lock, the model that gets written is the one the checks below
+        # expect, and the loser writes nothing.
+        payload = {
+            "datasetVersion": dataset["v"],
+            "algorithm": "logistic_regression",
+            "activate": False,
+        }
+        answers: list[tuple[int, dict | None]] = []
+        answers_lock = threading.Lock()
+
+        def fire_train() -> None:
+            got = call("POST", "/train", payload, key=key)
+            with answers_lock:
+                answers.append(got)
+
+        racers = [threading.Thread(target=fire_train) for _ in range(2)]
+        for racer in racers:
+            racer.start()
+        for racer in racers:
+            racer.join()
+
+        equals(
+            "two simultaneous runs: exactly one accepted, exactly one refused",
+            sorted(status for status, _ in answers),
+            [202, 409],
         )
-        equals("train returns 202 Accepted and does not block", status, 202)
-        check("a jobId is present", bool((body or {}).get("jobId")),
-              f"got {body!r}")
-        equals("status = queued", (body or {}).get("status"), "queued")
+        accepted = next((b for s, b in answers if s == 202), None) or {}
+        refused = next((b for s, b in answers if s == 409), None)
+        check("the accepted one carries a jobId", bool(accepted.get("jobId")),
+              f"got {accepted!r}")
+        equals(
+            "and reports `queued` rather than a finished run, because 202 "
+            "means accepted, not done",
+            accepted.get("status"), "queued")
         check(
             "startedAt carries the +07:00 offset",
-            "+07:00" in str((body or {}).get("startedAt")),
-            f"got {(body or {}).get('startedAt')!r}",
+            "+07:00" in str(accepted.get("startedAt")),
+            f"got {accepted.get('startedAt')!r}",
         )
-        # A second run immediately after must be refused: §8.3 says `409`
-        # while a run is in progress. This is the test of that very lock —
-        # without it, two runs would write `ml_models` at once.
-        status2, body2 = call(
-            "POST",
-            "/train",
-            {"datasetVersion": dataset["v"], "algorithm": "random_forest"},
-            key=key,
-        )
-        equals("a second run before the first finishes gives 409", status2, 409)
-        equals("the error code is TRAINING_IN_PROGRESS", error_code(body2),
-               "TRAINING_IN_PROGRESS")
+        equals("the refused one says TRAINING_IN_PROGRESS",
+               error_code(refused), "TRAINING_IN_PROGRESS")
 
         # Wait for the training run to finish, then CLEAN UP the model it
         # produced.
