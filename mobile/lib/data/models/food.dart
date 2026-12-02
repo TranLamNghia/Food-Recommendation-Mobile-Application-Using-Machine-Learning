@@ -152,17 +152,19 @@ class Food {
   ///
   /// **Why the denominator is [servingSizeG] and not [carb].** An earlier
   /// version used `sugar / carb`, and it broke on low-carbohydrate dishes:
-  /// the ratio explodes when the denominator is small. Measured over 339 real
-  /// dishes, **28 of them were clamped to exactly 1.0** — 8 % of the
-  /// catalogue reading as "maximally sweet" — among them *boiled egg* (0.5 g
+  /// the ratio explodes when the denominator is small. Measured over the
+  /// catalogue as it stood at 339 dishes, **28 of them were clamped to
+  /// exactly 1.0** — 8 % of it reading as "maximally sweet" — among them *boiled egg* (0.5 g
   /// of carbohydrate) and *chive and tofu soup* (2.2 g) sitting level with
   /// *ripe mango* and *pomegranate juice*. If those cannot be told apart on
   /// this dimension then Rocchio **cannot learn a preference for sweetness**:
   /// it is a dimension full of noise, not a feature.
   ///
-  /// After changing the denominator: 1 of 339 dishes at the maximum, boiled
+  /// After changing the denominator: 1 of 771 dishes at the maximum, boiled
   /// egg 0.048, chive soup 0.099, watermelon 0.374, banana 0.735,
-  /// pomegranate juice 1.000.
+  /// pomegranate juice 1.000 — the same five values on the 339-dish
+  /// catalogue and on the 771-dish one, because pomegranate juice sets
+  /// `maxSugar` in both.
   ///
   /// Returns the **raw** concentration; the min-max normalisation is done by
   /// `FoodVectorSpace`, the same way as for sodium and fibre.

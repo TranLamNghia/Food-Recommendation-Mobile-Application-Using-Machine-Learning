@@ -48,7 +48,7 @@ List<Food> _syntheticCatalog() {
     sugar: 2,
     sodium: sodium,
     fiber: fiber,
-    // 200 g is the catalogue's most common serving (48 of 339 dishes).
+    // 200 g is the catalogue's most common serving (57 of 771 dishes).
     servingSizeG: 200,
     emoji: '🍚',
     gradient: const [Color(0xFFFFFFFF), Color(0xFF000000)],
