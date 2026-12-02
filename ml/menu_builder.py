@@ -12,6 +12,7 @@ assembled here.
     phase 3   local search inside each meal, on a penalised objective
     phase 4   top up again, because phase 3 optimises meals separately
     phase 5   repair the day-level nutrient constraints, by swapping
+    phase 6   drop optional servings while the day is over the energy band
 
 This module is **pure**: foods, a profile and targets in, a plan out. No
 database, no HTTP. `ml/api.py` does the wiring and `tools/check_step4.py`
@@ -497,9 +498,18 @@ class MenuBuilder:
         #: An upper bound on phase 5's swaps, so the repair stops when the
         #: catalogue holds nothing that would satisfy the constraint.
         self.nutrient_repair_rounds = nutrient_repair_rounds
-        #: The ceiling phase 5 may push the energy deviation to. 10 % is the
-        #: proposal's commitment, and phase 5 never trades past it: curing
-        #: one violation by creating another is not a repair.
+        #: The energy band, as a fraction of the target. 10 % is the
+        #: proposal's commitment, and it is used twice, differently:
+        #:
+        #: - phase 5 never trades past it, so curing a nutrient violation
+        #:   cannot create an energy one;
+        #: - phase 6 **enforces** it, dropping optional servings until the
+        #:   day is inside it.
+        #:
+        #: Until phase 6 existed nothing enforced it at all: the field was
+        #: reported through `DailyPlan.within_tolerance` and shaped only by
+        #: the soft `energy_penalty`, so a plan 12 % over was served with
+        #: `withinTolerance = false` and no attempt to fix it.
         self.max_energy_deviation = max_energy_deviation
         #: The **soft** `per_meal` rules. Until this file existed, nothing
         #: enforced them — see `enforce_per_meal` below.
@@ -712,6 +722,23 @@ class MenuBuilder:
         # phase 1, which picks one serving at a time, nor in phase 3, which
         # optimises one meal at a time.
         self._repair_nutrients(
+            picks=picks, used=used, target_kcal=target_kcal, meals=mutable
+        )
+
+        # -- Phase 6 -- the energy band, enforced --------------------------
+        #
+        # Phases 2 and 4 add an optional serving only while it brings the day
+        # CLOSER to the target, so neither can push the day over on its own.
+        # Phase 1 can: it fills the required slots whatever they weigh, and a
+        # catalogue of correctly portioned dishes (771 foods, median main 495
+        # kcal) overshoots a 1372 kcal target with four required servings
+        # alone. Measured before this phase existed: 16 of 500 plans over
+        # 10 %, worst 12.46 %, and every one of them OVER rather than short.
+        #
+        # Removing an optional serving is the cheapest repair available: a
+        # dessert or a drink is, by `MEAL_STRUCTURE`, the part of the day
+        # nobody is owed.
+        warnings += self._trim_energy(
             picks=picks, used=used, target_kcal=target_kcal, meals=mutable
         )
 
@@ -1249,6 +1276,107 @@ class MenuBuilder:
                 food=best_food,
                 score=self._score(self.profile, best_food),
                 exploration_delta=replaced.exploration_delta,
+            )
+
+    def _trim_energy(
+        self,
+        *,
+        picks: dict[str, list[PlanItem]],
+        used: set[str],
+        target_kcal: float,
+        meals: Sequence[str] = MEAL_TYPES,
+    ) -> list[str]:
+        """Phase 6 — drop optional servings while the day is over the band.
+
+        It **only removes, and only optional servings**. Three things it
+        deliberately does not do:
+
+        - **it never touches a required serving.** A lunch without a main is
+          not a lighter lunch, it is a broken one. If the required servings
+          alone exceed the band there is nothing this phase can fix, and it
+          says so in a warning rather than mutilating the day;
+        - **it never removes when the day is SHORT.** Removing food cannot
+          cure a shortfall; that is phases 2 and 4's job, and if they could
+          not close it the catalogue has nothing light enough to add;
+        - **it never trades the band for a nutrient violation.** A removal
+          that breaks a threshold currently satisfied is rejected, for the
+          same reason phase 5 has its condition 2: curing one breach by
+          opening another is not a repair. A fibre floor is the usual case —
+          dropping the dessert can be what takes the day under it.
+
+        Among the removals that land inside the band, the one leaving the day
+        **closest to the target** wins, not the one removing the most: the
+        commitment is about deviation, in both directions, so overshooting
+        downward past -10 % is the same failure as the one being fixed.
+
+        Returns the warnings to attach to the plan. Empty is the good case.
+        """
+        cap = self.max_energy_deviation
+        removed: list[str] = []
+
+        def deviation(items_kcal: float) -> float:
+            if target_kcal <= 0:
+                return 0.0
+            return (items_kcal - target_kcal) / target_kcal
+
+        def satisfied(totals: Mapping[str, float]) -> set[str]:
+            """The targets currently met, by nutrient."""
+            return {
+                t.nutrient for t in self.nutrient_targets
+                if t.nutrient in SUPPORTED_NUTRIENTS
+                and t.is_satisfied_by(totals.get(t.nutrient, 0.0))
+            }
+
+        while True:
+            current = sum(i.kcal for items in picks.values() for i in items)
+            if deviation(current) <= cap:
+                return removed
+            held = satisfied(self._day_totals(picks))
+
+            best: tuple[float, str, int] | None = None
+            for meal in meals:
+                optional = MEAL_STRUCTURE[meal].optional
+                for index, item in enumerate(picks[meal]):
+                    if item.food.dish_role not in optional:
+                        continue
+                    after = deviation(current - item.kcal)
+                    # Removing it must not drop the day below the band: a
+                    # plan 11 % short is no better than one 11 % over.
+                    if after < -cap:
+                        continue
+                    trial = {
+                        meal_type: [
+                            it for n, it in enumerate(items)
+                            if not (meal_type == meal and n == index)
+                        ]
+                        for meal_type, items in picks.items()
+                    }
+                    if not held <= satisfied(self._day_totals(trial)):
+                        continue
+                    key = (abs(after), meal, index)
+                    if best is None or key < best:
+                        best = key
+
+            if best is None:
+                # Nothing removable is left. The day is over the band and
+                # stays there, which `within_tolerance` will report as
+                # false. Saying so is the point: silence here would look
+                # exactly like a day that fits.
+                over = deviation(current) * 100
+                return removed + [
+                    f"The day is {over:+.1f} % off the energy target and no "
+                    f"optional serving can be dropped to bring it back."
+                ]
+
+            _, meal, index = best
+            dropped = picks[meal].pop(index)
+            used.discard(dropped.food.id)
+            removed_pct = deviation(
+                sum(i.kcal for items in picks.values() for i in items)
+            ) * 100
+            removed.append(
+                f"Dropped {dropped.food.name} ({dropped.food.dish_role}) from "
+                f"{meal} to bring the day to {removed_pct:+.1f} % of target."
             )
 
     # -- used by the "swap this dish" feature -------------------------

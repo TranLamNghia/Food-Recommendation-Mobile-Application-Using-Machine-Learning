@@ -242,6 +242,22 @@ class MenuBuilder {
     // meaning those thresholds were enforced nowhere at all.
     _repairNutrients(picks: picks, usedIds: usedIds, targetKcal: targetKcal);
 
+    // ── Phase 6 — enforce the energy band ────────────────────────────
+    //
+    // Phases 2 and 4 add an optional serving only while it brings the day
+    // CLOSER to the target, so neither can push the day over on its own.
+    // Phase 1 can: it fills the required slots whatever they weigh, and on
+    // the real 771-dish catalogue (median main 495 kcal) four required
+    // servings alone overshoot a 1372 kcal target. Measured on the server
+    // before this phase existed: 16 of 500 plans over 10 %, worst 12.46 %,
+    // every one of them over rather than short.
+    //
+    // Mirrors `MenuBuilder._trim_energy` in `ml/menu_builder.py`. It has to
+    // mirror it: `tools/check_step4_parity.py` compares the two builders'
+    // plans to 1e-9, and until this existed the Python side dropped a
+    // serving where this one kept it.
+    _trimEnergy(picks: picks, usedIds: usedIds, targetKcal: targetKcal);
+
     final result = [
       for (final type in MealType.values)
         MealSlot(
@@ -648,6 +664,91 @@ class MenuBuilder {
         macroTerm(fat, targetFat);
 
     return totalScore - energyPenalty * energyTerm - macroPenalty * macroSum;
+  }
+
+  /// Phase 6 — drop optional servings while the day is over the band.
+  ///
+  /// Only removes, and only [_MealShape.optional] servings. Three things it
+  /// deliberately does not do:
+  ///
+  ///   - it never touches a required serving. A lunch with no main dish is
+  ///     not a lighter lunch, it is a broken one;
+  ///   - it never removes when the day is SHORT. Removing food cannot cure a
+  ///     shortfall — that is phases 2 and 4's job;
+  ///   - it never trades the band for a micronutrient violation. A removal
+  ///     that breaks a threshold currently satisfied is rejected, for the
+  ///     same reason phase 5 has its condition 2. A fibre floor is the usual
+  ///     case: dropping the dessert is what takes the day under it.
+  ///
+  /// Among the removals that land inside the band, the one leaving the day
+  /// CLOSEST to the target wins, not the one removing the most: overshooting
+  /// downward past -10 % is the same failure as the one being fixed.
+  void _trimEnergy({
+    required Map<MealType, List<MealPlanItem>> picks,
+    required Set<String> usedIds,
+    required double targetKcal,
+  }) {
+    double deviation(double kcal) =>
+        targetKcal <= 0 ? 0 : (kcal - targetKcal) / targetKcal;
+
+    Set<String> satisfiedIn(Map<String, double> totals) => {
+      for (final t in nutrientTargets)
+        if (NutrientTarget.supported.contains(t.nutrient) &&
+            t.isSatisfiedBy(totals[t.nutrient] ?? 0))
+          t.nutrient,
+    };
+
+    while (true) {
+      final current = picks.values.fold<double>(0, (s, l) => s + _kcalOf(l));
+      if (deviation(current) <= maxEnergyDeviation) return;
+      final held = satisfiedIn(_dayTotals(picks));
+
+      double? bestScore;
+      MealType? bestMeal;
+      int bestIndex = -1;
+
+      for (final type in MealType.values) {
+        final optional = _mealStructure[type]!.optional;
+        final items = picks[type]!;
+        for (var index = 0; index < items.length; index++) {
+          final item = items[index];
+          if (!optional.contains(item.dish!.dishRole)) continue;
+          final after = deviation(current - item.dish!.kcal.toDouble());
+          // Removing it must not drop the day below the band: a plan 11 %
+          // short is no better than one 11 % over.
+          if (after < -maxEnergyDeviation) continue;
+
+          final trial = <MealType, List<MealPlanItem>>{
+            for (final entry in picks.entries)
+              entry.key: [
+                for (var n = 0; n < entry.value.length; n++)
+                  if (!(entry.key == type && n == index)) entry.value[n],
+              ],
+          };
+          if (held.difference(satisfiedIn(_dayTotals(trial))).isNotEmpty) {
+            continue;
+          }
+
+          final score = after.abs();
+          if (bestScore == null ||
+              score < bestScore ||
+              (score == bestScore &&
+                  (type.index < bestMeal!.index ||
+                      (type == bestMeal && index < bestIndex)))) {
+            bestScore = score;
+            bestMeal = type;
+            bestIndex = index;
+          }
+        }
+      }
+
+      // Nothing removable is left. The day stays over the band, which
+      // `DailyPlan.withinTolerance` reports as false.
+      if (bestMeal == null) return;
+
+      final dropped = picks[bestMeal]!.removeAt(bestIndex);
+      usedIds.remove(dropped.dish!.id);
+    }
   }
 
   double _kcalOf(List<MealPlanItem> items) =>
