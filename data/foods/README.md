@@ -143,28 +143,26 @@ công thức, nhãn mô tả cùng đĩa đó.
 
 Bảng mã nguyên liệu → nhãn là `ALLERGEN_INGREDIENTS` và `ALLERGEN_GROUPS`
 trong `tools/compose_dishes.py`; công cụ đó báo cả hai chiều — nhãn còn
-thiếu, và nhãn không nguyên liệu nào giải thích được. Ba quyết định đáng
+thiếu, và nhãn không nguyên liệu nào giải thích được. Hai quyết định đáng
 nêu:
 
-- **Nước mắm, mắm ruốc, mắm tôm → `Có hải sản`.** Làm từ cá cơm và tôm, nên
-  198/318 món mang nhãn này. Người dị ứng hải sản còn 120 món, vẫn đủ mọi vai
-  trò để dựng một ngày (`tools/check_f1.py`).
+- **Nước mắm, mắm ruốc, mắm tôm → `Có hải sản`.** Làm từ cá cơm và tôm;
+  329/771 món có một trong ba thứ này, và tổng cộng 408/771 món mang nhãn.
+  Người dị ứng hải sản còn 363 món, vẫn đủ mọi vai trò để dựng một ngày
+  (`tools/check_f1.py`).
 - **Nước tương → `Có đậu nành` và `Có gluten`.** Nước tương thường ủ cùng lúa
   mì; một dòng công thức ghi "nước tương" không nói là hãng nào, nên nhãn
   phải đúng cho mọi chai.
-- **`Có sữa / chế phẩm sữa` gắn cho 0 món là đúng**, không phải sót: không công
-  thức nào có nguyên liệu nhóm sữa (mã 10xxx). Hai món sinh tố dùng sữa đậu
-  nành.
 
 | Nhãn | Số món |
 |---|---:|
-| Có hải sản | 198 |
-| Giàu purin | 91 |
-| Có đậu nành | 24 |
-| Có gluten | 16 |
-| Có trứng | 15 |
-| Có đậu phộng | 2 |
-| Có sữa / chế phẩm sữa | 0 |
+| Có hải sản | 408 |
+| Giàu purin | 191 |
+| Có trứng | 84 |
+| Có gluten | 84 |
+| Có đậu nành | 74 |
+| Có đậu phộng | 49 |
+| Có sữa / chế phẩm sữa | 46 |
 
 ---
 
@@ -184,6 +182,16 @@ Khẩu phần tham khảo: tô phở 500 g · đĩa cơm tấm 400 g · bát cơ
 bát canh 250 g · đĩa rau xào 150 g · cái gỏi cuốn 60 g.
 
 Ghi vào `note` cách bạn đã quy đổi nếu nó không hiển nhiên.
+
+**`serving_size_g` là tổng nguyên liệu như lúc cân**, không phải khối lượng
+đã nấu: `Cơm trắng` ghi 80 g gạo, dù bát cơm nặng khoảng 200 g. Riêng nước
+trong **đồ uống và chè** thì được tính, vì nó nằm trong ly, trong bát. Nước
+ghi ở trường `water_g` của công thức. `tools/compose_dishes.py` cộng trường
+này vào `serving_size_g` nhưng không cộng vào cột dinh dưỡng nào, vì Bảng
+2007 không có dòng "nước" và một mã giả sẽ lẫn vào mọi phép cộng khác. Một
+ly ghi 220 g, một bát chè 180 g: `water_g` là phần còn lại sau nguyên liệu,
+kể cả nước mà đậu, hạt đã ngấm. Nước dùng của canh, phở, bún thì **không**
+tính, như quy ước cũ.
 
 ---
 
@@ -221,25 +229,27 @@ liệu người dùng tự nhập, không truy nguồn được, và hội đồ
 
 ## Trạng thái hiện tại
 
-**318 món, cả 318 đều cộng dồn từ công thức.** Không còn món nào chuyển từ
-dữ liệu giả của giao diện. Đã vượt mốc 300 món của đề cương.
+**771 món, cả 771 đều cộng dồn từ công thức.** Không còn món nào chuyển từ
+dữ liệu giả của giao diện. Cột "Có trang nguồn" đếm các món lấy công thức từ
+Điện máy XANH bằng `tools/scrape_recipes.py`, có trường `ref` trỏ về trang
+đó, và đã được người duyệt từng món.
 
-| Nhóm | Số món | Công thức |
+| Nhóm | Số món | Có trang nguồn |
 |---|---|---|
-| `mon_nuoc` | 73 | 73 |
-| `mon_luoc_hap` | 59 | 59 |
-| `mon_canh` | 37 | 37 |
-| `mon_xao` | 28 | 28 |
-| `trang_mieng` | 25 | 25 |
-| `mon_kho` | 25 | 25 |
-| `do_uong` | 21 | 21 |
-| `com` | 16 | 16 |
-| `mon_chien` | 16 | 16 |
-| `mon_nuong` | 12 | 12 |
-| `mon_cuon` | 3 | 3 |
-| `mon_goi` | 3 | 3 |
+| `mon_nuoc` | 115 | 42 |
+| `mon_luoc_hap` | 105 | 46 |
+| `mon_xao` | 88 | 60 |
+| `trang_mieng` | 79 | 47 |
+| `mon_canh` | 68 | 31 |
+| `mon_chien` | 65 | 49 |
+| `mon_kho` | 60 | 35 |
+| `do_uong` | 54 | 33 |
+| `mon_nuong` | 49 | 37 |
+| `com` | 42 | 26 |
+| `mon_goi` | 30 | 27 |
+| `mon_cuon` | 16 | 13 |
 
-**13 món gần nhất là món chay**, thêm vì `tools/check_f1.py` đo được rằng sau
+**Ở mốc 318 món, 13 món cuối là món chay**, thêm vì `tools/check_f1.py` đo được rằng sau
 Bộ lọc F1, người ăn chay chỉ còn **1 món `side_protein` và 0 món `soup`** —
 cả 31 món canh khi đó đều có thịt, cá hoặc nước mắm, nên Bước 4 không dựng nổi
 một ngày. Một nửa số món mới nêm **muối** và lấy đạm từ **nấm**, không dùng
@@ -250,20 +260,21 @@ Mỗi món có một mục trong `recipes/<nhóm>.json` ghi mã nguyên liệu c
 thành phần 2007 kèm số gam — đó là phần truy xuất nguồn, và là thứ dựng lại
 được toàn bộ CSV bằng `tools/compose_dishes.py`.
 
-Vai trò món: `main` 89 · `side_protein` 78 · `side_veg` 52 · `soup` 37 ·
-`dessert` 25 · `drink` 21 · `snack` 16.
+Vai trò món: `side_protein` 236 · `main` 174 · `side_veg` 95 ·
+`dessert` 79 · `soup` 68 · `snack` 65 · `drink` 54.
 
 ### Độ phủ từng cột
 
 | Cột | Phủ | |
 |---|---|---|
-| `serving_size_g` `calories_kcal` `protein_g` `carbs_g` `fat_g` | 318/318 | 100 % |
-| `fiber_g` `cholesterol_mg` `calcium_mg` `iron_mg` `vitamin_a_mcg` | 318/318 | 100 % |
-| `vitamin_c_mg` | 314/318 | 98,7 % |
-| `sodium_mg` | 303/318 | 95,3 % |
-| `zinc_mg` | 298/318 | 93,7 % |
-| `sugar_g` | 230/318 | 72,3 % |
-| `purine_mg` | 70/318 | 22,0 % |
+| `serving_size_g` `calories_kcal` `protein_g` `carbs_g` `fat_g` | 771/771 | 100 % |
+| `fiber_g` `calcium_mg` `iron_mg` `vitamin_a_mcg` | 771/771 | 100 % |
+| `cholesterol_mg` | 770/771 | 99,9 % |
+| `vitamin_c_mg` | 767/771 | 99,5 % |
+| `sodium_mg` | 744/771 | 96,5 % |
+| `zinc_mg` | 737/771 | 95,6 % |
+| `sugar_g` | 562/771 | 72,9 % |
+| `purine_mg` | 160/771 | 20,8 % |
 
 `vitamin_a_mcg` phủ kín được là nhờ **quy đổi RAE**, không phải lấy thẳng cột
 retinol của bảng gốc. Retinol bằng 0 ở mọi thực phẩm thực vật, nên lấy thẳng
@@ -271,9 +282,9 @@ thì cà rốt và bí đỏ đều ra 0. Xem `tools/extract_fct.py`, mục `RAE
 
 ### Hai hạn chế đã biết
 
-**Purin phủ 22 %.** Bảng Việt Nam chỉ có purin ở 82/526 mục (15,6 %) và USDA
+**Purin phủ 21 %.** Bảng Việt Nam chỉ có purin ở 82/526 mục (15,6 %) và USDA
 không công bố chất này, nên quy tắc định lượng cho người bệnh gút chỉ áp được
-lên 70/318 món. Nhãn `Giàu purin` là tuyến bảo vệ chính — hiện gắn cho 91 món
+lên 160/771 món. Nhãn `Giàu purin` là tuyến bảo vệ chính — hiện gắn cho 191 món
 (nội tạng và tiết, hải sản vỏ cứng, cá) và được một quy tắc `exclude_tag`
 dùng. Đây là hạn chế cấu trúc cần nêu trong báo cáo, không phải thiếu sót
 điền dữ liệu.
