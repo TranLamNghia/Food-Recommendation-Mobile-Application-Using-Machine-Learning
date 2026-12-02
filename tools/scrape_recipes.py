@@ -150,9 +150,11 @@ COOKING_LIQUIDS = {"14006"}
 # not food on the plate. Elsewhere (sticky rice, batter) it is absorbed.
 LIQUID_KEPT_BY_FILE = {"mon_kho": 0.3}
 
-# Water poured into a drink or a dessert (an ignored alias, so no nutrients)
-# still counts toward the volume when the recipe is split into servings.
-DRINK_WATER = {"nước", "nước lọc", "nước sôi", "nước nóng", "nước ấm", "nước đun sôi"}
+# Water and ice poured into a drink or a dessert (ignored aliases, so no
+# nutrients) still count toward the volume when the recipe is split into
+# servings, and are kept per serving as the recipe's "water_g".
+DRINK_WATER = {"nước", "nước lọc", "nước sôi", "nước nóng", "nước ấm", "nước đun sôi",
+               "nước lạnh", "nước đá", "đá", "đá viên", "đá bào"}
 WATER_IS_EATEN = {"do_uong", "trang_mieng"}
 
 # The page's yield is trusted when it gives a plate within this share of the
@@ -564,9 +566,17 @@ def hydration_for(dish_name: str) -> dict[str, float]:
     return hydration
 
 
-def plate_weight(items: list[dict], dish_name: str, file_stem: str) -> float:
+def plate_weight(items: list[dict], dish_name: str, file_stem: str,
+                 water_g: float = 0) -> float:
     """Weight on the plate: dry rice, beans and flour counted as cooked,
-    cooking liquids left out (except in drinks and desserts)."""
+    cooking liquids left out (except in drinks and desserts).
+
+    With `water_g` (a drink or a chè) the water is known, and it already
+    holds what the beans soaked up: the plate is the ingredients as weighed
+    plus that water, without the hydration factors on top.
+    """
+    if water_g:
+        return sum(float(i["g"]) for i in items) + water_g
     hydration = hydration_for(dish_name)
     liquids = set() if file_stem in WATER_IS_EATEN else COOKING_LIQUIDS
     return sum(float(i["g"]) * hydration.get(str(i["code"]), 1)
@@ -584,7 +594,8 @@ def serving_targets() -> dict[tuple[str, str], float]:
     sizes: dict[tuple[str, str], list[float]] = defaultdict(list)
     for path in RECIPES_DIR.glob("*.json"):
         for recipe in json.loads(path.read_text(encoding="utf-8")):
-            weight = plate_weight(recipe["ingredients"], recipe["name"], path.stem)
+            weight = plate_weight(recipe["ingredients"], recipe["name"], path.stem,
+                                  recipe.get("water_g", 0))
             if weight:
                 sizes[(path.stem, recipe["dish_role"])].append(weight)
     return {k: statistics.median(v) for k, v in sizes.items()}
@@ -740,7 +751,7 @@ def build_draft(spec: dict, url: str, recipe: dict, aliases: dict,
 
     # Servings: the page's yield if it gives a plausible plate, else the
     # catalogue's median serving for this group and role.
-    plate = plate_weight(items, spec["name"], spec["file"]) + drink_water
+    plate = plate_weight(items, spec["name"], spec["file"], drink_water)
     target = float(spec.get("target_g") or targets.get(
         (spec["file"], spec["dish_role"]),
         TARGET_BY_ROLE.get(spec["dish_role"], 200)))
@@ -775,6 +786,7 @@ def build_draft(spec: dict, url: str, recipe: dict, aliases: dict,
                      f"salt per serving, so sodium is not undercounted")
 
     ingredients.sort(key=lambda i: -i["g"])
+    water_g = round(drink_water / servings)
     draft = {
         "name": spec["name"],
         "category": category_for(spec["file"]),
@@ -782,6 +794,7 @@ def build_draft(spec: dict, url: str, recipe: dict, aliases: dict,
         "spice_level": spice_level(lines),
         "tags": derive_tags(ingredients),
         "ingredients": ingredients,
+        **({"water_g": water_g} if water_g else {}),
         "note": "",
         "ref": url,
     }

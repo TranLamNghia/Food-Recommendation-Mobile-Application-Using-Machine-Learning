@@ -99,7 +99,7 @@ ALLERGEN_INGREDIENTS: dict[str, tuple[str, ...]] = {
     "13023": ("Có trứng",),               # mayonnaise
     # Fermented fish and shrimp sauces — nước mắm, mắm ruốc, mắm tôm. Made
     # from anchovy and shrimp, so they carry the seafood allergen, and one
-    # spoonful of seasoning is enough. Seasoning is in 197 of 318 dishes;
+    # spoonful of seasoning is enough. Seasoning is in 329 of 771 dishes;
     # tagging it is the decision the project took knowing that.
     **{code: ("Có hải sản",) for code in (
         "13011", "13012", "13013", "13014",
@@ -331,6 +331,13 @@ def compose(recipe: dict, fct: dict[str, dict]) -> tuple[dict, list[str]]:
         warnings.append(
             "MISSING HIGH-PURINE TAG: " + ", ".join(sorted(set(purine_src)))
         )
+
+    # Water in a drink or a chè: part of the serving's weight, no nutrients.
+    # Kept out of the ingredients so no fake FCT code reaches the sums.
+    water = float(recipe.get("water_g") or 0)
+    if water:
+        weight += water
+        parts.append(f"nước {water:g}g")
 
     row.update({
         "name": recipe["name"],
