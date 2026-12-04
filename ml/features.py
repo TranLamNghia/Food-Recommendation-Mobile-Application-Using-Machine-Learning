@@ -47,7 +47,31 @@ from typing import Any, Iterable, Sequence
 #: v1 -> v2: the "sweetness" dimension changed from `sugar_g / carbs_g` to
 #: **sugar density** `sugar_g / serving_size_g`, then min-max normalised. The
 #: reasoning is in `Food.sugar_density`.
+#:
+#: This is the version of the **food vector** — the thing `FeatureSpace`
+#: builds and `PreferenceProfile` lives in. It is NOT the version of the
+#: model's input row; see `MODEL_INPUT_VERSION`.
 FEATURE_VERSION = "v2"
+
+#: Bumped whenever the **model input row** changes — the row
+#: `ml.dataset.build_feature_row` emits, which is the food vector plus the
+#: user block plus the cross terms. Stored in `ml_models.feature_version`
+#: and checked by `serve.load_active_model`.
+#:
+#: v2 -> v3: `food.popularity` left the row. The measurement that removed it
+#: is in `build_feature_row`.
+#:
+#: **Why this is a separate constant.** It used to be the same one, and
+#: bumping it for this change threw away every stored `PreferenceProfile`:
+#: `serve.load_preference_profile` refuses a profile whose stamp differs, so
+#: all 50 simulated people dropped from `hybrid`/`content` to `cold` in one
+#: step. That is the right guard against a changed **food vector** and the
+#: wrong one here, because the food vector did not change — only what the
+#: model is fed did. In production the same bump would have deleted the
+#: learned taste of every user who had one, silently, as a side effect of a
+#: change to a model input. The guard a profile needs is its dimension
+#: count, which `load_preference_profile` already checks separately.
+MODEL_INPUT_VERSION = "v3"
 
 #: Spice runs 0-3 (`foods.spice_level`); divide by this to land in [0, 1].
 MAX_SPICE_LEVEL = 3

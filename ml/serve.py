@@ -57,7 +57,13 @@ from . import scoring
 from .dataset import UserProfile, build_feature_row, feature_names, load_user_profiles
 from .db import connect, use_utf8
 from .f1_filter import allowed_foods
-from .features import FEATURE_VERSION, FeatureSpace, Food, load_foods
+from .features import (
+    FEATURE_VERSION,
+    MODEL_INPUT_VERSION,
+    FeatureSpace,
+    Food,
+    load_foods,
+)
 from .rocchio import (
     PreferenceProfile,
     alpha,
@@ -126,10 +132,15 @@ def load_active_model(
         return None, f"{len(rows)} models share is_active = 1 ({names})"
 
     d = rows[0]
-    if d["feature_version"] != FEATURE_VERSION:
+    # `MODEL_INPUT_VERSION`, not `FEATURE_VERSION`: what has to match here is
+    # the shape of the row the model is fed, which is wider than the food
+    # vector. Checking the food-vector version instead would let a model
+    # trained on a different input row load because the vectors still agree.
+    if d["feature_version"] != MODEL_INPUT_VERSION:
         return None, (
-            f"model {d['version']!r} belongs to feature version "
-            f"{d['feature_version']!r}, the code is at {FEATURE_VERSION!r}"
+            f"model {d['version']!r} belongs to model input version "
+            f"{d['feature_version']!r}, the code is at "
+            f"{MODEL_INPUT_VERSION!r}"
         )
 
     path = ROOT / d["artifact_path"]
@@ -334,7 +345,6 @@ def recommend(
                 health,
                 profile.weights,
                 space.encode(food),
-                popularity.get(food.id, 0.0),
                 expected_length=len(names),
             )
             for food in candidate_foods

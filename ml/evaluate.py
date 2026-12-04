@@ -303,16 +303,6 @@ def _train_fold(
     return model, scaler
 
 
-def _popularity_column(fs: FeatureSet) -> int:
-    """The position of the `food.popularity` column in the feature matrix.
-
-    Looked up **by name** rather than counted by hand: adding a dimension to
-    the food vector shifts this column, and a hard-coded index would silently
-    overwrite a different feature.
-    """
-    return fs.feature_names.index("food.popularity")
-
-
 def evaluate_fold(
     fs: FeatureSet, algorithm: str, fold: int, seed: int
 ) -> dict[tuple[str, str, int], float]:
@@ -353,8 +343,11 @@ def evaluate_fold(
     # `popularity` still reached nDCG@5 = 0.796 and the model's AUC jumped
     # from 0.48 to 0.67.
     #
-    # It is also written over the matrix's `food.popularity` column, because
-    # the model uses that feature and leaks along with it.
+    # Only the `popularity` and `rule_based` variants read this now. Until
+    # feature version v3 it was also written over the matrix's
+    # `food.popularity` column, because the model used that feature and
+    # leaked along with it; the column is gone — see `build_feature_row` for
+    # the measurement that removed it — so the matrix needs no repair.
     popularity_by_food = popularity.from_samples(
         fs.user_id,
         fs.food_id,
@@ -364,9 +357,6 @@ def evaluate_fold(
         positive_threshold=LIKE_THRESHOLD,
     )
     X = np.asarray(fs.X, dtype=float)
-    X[:, _popularity_column(fs)] = [
-        popularity_by_food.get(f, 0.0) for f in fs.food_id
-    ]
 
     model, scaler = _train_fold(fs, algorithm, train, seed, X)
 

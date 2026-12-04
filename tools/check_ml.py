@@ -78,6 +78,7 @@ from ml.evaluate import (  # noqa: E402
 )
 from ml.features import (  # noqa: E402
     FEATURE_VERSION,
+    MODEL_INPUT_VERSION,
     FeatureSpace,
     Food,
     cosine_similarity,
@@ -306,7 +307,23 @@ def check_feature_vector() -> None:
         ValueError,
         "scaler_params with the wrong feature version raises ValueError",
     )
-    check(FEATURE_VERSION == "v2", "the current feature version is v2")
+    check(FEATURE_VERSION == "v2", "the food-vector version is v2")
+    check(MODEL_INPUT_VERSION == "v3", "the model-input version is v3")
+    # The two must be free to differ, which is the whole reason there are
+    # two of them: the model input row changed at v3 while the food vector
+    # did not, and tying them together threw away every stored
+    # `PreferenceProfile` (see `MODEL_INPUT_VERSION` for what that did).
+    check(
+        FEATURE_VERSION != MODEL_INPUT_VERSION,
+        "and they are allowed to differ — they currently do",
+    )
+    # A profile is stamped with the FOOD VECTOR version, so a change to the
+    # model's input row must leave a stored profile loadable.
+    check(
+        empty_profile(FeatureSpace.from_params(space.params()))
+        .to_json()["feature_version"] == FEATURE_VERSION,
+        "a profile carries the food-vector version, not the model-input one",
+    )
 
 
 def check_cosine() -> None:

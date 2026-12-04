@@ -188,7 +188,6 @@ def feature_names(space: FeatureSpace) -> list[str]:
     return (
         user_block_names()
         + [f"food.{label}" for label in space.labels]
-        + ["food.popularity"]
         + ["cross.cos"]
         + [f"cross.prod.{label}" for label in space.labels]
     )
@@ -198,7 +197,6 @@ def build_feature_row(
     profile: UserProfile,
     p_u: Sequence[float],
     food_vector: Sequence[float],
-    popularity: float,
     *,
     expected_length: int | None = None,
 ) -> list[float]:
@@ -211,11 +209,36 @@ def build_feature_row(
     — the same class of bug as the Dart and Python feature extractors
     drifting apart, and just as silent: the matrix still has the right number
     of columns and the model still returns a probability.
+
+    ## `food.popularity` was a column here until feature version v3
+
+    It was dropped, and the measurement that settled it is worth keeping:
+    with `popularity_score` non-zero on **45 of 771 foods** — exactly the
+    foods the survey deck covered — the column is not a popularity signal at
+    all. It is an indicator for *has anybody ever been asked about this
+    dish*, and the model used it that way. Driven through `POST /plan` over
+    the 50 simulated people, the 432 dishes added in December took **0.0 %**
+    of each user's top 20 by model score, against **13.9 %** for the same
+    configuration before the column was filled in and **65.6 %** where the
+    latent taste vectors in `data/survey/mo_phong/khau_vi_that.json` put
+    them.
+
+    It looked like an improvement by every number a training run prints:
+    `mae` fell from 0.2807 to 0.2585. That gain is the model learning "a
+    dish somebody was asked about is a dish somebody liked", which is true
+    of this dataset and says nothing about taste — and it was invisible in
+    the holdout figure because the holdout is drawn from the same 45 dishes.
+
+    `foods.popularity_score` is still computed and still used: Stage 0 ranks
+    with `w*popularity + (1-w)*macro_fit` for people who have no signals
+    yet, and `ml/evaluate.py` keeps the `popularity` baseline that §10.1
+    requires. Only the **model input** lost it, so the stage that has no
+    other information can use it while the stage that does cannot lean on
+    it.
     """
     row = (
         _user_block(profile)
         + list(food_vector)
-        + [popularity]
         + [cosine_similarity(p_u, food_vector)]
         + [a * b for a, b in zip(p_u, food_vector)]
     )
@@ -343,7 +366,6 @@ def load_feature_set(
             profile,
             p_u,
             vector,
-            float(d["popularity_score"]),
             expected_length=len(names),
         )
 
