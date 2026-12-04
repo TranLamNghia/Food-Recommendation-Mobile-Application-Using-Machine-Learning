@@ -49,7 +49,7 @@ _checks = 0
 #: Sections this run did not test, so the conclusion cannot claim a
 #: coverage it did not have. Skipping is deliberate — see §7.4.1 — but a
 #: `[skip]` line scrolls away while the last line gets read and quoted,
-#: and "575/575, 39 endpoints" over a run that tested 245 checks is the
+#: and "608/608, 41 endpoints" over a run that tested 245 checks is the
 #: sort of green that hides a regression.
 _skipped: list[str] = []
 
@@ -3003,6 +3003,157 @@ def run(args: argparse.Namespace, email: str) -> int:
     for f in mails_to(email):
         f.unlink()
 
+    # -- 7.11.1 / 7.11.2 the admin catalogue -----------------------------
+    #
+    # The role gate is unit-tested in `AdminOnlyTests`, but only a real
+    # request proves the `role` claim survives the JwtBearer layer: with
+    # claim mapping left on, `User.FindFirst("role")` returns null at
+    # runtime while every unit test still passes, and the gate then refuses
+    # the administrator it was built for.
+    print("\n\u00a77.11.1  GET /admin/foods")
+
+    status, body = call("GET", "/admin/foods")
+    equals("401 without a token", status, 401)
+
+    status, body = call("GET", "/admin/foods", token=token)
+    equals("403 for a signed-in ordinary user", status, 403)
+    equals("and the code the admin page branches on",
+           error_code(body), "ADMIN_REQUIRED")
+
+    # Promote, then log in AGAIN. The role travels in the access token, so
+    # the token obtained before the promotion still says `user` — which is
+    # the documented behaviour (§7.11: the role is read from the signed
+    # token, not re-queried), and worth asserting rather than assuming.
+    sql("UPDATE users SET role = 'admin' WHERE id = %s", (uid,))
+    status, body = call("GET", "/admin/foods", token=token)
+    equals("the OLD token still says user, so still 403", status, 403)
+
+    status, body = call("POST", "/auth/login",
+                        {"email": email, "password": password})
+    equals("200 logging in again", status, 200)
+    admin_token = (body or {}).get("accessToken")
+    check("a token was issued", bool(admin_token))
+
+    status, page = call("GET", "/admin/foods?pageSize=5", token=admin_token)
+    equals("200 for an admin", status, 200)
+    page = page or {}
+    equals("pageSize is honoured", len(page.get("items") or []), 5)
+    equals("page 1", page.get("page"), 1)
+    total_sql = sql("SELECT COUNT(*) FROM foods")[0][0]
+    equals("totalItems counts every food, retired ones included",
+           page.get("totalItems"), total_sql)
+
+    status, body = call("GET", "/admin/foods?dishRole=khong-co-vai-tro",
+                        token=admin_token)
+    equals("400 for a dishRole outside the enum", status, 400)
+    equals("VALIDATION_FAILED", error_code(body), "VALIDATION_FAILED")
+
+    # `hasMissingNutrition` is the filter the screen is built around, so
+    # both directions are checked against the rows themselves rather than
+    # against a count.
+    status, page = call(
+        "GET", "/admin/foods?hasMissingNutrition=true&pageSize=20",
+        token=admin_token)
+    equals("200", status, 200)
+    rows = (page or {}).get("items") or []
+    check("every row really is missing something",
+          rows and all(r.get("missingNutrients") for r in rows),
+          f"{[r.get('missingNutrients') for r in rows[:3]]}")
+
+    status, page = call(
+        "GET", "/admin/foods?hasMissingNutrition=false&pageSize=20",
+        token=admin_token)
+    equals("200", status, 200)
+    complete = (page or {}).get("items") or []
+    check("and every row of the complement is complete",
+          all(not r.get("missingNutrients") for r in complete),
+          f"{[r.get('missingNutrients') for r in complete[:3]]}")
+
+    print("\n\u00a77.11.2  PUT /admin/foods/{id}")
+    # Edited on the caller's OWN dish from §7.5.3, never on a catalogue
+    # row: this suite runs against the real database, and `cleanup` only
+    # removes what CASCADE reaches from the account.
+    base_dish = {
+        "name": dish_name,
+        "categoryId": category_id,
+        "dishRole": "main",
+        "servingSizeG": 450,
+        "spiceLevel": 1,
+        "isActive": True,
+        "nutrition": {"calories": 480, "proteinG": 24.0, "carbsG": 58.0,
+                      "fatG": 16.0, "fiberG": None, "sugarG": None,
+                      "sodiumMg": None, "purineMg": None},
+        "tagIds": [],
+    }
+
+    status, body = call("PUT", f"/admin/foods/{dish_id}", base_dish,
+                        token=token)
+    equals("403 for a non-admin", status, 403)
+
+    status, body = call("PUT", "/admin/foods/khong-ton-tai", base_dish,
+                        token=admin_token)
+    equals("404 for an unknown id", status, 404)
+
+    # Rename only: no dimension reads the name, so the vector is untouched.
+    renamed = {**base_dish, "name": f"{dish_name} (sua ten)"}
+    status, body = call("PUT", f"/admin/foods/{dish_id}", renamed,
+                        token=admin_token)
+    equals("200", status, 200)
+    body = body or {}
+    equals("renaming leaves the feature vector alone",
+           body.get("featureVectorStale"), False)
+    equals("and names nothing as changed",
+           body.get("changedVectorInputs"), [])
+    equals("the tag set was replaced, so it is now empty",
+           sql("SELECT COUNT(*) FROM food_tags WHERE food_id = %s",
+               (dish_id,))[0][0], 0)
+
+    # Sodium, on the other hand, IS the salty dimension.
+    salted = {**renamed,
+              "nutrition": {**base_dish["nutrition"], "sodiumMg": 900.0}}
+    status, body = call("PUT", f"/admin/foods/{dish_id}", salted,
+                        token=admin_token)
+    equals("200", status, 200)
+    body = body or {}
+    equals("editing sodium makes the vector stale",
+           body.get("featureVectorStale"), True)
+    check("and says which column did it",
+          "sodium_mg" in (body.get("changedVectorInputs") or []),
+          f"{body.get('changedVectorInputs')}")
+    equals("sodium is no longer listed as missing",
+           "sodium_mg" in ((body.get("food") or {}).get("missingNutrients") or []),
+           False)
+    equals("the figure reached the database",
+           sql("SELECT sodium_mg FROM food_nutrition WHERE food_id = %s",
+               (dish_id,))[0][0], 900.000)
+
+    # Serving size is the denominator of the sweetness dimension, so it
+    # moves the vector even with every gram figure unchanged.
+    resized = {**salted, "servingSizeG": 500}
+    status, body = call("PUT", f"/admin/foods/{dish_id}", resized,
+                        token=admin_token)
+    equals("200", status, 200)
+    check("serving size alone makes the vector stale",
+          "serving_size_g" in ((body or {}).get("changedVectorInputs") or []),
+          f"{(body or {}).get('changedVectorInputs')}")
+
+    # Retiring is the catalogue's soft delete, and the row stays.
+    retired = {**resized, "isActive": False}
+    status, body = call("PUT", f"/admin/foods/{dish_id}", retired,
+                        token=admin_token)
+    equals("200", status, 200)
+    equals("isActive is now false", ((body or {}).get("food") or {}).get("isActive"),
+           False)
+    equals("but the row is still there",
+           sql("SELECT COUNT(*) FROM foods WHERE id = %s", (dish_id,))[0][0], 1)
+
+    # Put the account back to `user`. It is deleted moments later anyway,
+    # but a suite that leaves an admin behind on a crash has handed out a
+    # role, which is the one piece of litter worth never leaving.
+    sql("UPDATE users SET role = 'user' WHERE id = %s", (uid,))
+    equals("the test account is an ordinary user again",
+           sql("SELECT role FROM users WHERE id = %s", (uid,))[0][0], "user")
+
     # -- Clean up ---------------------------------------------------------
     print()
     cleanup(email, keep=args.keep)
@@ -3018,10 +3169,10 @@ def run(args: argparse.Namespace, email: str) -> int:
               f"the full suite — {len(_skipped)} section(s) were skipped:")
         for name in _skipped:
             print("  -", name)
-        print("So this is not a sign-off on the 39 endpoints. Fix the "
+        print("So this is not a sign-off on the 41 endpoints. Fix the "
               "skips and run it again.")
         return 0
-    print(f"{_checks}/{_checks} checks passed — 39 endpoints behave per the "
+    print(f"{_checks}/{_checks} checks passed — 41 endpoints behave per the "
           f"specification against the real database.")
     return 0
 
