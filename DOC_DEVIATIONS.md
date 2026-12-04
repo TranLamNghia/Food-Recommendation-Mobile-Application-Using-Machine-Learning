@@ -55,6 +55,7 @@ Năm endpoint nội bộ thêm so với I1–I4 của §6:
 |---|---|---|
 | `ML_UNAVAILABLE` | **Chưa có trong §4** | `503` ở §7.5.1 · §7.5.2 khi ML service không trả lời. §7.6.2 thì vẫn suy giảm mềm sang `rule_based` như tài liệu nói, không đổi. |
 | `VALIDATION_FAILED` ở mã `409` | §4 không có mã riêng cho bốn tình huống này | §7.6.2b bữa đã có món ăn rồi · §7.7.2 trùng `(ngày, bữa, món)` · §7.7.3 và §7.7.4 dòng đã bị khóa. Đều là **request đúng cú pháp, bị trạng thái tài nguyên từ chối**, nên `409` chứ không phải `400`, và có `details` nêu tên trường. |
+| `SELF_LOCK_FORBIDDEN` | **Chưa có trong §4** | `409` ở `PATCH /admin/users/{id}` khi quản trị viên tự khóa tài khoản đang dùng. §7.11.4 đòi `409` nhưng không đặt tên mã, và không mã nào sẵn có vừa: đây không phải trùng lặp, không phải thiếu điều kiện tiên quyết, không phải dòng đã khóa. Cần mã riêng vì cách trang quản trị xử lý là riêng — giữ nguyên công tắc và nói ai khác làm được việc đó. |
 | `BLOCK_WOULD_EMPTY_MEAL` | **Chưa có trong §4** — tính năng cũng chưa có | `409` ở `PUT /foods/{id}/mark` khi món bị chặn là món **cuối cùng** của một vai trò mà bữa nào đó bắt buộc phải có. Mã riêng chứ không dùng `RULE_TOO_RESTRICTIVE`: cùng một ngõ cụt nhưng cách gỡ khác nhau — cái này chọn món khác để chặn, cái kia khai báo lại bệnh lý. |
 
 `NO_FEASIBLE_PLAN`, `FEEDBACK_NOT_ALLOWED`, `MEAL_PLAN_EXISTS`,

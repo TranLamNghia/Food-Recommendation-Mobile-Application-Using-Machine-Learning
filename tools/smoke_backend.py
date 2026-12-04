@@ -49,7 +49,7 @@ _checks = 0
 #: Sections this run did not test, so the conclusion cannot claim a
 #: coverage it did not have. Skipping is deliberate — see §7.4.1 — but a
 #: `[skip]` line scrolls away while the last line gets read and quoted,
-#: and "608/608, 41 endpoints" over a run that tested 245 checks is the
+#: and "642/642, 43 endpoints" over a run that tested 245 checks is the
 #: sort of green that hides a regression.
 _skipped: list[str] = []
 
@@ -165,7 +165,8 @@ def cleanup(email: str, *, keep: bool, crashed: bool = False) -> None:
     # for an unknown address still answers 202, and it was left behind by
     # every run until this line.
     delete_accounts(email, f"fits-{email}", f"long-{email}",
-                    f"other-{email}", f"nobody-{email}")
+                    f"other-{email}", f"nobody-{email}",
+                    f"locked-{email}")
     if crashed:
         print(f"\nThe run did not finish — but the test accounts were "
               f"deleted ({email} and its four variants).")
@@ -3154,6 +3155,161 @@ def run(args: argparse.Namespace, email: str) -> int:
     equals("the test account is an ordinary user again",
            sql("SELECT role FROM users WHERE id = %s", (uid,))[0][0], "user")
 
+    print("\n\u00a77.11.3  GET /admin/users")
+
+    status, body = call("GET", "/admin/users")
+    equals("401 without a token", status, 401)
+
+    status, body = call("GET", "/admin/users", token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, page = call("GET", "/admin/users?pageSize=5", token=admin_token)
+    equals("200 for an admin", status, 200)
+    page = page or {}
+    users_total = sql("SELECT COUNT(*) FROM users")[0][0]
+    equals("totalItems counts every account", page.get("totalItems"),
+           users_total)
+    rows = page.get("items") or []
+    check("at most pageSize rows", len(rows) <= 5, f"{len(rows)}")
+
+    # The field list is the specification's privacy promise, so it is
+    # checked as a SET rather than by picking out a few keys: a field added
+    # later to make a screen handier is exactly what this has to catch.
+    if rows:
+        equals("no body measurement or condition field is returned",
+               sorted(rows[0]),
+               sorted(["id", "email", "displayName", "role", "isActive",
+                       "onboardingCompletedAt", "stage", "nSignals",
+                       "createdAt"]))
+
+    # `q` matches a SUBSTRING of the email, per §7.11.3, and by now this
+    # suite has created several accounts sharing this one's stem
+    # (`fits-`, `other-`, `nobody-`). So the assertion is that the account
+    # is found, not that it is alone.
+    status, page = call("GET", f"/admin/users?q={email}", token=admin_token)
+    equals("200", status, 200)
+    found = (page or {}).get("items") or []
+    check("searching by email finds the account",
+          email in [r.get("email") for r in found],
+          f"{[r.get('email') for r in found]}")
+    status, page = call("GET", "/admin/users?q=khong-ai-co-email-nhu-the",
+                        token=admin_token)
+    equals("and finds nothing for an email nobody has",
+           ((page or {}).get("items") or []), [])
+
+    status, body = call("GET", "/admin/users?stage=khong-co", token=admin_token)
+    equals("400 for a stage outside the enum", status, 400)
+    status, body = call("GET", "/admin/users?role=superuser", token=admin_token)
+    equals("400 for a role outside the enum", status, 400)
+
+    # This account swiped during \u00a77.4, so it has a profile row. A brand new
+    # account has none, and `stage` must then be null rather than "cold" —
+    # nothing computed is a different state from computed and empty.
+    has_profile = sql("SELECT COUNT(*) FROM user_preference_profiles "
+                      "WHERE user_id = %s", (uid,))[0][0]
+    status, page = call("GET", f"/admin/users?q={email}", token=admin_token)
+    row = next((r for r in ((page or {}).get("items") or [])
+                if r.get("email") == email), {})
+    if has_profile:
+        check("stage is reported for an account that has a profile",
+              row.get("stage") in ("cold", "content", "hybrid", "ml"),
+              f"{row.get('stage')}")
+    else:
+        equals("stage is null when no profile row exists",
+               row.get("stage"), None)
+        equals("and so is nSignals", row.get("nSignals"), None)
+
+    print("\n\u00a77.11.4  PATCH /admin/users/{id}")
+
+    status, body = call("PATCH", f"/admin/users/{uid}",
+                        {"isActive": False, "reason": "thu"}, token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, body = call("PATCH", "/admin/users/khong-ton-tai",
+                        {"isActive": False, "reason": "thu"},
+                        token=admin_token)
+    equals("404 for an unknown account", status, 404)
+
+    # A second account to lock, so the caller keeps its own access.
+    # Registered through the API rather than inserted, so it has a real
+    # refresh token to revoke. The `locked-` prefix is this section's own —
+    # `other-`, `fits-` and `nobody-` are already taken by earlier
+    # sections, and reusing one answers 409 EMAIL_ALREADY_EXISTS.
+    victim_email = f"locked-{email}"
+    status, body = call("POST", "/auth/register",
+                        {"email": victim_email, "password": password,
+                         "displayName": "Tai khoan bi khoa"})
+    equals("201 registering the second account", status, 201)
+    victim = (body or {}).get("user") or {}
+    victim_id = victim.get("id") or sql(
+        "SELECT id FROM users WHERE email = %s", (victim_email,))[0][0]
+
+    # Checked against the SECOND account, not the caller: the self-lock
+    # refusal is decided first, so aiming this at `uid` would test the
+    # wrong rule and still look green.
+    status, body = call("PATCH", f"/admin/users/{victim_id}",
+                        {"isActive": False}, token=admin_token)
+    equals("400 when locking with no reason", status, 400)
+    equals("VALIDATION_FAILED", error_code(body), "VALIDATION_FAILED")
+    equals("and nothing was locked",
+           sql("SELECT is_active FROM users WHERE id = %s",
+               (victim_id,))[0][0], 1)
+
+    # Locking yourself is the one that has to be refused: it revokes the
+    # caller's own sessions in the same request, so the next call fails and
+    # there may be no other administrator left to undo it.
+    status, body = call("PATCH", f"/admin/users/{uid}",
+                        {"isActive": False, "reason": "tu khoa"},
+                        token=admin_token)
+    equals("409 locking your own account", status, 409)
+    equals("SELF_LOCK_FORBIDDEN", error_code(body), "SELF_LOCK_FORBIDDEN")
+    equals("and the account is untouched",
+           sql("SELECT is_active FROM users WHERE id = %s", (uid,))[0][0], 1)
+    live_before = sql("SELECT COUNT(*) FROM refresh_tokens WHERE user_id = %s "
+                      "AND revoked_at IS NULL", (victim_id,))[0][0]
+    check("it has a live refresh token to revoke", live_before >= 1,
+          f"{live_before}")
+
+    status, body = call("PATCH", f"/admin/users/{victim_id}",
+                        {"isActive": False, "reason": "vi pham"},
+                        token=admin_token)
+    equals("200 locking another account", status, 200)
+    body = body or {}
+    equals("isActive is false in the response",
+           (body.get("user") or {}).get("isActive"), False)
+    equals("sessionsRevoked counts what was live",
+           body.get("sessionsRevoked"), live_before)
+    equals("is_active reached the database",
+           sql("SELECT is_active FROM users WHERE id = %s",
+               (victim_id,))[0][0], 0)
+    equals("every refresh token is revoked",
+           sql("SELECT COUNT(*) FROM refresh_tokens WHERE user_id = %s "
+               "AND revoked_at IS NULL", (victim_id,))[0][0], 0)
+    equals("the row is still there — this is a SOFT delete",
+           sql("SELECT COUNT(*) FROM users WHERE id = %s",
+               (victim_id,))[0][0], 1)
+
+    status, body = call("POST", "/auth/login",
+                        {"email": victim_email, "password": password})
+    equals("a locked account cannot sign in", status, 403)
+    equals("ACCOUNT_DISABLED", error_code(body), "ACCOUNT_DISABLED")
+
+    # Locking twice is not an error. Two administrators pressing the same
+    # button is not a conflict, and the second still wants the sessions gone.
+    status, body = call("PATCH", f"/admin/users/{victim_id}",
+                        {"isActive": False, "reason": "lan hai"},
+                        token=admin_token)
+    equals("200 locking an already-locked account", status, 200)
+
+    status, body = call("PATCH", f"/admin/users/{victim_id}",
+                        {"isActive": True}, token=admin_token)
+    equals("200 unlocking, with no reason needed", status, 200)
+    equals("nothing is revoked on the way back in",
+           (body or {}).get("sessionsRevoked"), 0)
+    status, body = call("POST", "/auth/login",
+                        {"email": victim_email, "password": password})
+    equals("and the account can sign in again", status, 200)
+
     # -- Clean up ---------------------------------------------------------
     print()
     cleanup(email, keep=args.keep)
@@ -3169,10 +3325,10 @@ def run(args: argparse.Namespace, email: str) -> int:
               f"the full suite — {len(_skipped)} section(s) were skipped:")
         for name in _skipped:
             print("  -", name)
-        print("So this is not a sign-off on the 41 endpoints. Fix the "
+        print("So this is not a sign-off on the 43 endpoints. Fix the "
               "skips and run it again.")
         return 0
-    print(f"{_checks}/{_checks} checks passed — 41 endpoints behave per the "
+    print(f"{_checks}/{_checks} checks passed — 43 endpoints behave per the "
           f"specification against the real database.")
     return 0
 
