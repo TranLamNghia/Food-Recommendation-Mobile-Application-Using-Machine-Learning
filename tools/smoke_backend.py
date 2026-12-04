@@ -49,7 +49,7 @@ _checks = 0
 #: Sections this run did not test, so the conclusion cannot claim a
 #: coverage it did not have. Skipping is deliberate — see §7.4.1 — but a
 #: `[skip]` line scrolls away while the last line gets read and quoted,
-#: and "642/642, 43 endpoints" over a run that tested 245 checks is the
+#: and "671/671, 45 endpoints" over a run that tested 245 checks is the
 #: sort of green that hides a regression.
 _skipped: list[str] = []
 
@@ -3310,6 +3310,128 @@ def run(args: argparse.Namespace, email: str) -> int:
                         {"email": victim_email, "password": password})
     equals("and the account can sign in again", status, 200)
 
+    print("\n§7.11.5  GET /admin/stats/users")
+
+    status, body = call("GET", "/admin/stats/users")
+    equals("401 without a token", status, 401)
+    status, body = call("GET", "/admin/stats/users", token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, stats = call("GET", "/admin/stats/users", token=admin_token)
+    equals("200 for an admin", status, 200)
+    stats = stats or {}
+    equals("totalUsers matches the table",
+           stats.get("totalUsers"), sql("SELECT COUNT(*) FROM users")[0][0])
+    equals("empty is false when there are accounts", stats.get("empty"), False)
+
+    # The key sets are the specification's actual contract: §7.11.5 names
+    # the seven source values because an earlier draft invented two that are
+    # not in the ENUM, and a page reading those shows zeros with no error.
+    equals("bySignalSource carries all seven ENUM keys",
+           sorted(stats.get("bySignalSource") or {}),
+           sorted(["feedback", "swipe", "diary", "plan_kept", "plan_replaced",
+                   "plan_skipped", "random_neg"]))
+    equals("byStage carries all four ENUM keys",
+           sorted(stats.get("byStage") or {}),
+           sorted(["cold", "content", "hybrid", "ml"]))
+
+    # Signals are counted from ONE dataset_version. Several have been built,
+    # and summing across them reports a single swipe once per version.
+    version = sql("SELECT dataset_version FROM ml_models WHERE is_active = 1")
+    version = version[0][0] if version else sql(
+        "SELECT dataset_version FROM ml_training_samples "
+        "ORDER BY created_at DESC LIMIT 1")[0][0]
+    swipes_sql = sql("SELECT COUNT(*) FROM ml_training_samples "
+                     "WHERE dataset_version = %s AND source = 'swipe'",
+                     (version,))[0][0]
+    equals("the swipe count is one version's, not every version summed",
+           (stats.get("bySignalSource") or {}).get("swipe"), swipes_sql)
+
+    weeks = stats.get("signalsByWeek") or []
+    check("signalsByWeek is sorted oldest first",
+          [w["week"] for w in weeks] == sorted(w["week"] for w in weeks),
+          f"{[w['week'] for w in weeks][:5]}")
+    check("and every label is an ISO week",
+          all(len(w["week"]) == 8 and w["week"][4:6] == "-W" for w in weeks),
+          f"{[w['week'] for w in weeks][:3]}")
+
+    stage_sum = sum((stats.get("byStage") or {}).values())
+    equals("byStage plus noProfile accounts for everybody",
+           stage_sum + (stats.get("noProfile") or 0), stats.get("totalUsers"))
+
+    pct = stats.get("onboardingCompletionPct")
+    check("onboardingCompletionPct is a percentage",
+          isinstance(pct, (int, float)) and 0 <= pct <= 100, f"{pct}")
+
+    status, body = call("GET", "/admin/stats/users?from=2026-12-31&to=2026-01-01",
+                        token=admin_token)
+    equals("400 when from is after to", status, 400)
+
+    # A window before this project existed has nobody in it, and that has to
+    # come back as `empty: true` rather than as zeros the page would chart.
+    status, body = call("GET", "/admin/stats/users?from=2000-01-01&to=2000-12-31",
+                        token=admin_token)
+    equals("200 for an empty window", status, 200)
+    equals("totalUsers is 0", (body or {}).get("totalUsers"), 0)
+    equals("empty says so", (body or {}).get("empty"), True)
+    equals("and the keys are still all there, at 0",
+           sorted((body or {}).get("byStage") or {}),
+           sorted(["cold", "content", "hybrid", "ml"]))
+
+    print("\n§7.11.6  GET /admin/stats/foods")
+
+    status, body = call("GET", "/admin/stats/foods", token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, fstats = call("GET", "/admin/stats/foods", token=admin_token)
+    equals("200 for an admin", status, 200)
+    fstats = fstats or {}
+
+    # Measured, not quoted: the specification's example block says 318 foods
+    # and 24 spicy ones, which was the catalogue of the day it was written.
+    public_total = sql("SELECT COUNT(*) FROM foods WHERE owner_id IS NULL")[0][0]
+    equals("totalFoods counts the shared catalogue",
+           fstats.get("totalFoods"), public_total)
+    equals("activeFoods is counted apart from the total",
+           fstats.get("activeFoods"),
+           sql("SELECT COUNT(*) FROM foods WHERE owner_id IS NULL "
+               "AND is_active = 1")[0][0])
+    equals("byDishRole carries all seven ENUM keys",
+           sorted(fstats.get("byDishRole") or {}),
+           sorted(["main", "side_protein", "side_veg", "soup", "snack",
+                   "dessert", "drink"]))
+    equals("the roles add up to the total",
+           sum((fstats.get("byDishRole") or {}).values()),
+           fstats.get("totalFoods"))
+    equals("the categories add up to the total",
+           sum(c["count"] for c in fstats.get("byCategory") or []),
+           fstats.get("totalFoods"))
+
+    equals("spiceCoverage is measured",
+           (fstats.get("spiceCoverage") or {}).get("nonZero"),
+           sql("SELECT COUNT(*) FROM foods WHERE owner_id IS NULL "
+               "AND spice_level > 0")[0][0])
+    equals("missingNutrition counts purine against the catalogue",
+           (fstats.get("missingNutrition") or {}).get("purine_mg"),
+           sql("SELECT COUNT(*) FROM foods f LEFT JOIN food_nutrition n "
+               "ON n.food_id = f.id WHERE f.owner_id IS NULL "
+               "AND n.purine_mg IS NULL")[0][0])
+
+    scored = sql("SELECT COUNT(*) FROM foods WHERE owner_id IS NULL "
+                 "AND popularity_score > 0")[0][0]
+    equals("popularityCoverage is measured",
+           (fstats.get("popularityCoverage") or {}).get("nonZero"), scored)
+    # A conclusion, not an empty cell: with the column non-zero on only the
+    # surveyed dishes, ranking by it sorts by "was this dish asked about".
+    usable = fstats.get("popularityUsable")
+    check("popularityUsable is a bool", isinstance(usable, bool), f"{usable}")
+    if usable is False:
+        check("and it explains itself rather than leaving a blank",
+              bool(fstats.get("popularityNote")), f"{fstats.get('popularityNote')}")
+    else:
+        equals("no note is needed when it IS usable",
+               fstats.get("popularityNote"), None)
+
     # -- Clean up ---------------------------------------------------------
     print()
     cleanup(email, keep=args.keep)
@@ -3325,10 +3447,10 @@ def run(args: argparse.Namespace, email: str) -> int:
               f"the full suite — {len(_skipped)} section(s) were skipped:")
         for name in _skipped:
             print("  -", name)
-        print("So this is not a sign-off on the 43 endpoints. Fix the "
+        print("So this is not a sign-off on the 45 endpoints. Fix the "
               "skips and run it again.")
         return 0
-    print(f"{_checks}/{_checks} checks passed — 43 endpoints behave per the "
+    print(f"{_checks}/{_checks} checks passed — 45 endpoints behave per the "
           f"specification against the real database.")
     return 0
 
