@@ -56,6 +56,17 @@ public interface IMlClient
         MlCandidateCountRequest request, CancellationToken ct = default);
 
     /// <summary>
+    /// What an UNSAVED condition rule would leave of the catalogue — the
+    /// dry run §7.11.8 requires before a rule may be stored.
+    ///
+    /// <para>It lives in the ML service because F1 does: evaluating a
+    /// hypothetical rule in C# would be a second implementation of the
+    /// safety filter, and the second one is the one nothing compares.</para>
+    /// </summary>
+    Task<MlResult<MlRulePreviewResponse>> RulePreviewAsync(
+        MlRulePreviewRequest request, CancellationToken ct = default);
+
+    /// <summary>
     /// §7.5 — which of these foods the F1 filter excludes for this user, and
     /// under which rule. Cheaper than <see cref="PredictAsync"/> when only
     /// safety is wanted: nothing is scored and no model is loaded.
@@ -207,6 +218,12 @@ public sealed class MlClient : IMlClient
         MlCandidateCountRequest request, CancellationToken ct = default)
         => SendAsync<MlCandidateCountResponse>(
             HttpMethod.Post, "candidates/count", request,
+            needsKey: true, ct);
+
+    public Task<MlResult<MlRulePreviewResponse>> RulePreviewAsync(
+        MlRulePreviewRequest request, CancellationToken ct = default)
+        => SendAsync<MlRulePreviewResponse>(
+            HttpMethod.Post, "condition-rules/preview", request,
             needsKey: true, ct);
 
     public Task<MlResult<MlDailyLimitsResponse>> DailyLimitsAsync(

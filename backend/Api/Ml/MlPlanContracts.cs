@@ -588,3 +588,62 @@ public sealed record MlDailyLimitsResponse
 
     public int ElapsedMs { get; init; }
 }
+
+/// <summary>
+/// A condition rule as it <b>would</b> be saved, for the dry run behind
+/// §7.11.8's <c>422 RULE_TOO_RESTRICTIVE</c>.
+///
+/// <para>The field names are <c>condition_rules</c>' columns, and that is
+/// deliberate: this is the row itself, not a friendlier shape over it, so a
+/// rule the database would refuse is refused by the preview too instead of
+/// being quietly translated into one it accepts.</para>
+/// </summary>
+public sealed record MlRulePreviewRequest
+{
+    public uint ConditionId { get; init; }
+
+    /// <summary>
+    /// The rule being replaced, when previewing an edit. Null means a new
+    /// rule, and the preview then measures it <b>beside</b> whatever the
+    /// condition already has — right for an addition, wrong for an edit,
+    /// which is why it is sent.
+    /// </summary>
+    public string? RuleId { get; init; }
+
+    public string RuleType { get; init; } = string.Empty;
+    public uint? TagId { get; init; }
+    public string? Nutrient { get; init; }
+    public string? Comparator { get; init; }
+    public decimal? Threshold { get; init; }
+    public string Scope { get; init; } = "per_serving";
+    public string SeverityMin { get; init; } = "mild";
+    public bool IsHard { get; init; } = true;
+    public decimal? Penalty { get; init; }
+    public string EvidenceLevel { get; init; } = string.Empty;
+    public string? Note { get; init; }
+}
+
+/// <summary>What the catalogue would look like under a previewed rule.</summary>
+public sealed record MlRulePreviewResponse
+{
+    public int NFoodsTotal { get; init; }
+    public int NFoods { get; init; }
+
+    /// <summary>
+    /// Per <c>dish_role</c> — the figure that binds. 300 dishes left with 0
+    /// of them <c>side_protein</c> cannot assemble lunch, and the total
+    /// alone hides that entirely.
+    /// </summary>
+    public IReadOnlyDictionary<string, int> ByRole { get; init; }
+        = new Dictionary<string, int>();
+
+    /// <summary>
+    /// Required roles left empty. Non-empty is what turns the save into a
+    /// refusal.
+    /// </summary>
+    public IReadOnlyList<string> EmptyRequiredRoles { get; init; } = [];
+
+    public int AffectedUsers { get; init; }
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+    public int ElapsedMs { get; init; }
+}

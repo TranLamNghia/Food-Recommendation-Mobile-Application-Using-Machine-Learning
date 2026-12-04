@@ -49,7 +49,7 @@ _checks = 0
 #: Sections this run did not test, so the conclusion cannot claim a
 #: coverage it did not have. Skipping is deliberate — see §7.4.1 — but a
 #: `[skip]` line scrolls away while the last line gets read and quoted,
-#: and "671/671, 45 endpoints" over a run that tested 245 checks is the
+#: and "701/701, 47 endpoints" over a run that tested 245 checks is the
 #: sort of green that hides a regression.
 _skipped: list[str] = []
 
@@ -3432,6 +3432,143 @@ def run(args: argparse.Namespace, email: str) -> int:
         equals("no note is needed when it IS usable",
                fstats.get("popularityNote"), None)
 
+    print("\n§7.11.7  GET /admin/conditions")
+
+    status, body = call("GET", "/admin/conditions")
+    equals("401 without a token", status, 401)
+    status, body = call("GET", "/admin/conditions", token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, conditions = call("GET", "/admin/conditions", token=admin_token)
+    equals("200 for an admin", status, 200)
+    conditions = conditions or []
+    equals("every condition is returned",
+           len(conditions), sql("SELECT COUNT(*) FROM conditions")[0][0])
+    rule_total = sum(len(c.get("rules") or []) for c in conditions)
+    equals("and every rule, attached to its condition",
+           rule_total, sql("SELECT COUNT(*) FROM condition_rules")[0][0])
+
+    # `evidenceLevel` is not decoration: only a `published` rule can cite a
+    # source in the report, and the schema ties the level to the rule type.
+    all_rules = [r for c in conditions for r in c.get("rules") or []]
+    check("every rule carries an evidence level",
+          all(r.get("evidenceLevel") in
+              ("definitional", "published", "derived", "unsupported")
+              for r in all_rules),
+          f"{[r.get('evidenceLevel') for r in all_rules[:5]]}")
+    check("a tag rule is definitional, a numeric one never is",
+          all((r["evidenceLevel"] == "definitional")
+              == (r["ruleType"] in ("exclude_tag", "require_tag"))
+              for r in all_rules),
+          f"{[(r['ruleType'], r['evidenceLevel']) for r in all_rules[:5]]}")
+    check("a tag rule resolves its tag name",
+          all(r.get("tagName") for r in all_rules
+              if r["ruleType"] in ("exclude_tag", "require_tag")),
+          f"{[(r['ruleType'], r.get('tagName')) for r in all_rules[:5]]}")
+
+    hyper = next((c for c in conditions if c.get("code") == "hypertension"),
+                 None)
+    check("conditions are keyed by a stable code, not only a name",
+          hyper is not None, f"{[c.get('code') for c in conditions][:6]}")
+    if hyper:
+        equals("affectedUsers is counted from user_conditions",
+               hyper.get("affectedUsers"),
+               sql("SELECT COUNT(*) FROM user_conditions WHERE condition_id = %s",
+                   (hyper["id"],))[0][0])
+
+    print("\n§7.11.8  PUT /admin/condition-rules/{id}")
+
+    cond_id = hyper["id"] if hyper else sql(
+        "SELECT id FROM conditions LIMIT 1")[0][0]
+    new_rule_id = str(uuid.uuid4())
+    sane = {
+        "conditionId": cond_id,
+        "ruleType": "nutrient_limit",
+        "nutrient": "sodium_mg",
+        "comparator": "lte",
+        "threshold": 2000,
+        "scope": "per_serving",
+        "severityMin": "severe",
+        "isHard": True,
+        "evidenceLevel": "derived",
+        "note": "Kiem thu smoke, se xoa",
+    }
+
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}", sane,
+                        token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}",
+                        {**sane, "conditionId": 999999}, token=admin_token)
+    equals("400 for an unknown condition", status, 400)
+
+    # A malformed rule is a 400, not a 422: the schema's CHECK refuses it,
+    # and the fix is a different one from "workable but too strict".
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}",
+                        {**sane, "tagId": 1}, token=admin_token)
+    equals("400 for a nutrient_limit carrying a tagId", status, 400)
+    equals("VALIDATION_FAILED", error_code(body), "VALIDATION_FAILED")
+    equals("and nothing was stored",
+           sql("SELECT COUNT(*) FROM condition_rules WHERE id = %s",
+               (new_rule_id,))[0][0], 0)
+
+    # The one this endpoint exists for. A 1 mg sodium limit leaves nothing
+    # in four required roles, so Step 4 could not assemble a day at all —
+    # and storing it would surface as NO_FEASIBLE_PLAN the next morning,
+    # per affected user, with nothing linking the two events.
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}",
+                        {**sane, "threshold": 1}, token=admin_token)
+    equals("422 for a rule that empties a required role", status, 422)
+    equals("RULE_TOO_RESTRICTIVE", error_code(body), "RULE_TOO_RESTRICTIVE")
+    equals("and it was NOT stored",
+           sql("SELECT COUNT(*) FROM condition_rules WHERE id = %s",
+               (new_rule_id,))[0][0], 0)
+
+    rules_before = sql("SELECT COUNT(*) FROM condition_rules")[0][0]
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}", sane,
+                        token=admin_token)
+    equals("200 for a workable rule", status, 200)
+    body = body or {}
+    equals("it was stored",
+           sql("SELECT COUNT(*) FROM condition_rules WHERE id = %s",
+               (new_rule_id,))[0][0], 1)
+    equals("as one new row, not two",
+           sql("SELECT COUNT(*) FROM condition_rules")[0][0],
+           rules_before + 1)
+
+    impact = body.get("impact") or {}
+    check("the impact names the dishes left per role",
+          bool(impact.get("foodsRemaining")), f"{impact}")
+    equals("no required role is empty, which is why it saved",
+           impact.get("emptyRequiredRoles"), [])
+    equals("affectedUsers is reported",
+           impact.get("affectedUsers"),
+           sql("SELECT COUNT(*) FROM user_conditions WHERE condition_id = %s",
+               (cond_id,))[0][0])
+    check("plansToRegenerate is a count",
+          isinstance(impact.get("plansToRegenerate"), int),
+          f"{impact.get('plansToRegenerate')}")
+    equals("the saved rule is echoed back",
+           (body.get("rule") or {}).get("threshold"), 2000.0)
+
+    # Editing it sends the ruleId, so the preview measures the RESULT of the
+    # edit rather than the old rule and the new one applying at once.
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}",
+                        {**sane, "threshold": 1800}, token=admin_token)
+    equals("200 editing the same rule", status, 200)
+    equals("still one row", sql("SELECT COUNT(*) FROM condition_rules")[0][0],
+           rules_before + 1)
+    equals("the new threshold reached the database",
+           float(sql("SELECT threshold FROM condition_rules WHERE id = %s",
+                     (new_rule_id,))[0][0]), 1800.0)
+
+    # The preview must leave nothing behind. It applies the rule inside a
+    # transaction it always rolls back, and a leak here would be a live
+    # medical rule nobody asked for.
+    sql("DELETE FROM condition_rules WHERE id = %s", (new_rule_id,))
+    equals("the smoke rule is removed, so the table is as it was",
+           sql("SELECT COUNT(*) FROM condition_rules")[0][0], rules_before)
+
     # -- Clean up ---------------------------------------------------------
     print()
     cleanup(email, keep=args.keep)
@@ -3447,10 +3584,10 @@ def run(args: argparse.Namespace, email: str) -> int:
               f"the full suite — {len(_skipped)} section(s) were skipped:")
         for name in _skipped:
             print("  -", name)
-        print("So this is not a sign-off on the 45 endpoints. Fix the "
+        print("So this is not a sign-off on the 47 endpoints. Fix the "
               "skips and run it again.")
         return 0
-    print(f"{_checks}/{_checks} checks passed — 45 endpoints behave per the "
+    print(f"{_checks}/{_checks} checks passed — 47 endpoints behave per the "
           f"specification against the real database.")
     return 0
 
