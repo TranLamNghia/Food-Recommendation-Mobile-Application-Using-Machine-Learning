@@ -256,6 +256,7 @@ def random_negatives(
     ratio: float,
     seed: int,
     latest_signal_at: dict[str, datetime],
+    pool: str = "catalogue",
 ) -> list[Sample]:
     """`random_neg` — foods **never shown** to that person.
 
@@ -314,6 +315,38 @@ def random_negatives(
     layer, placed **before** every model. Having the model re-learn the same
     exclusion makes it do another layer's job by a softer mechanism, in
     exchange for an evaluation figure higher than the truth.
+
+    ## Which pool — `catalogue` (default) or `shown`
+
+    `pool` decides where a negative may be drawn from, and the choice is a
+    **trade, not a fix**. Both sides of it are measured.
+
+    `catalogue` draws from all 771 public foods. That is the standard
+    implicit-feedback treatment of an unobserved item as a weak negative,
+    and it keeps the count proportional to `n_signals`, which is what the
+    section above exists to protect.
+
+    It has a cost that only showed up once the catalogue grew to 771 foods
+    with signals still covering 45 of them. Every one of the 500 `v4` rows
+    touching a food added in December is a negative — **no positives at
+    all** — so the model learns that the feature region those foods occupy
+    is disliked, when all that is true is that nobody has been asked. Driven
+    through `POST /plan` over the 50 simulated people, the new foods take
+    **13.9 %** of each user's top 20 by model score where the latent taste
+    vectors in `data/survey/mo_phong/khau_vi_that.json` put them at
+    **65.6 %**. The model is not being cautious about them, it is wrong
+    about them.
+
+    `shown` draws only from foods somebody has been shown, so positives and
+    negatives come from one pool and the model is left agnostic outside it.
+    The cost is the count: each person has seen about 35 of the 45 covered
+    foods, so there are only about 10 left to draw from where `ratio = 0.5`
+    asks for 18. Proportionality breaks, and with it the protection the
+    section above describes — `user.n_signals` can become the strongest
+    feature again.
+
+    Neither setting is free, which is why the default stays `catalogue`: it
+    is the one every figure in `docs/ML_PIPELINE.md` was measured on.
     """
     if fixed_count is None and ratio <= 0:
         raise ValueError("either `fixed_count` or a positive `ratio` is required")
@@ -325,6 +358,13 @@ def random_negatives(
             "ORDER BY id"
         )
         every_food = [d["id"] for d in cur.fetchall()]
+
+    if pool == "shown":
+        # Only foods SOMEBODY has been shown. See the `## Which pool` note
+        # above: this keeps the guess inside the region the signals cover,
+        # at the cost of far fewer negatives.
+        covered = {f for shown in already_shown.values() for f in shown}
+        every_food = [f for f in every_food if f in covered]
 
     result: list[Sample] = []
     # Cached per condition set, not per user: 50 users usually share only a
@@ -603,6 +643,7 @@ def build(
     n_folds: int,
     seed: int,
     apply: bool,
+    neg_pool: str = "catalogue",
 ) -> int:
     foods, report = load_foods(cn)
     report.print_report()
@@ -632,6 +673,7 @@ def build(
         ratio=negative_ratio,
         seed=seed,
         latest_signal_at=latest_signal_at,
+        pool=neg_pool,
     )
 
     everything = [*feedback, *swipes, *diary, *plans, *negatives]
@@ -718,6 +760,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         dest="negative_ratio",
         help="negatives = this ratio x that person's signal count (default 0.5)",
     )
+    parser.add_argument(
+        "--neg-pool",
+        choices=("catalogue", "shown"),
+        default="catalogue",
+        dest="neg_pool",
+        help="where a random negative may come from: the whole catalogue "
+             "(default), or only foods somebody has been shown. See "
+             "`random_negatives` — it is a trade, not a fix",
+    )
     parser.add_argument("--folds", type=int, default=5, help="fold count (default 5)")
     parser.add_argument("--seed", type=int, default=42, help="seed (default 42)")
     parser.add_argument(
@@ -741,6 +792,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             n_folds=t.folds,
             seed=t.seed,
             apply=t.apply,
+            neg_pool=t.neg_pool,
         )
     finally:
         cn.close()

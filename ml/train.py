@@ -69,7 +69,7 @@ from .dataset import (
     summary,
 )
 from .db import connect, use_utf8
-from .features import FEATURE_VERSION
+from .features import MODEL_INPUT_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
 ARTIFACT_DIR = ROOT / "ml" / "artifacts"
@@ -208,6 +208,14 @@ def train_one(
         )
 
     X = np.asarray(fs.X, dtype=float)
+
+    # No popularity column to repair here. `foods.popularity_score` is
+    # derived from every user's swipes while this split is by user, so had
+    # the model kept reading it as a feature, the reported `mae` would be
+    # better than anything production can do — and better for a reason
+    # nobody would see, because the column looks like a property of the
+    # food. It was dropped from the feature row in feature version v3 for a
+    # worse reason than the leak; `dataset.build_feature_row` has it.
     y_class = np.asarray(fs.y_class, dtype=int)
     y = np.asarray(fs.y, dtype=float)
     w = np.asarray(fs.sample_weight, dtype=float)
@@ -237,7 +245,7 @@ def train_one(
     }
 
     scaler_params = {
-        "feature_version": FEATURE_VERSION,
+        "feature_version": MODEL_INPUT_VERSION,
         "kind": "StandardScaler",
         "mean": scaler.mean_.tolist(),
         "scale": scaler.scale_.tolist(),
@@ -253,7 +261,7 @@ def train_one(
             {
                 "version": version,
                 "algorithm": algorithm,
-                "feature_version": FEATURE_VERSION,
+                "feature_version": MODEL_INPUT_VERSION,
                 "dataset_version": dataset,
                 "scaler": scaler,
                 "model": model,
@@ -297,7 +305,7 @@ def write_model(cn, result: TrainResult, dataset: str, activate: bool) -> int:
             (
                 result.version,
                 result.algorithm,
-                FEATURE_VERSION,
+                MODEL_INPUT_VERSION,
                 dataset,
                 json.dumps(HYPERPARAMS[result.algorithm], ensure_ascii=False),
                 json.dumps(result.scaler_params, ensure_ascii=False),

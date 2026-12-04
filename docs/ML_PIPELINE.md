@@ -1373,7 +1373,7 @@ mà chúng đã do trình nạp lọc F1 từ trước, nên món bị chặn kh
 
 #### Bảng Chương 3 sau khi có ràng buộc
 
-2642 mẫu (swipe 1762 + random_neg 880) · 52 đặc trưng · 50 người · 5 fold:
+2642 mẫu (swipe 1762 + random_neg 880) · **51** đặc trưng · 50 người · 5 fold:
 
 | phương án | nDCG@5 | nDCG@10 | P@5 | MAP | AUC | F1 |
 |---|---|---|---|---|---|---|
@@ -1399,6 +1399,75 @@ không cá nhân hóa — phần "ai cũng không thích mấy món này" đã b
 đó chính là phần mà độ phổ biến bắt được.
 
 ---
+
+### 11.8 `food.popularity` bị bỏ khỏi đầu vào mô hình — phiên bản `v3`
+
+Mục này ghi lại một phép sửa **làm mọi con số xấu đi và vẫn đúng**, nên nó là
+ví dụ rõ nhất trong tài liệu về việc tại sao không được tin vào `mae` một mình.
+
+**Bối cảnh.** Cột `foods.popularity_score` bằng 0 cho cả 771 món suốt từ khi
+có lược đồ (mục 12.2). Ngày 2026-12-04 nó được tính lần đầu bằng
+`tools/update_popularity.py`: **45 món có tín hiệu**, cao nhất `Bắp cải tím
+luộc` 0,5215 trên 33/50 lượt thích. 726 món còn lại vẫn 0.
+
+**Mọi chỉ số đều tốt lên.** Huấn luyện lại ngay sau đó, `gradient_boosting`
+có `mae` rơi từ **0,2807 xuống 0,2585**, và `food.popularity` lên thành đặc
+trưng mạnh nhất của `logistic_regression` (+0,363).
+
+**Và hệ thống hỏng hẳn.** Đo qua `POST /plan` trên 50 người mô phỏng, tỷ lệ
+món mới (432 món thêm tháng 12) trong top-20 theo điểm mô hình:
+
+| cấu hình | món mới trong top-20 |
+|---|---|
+| trước khi tính popularity | 13,9 % |
+| **sau khi tính popularity** | **0,0 %** |
+| mẫu âm rút từ vùng đã hỏi (`--neg-pool shown`) | 30,6 % |
+| **khẩu vị thật `t_u`** | **65,6 %** |
+| mức trung tính (432/771) | 56,0 % |
+
+Không một món mới nào vào được top-20 của bất kỳ ai.
+
+**Cơ chế.** Với độ phủ 45/771, cột đó không phải tín hiệu độ phổ biến. Nó là
+**chỉ báo cho "đã có ai từng được hỏi về món này chưa"** — khác 0 đúng ở 45
+món của bộ phiếu, bằng 0 ở 726 món còn lại. Mô hình dùng nó đúng như vậy và
+xếp mọi món chưa ai được hỏi xuống cuối.
+
+Phần `mae` tốt lên là mô hình học "món từng được hỏi là món được thích". Câu
+đó **đúng với tập dữ liệu này** và không nói gì về khẩu vị. Nó vô hình trong
+số đo giữ lại, vì tập giữ lại cũng rút từ chính 45 món đó.
+
+**Phép sửa.** Bỏ `food.popularity` khỏi hàng đầu vào mô hình
+(`ml.dataset.build_feature_row`), nâng phiên bản đầu vào lên `v3`. Cột vẫn
+được tính và vẫn dùng: Giai đoạn 0 chấm điểm bằng `w·popularity +
+(1−w)·macro_fit` cho người chưa có tín hiệu nào, và phương án đối chứng
+`popularity` mà §10.1 đòi vẫn dựng từ cột đó theo fold. Chỉ **đầu vào mô
+hình** mất nó — tức giai đoạn không có thông tin nào khác thì được dùng, còn
+giai đoạn có thì không được dựa vào.
+
+Sau khi sửa: `mae` của `gradient_boosting` về **0,2806** (gần đúng mức 0,2807
+trước khi tính popularity — cột toàn 0 không mang tin gì, nên bỏ nó không mất
+gì), và món mới về **14,1 %**.
+
+**Một hệ quả phải tách hai hằng số.** Lần nâng đầu tiên dùng chung
+`FEATURE_VERSION` cho cả vector món và hàng đầu vào mô hình. Hậu quả tức thì:
+`serve.load_preference_profile` từ chối mọi hồ sơ đóng dấu `v2`, và **cả 50
+người rơi từ `hybrid`/`content` về `cold`** trong một bước. Vector món không
+đổi một chiều nào — chỉ thứ đưa vào mô hình đổi.
+
+Trong môi trường thật, điều đó sẽ **xóa khẩu vị đã học của mọi người dùng**,
+im lặng, như tác dụng phụ của một thay đổi ở đầu vào mô hình. Nên hai khái
+niệm được tách: `FEATURE_VERSION` (vector món, vẫn `v2`) và
+`MODEL_INPUT_VERSION` (hàng đầu vào, `v3`). Hồ sơ sở thích đóng dấu theo cái
+thứ nhất, `ml_models.feature_version` theo cái thứ hai, và
+`tools/check_ml.py` có ba phép kiểm buộc chúng được phép khác nhau.
+
+**Khoảng hở còn mở.** 14,1 % vẫn còn rất xa 65,6 % mà khẩu vị thật đòi. Phép
+sửa này chặn được cách hỏng tệ nhất, không chữa được gốc: với tín hiệu phủ
+45/771 món, mô hình học rằng **vùng đặc trưng chưa ai được hỏi là vùng bị
+chối**, vì mẫu âm ngẫu nhiên rút từ cả danh mục còn mẫu dương chỉ có ở bộ
+phiếu. `ml/build_dataset.py` có cờ `--neg-pool shown` đưa con số lên 30,6 %
+nhưng chỉ còn 221 mẫu âm thay vì 880, làm vỡ tính tỷ lệ mà mục 9 dựng ra để
+bảo vệ. Đó là đánh đổi chưa chốt, và mặc định vẫn là `catalogue`.
 
 ## 12. Danh sách việc cần làm
 
@@ -1591,9 +1660,16 @@ không chờ mã xong.
 
 Phát hiện khi chạy `ml/evaluate.py` lần đầu: **cả 318 món đều có
 `popularity_score = 0`**, vì cột này mới chỉ có `DEFAULT 0` mà chưa ai tính.
-Đo lại ngày 2026-12-02, ở danh mục 771 món: **vẫn là 771/771 món bằng 0**.
-Việc thêm 453 món không chạm tới cột này, và `tools/update_popularity.py` vẫn
-chưa chạy được vì nó cần tín hiệu người dùng thật.
+Đo lại ngày 2026-12-02, ở danh mục 771 món: **vẫn là 771/771 món bằng 0** —
+việc thêm 453 món không chạm tới cột này.
+
+**Đã tính, ngày 2026-12-04.** `tools/update_popularity.py` chạy được trên tín
+hiệu mô phỏng: **45/771 món có điểm**, cao nhất `Bắp cải tím luộc` 0,5215.
+Nhưng độ phủ 45/771 làm cột này trở nên **nguy hiểm khi dùng làm đặc trưng
+mô hình** — nó thành chỉ báo "đã có ai được hỏi về món này chưa". Vì vậy nó
+đã bị bỏ khỏi đầu vào mô hình ở phiên bản `v3`; mục 11.8 có cả phép đo. Cột
+vẫn phục vụ Giai đoạn 0 và phương án đối chứng, nên vấn đề mà mục này nêu —
+một mốc so sánh suy biến — đã đóng.
 
 Hậu quả nghiêm trọng hơn vẻ ngoài của nó. §10.1 đặt `popularity` làm phương án
 **bắt buộc phải vượt qua**, nên nếu nó bằng nhau ở mọi món thì nó không sắp
@@ -1642,7 +1718,11 @@ Khi **phục vụ** thì không có rò rỉ: độ phổ biến tính từ quá
 tương lai. Rò rỉ chỉ xuất hiện trong đánh giá ngoại tuyến, nơi "quá khứ" và
 "tương lai" bị cắt theo *người dùng* chứ không theo *thời gian*. Nên
 `ml/evaluate.py` **dựng lại độ phổ biến từ riêng các fold huấn luyện** cho
-từng fold, và ghi đè luôn vào cột đặc trưng tương ứng.
+từng fold.
+
+Từ phiên bản đầu vào mô hình `v3`, nó **không còn phải ghi đè cột đặc trưng**,
+vì cột đó đã bị bỏ khỏi hàng đầu vào — xem mục 11.8. Phép dựng lại vẫn giữ,
+cho phương án đối chứng `popularity` và cho `rule_based`.
 
 **Rò rỉ 2 — mẫu âm ngẫu nhiên nằm trong tập đánh giá.** Sau khi sửa rò rỉ 1,
 `popularity` vẫn đạt nDCG@5 = 0,549 trên nhãn ngẫu nhiên. Nguyên nhân:

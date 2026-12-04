@@ -1,0 +1,655 @@
+# Chỗ mã nguồn khác `docs/` — danh sách để sửa tài liệu một lượt
+
+Viết ngày 2026-11-22, sau ba nhánh `feature/survey-and-plan-api`,
+`feature/meal-regen-and-filter` và `feature/diary-and-feedback`
+(commit `c657133`..`47c0df5`). Cập nhật 2026-11-28 cho nhánh
+`feature/app-catalogue-and-survey` (..`c04f364`) — mục 2, mục 5 và
+§7.7.5 có thêm dòng.
+
+`docs/` là tài liệu báo cáo và **không bị mã nguồn sửa**. File này gom lại mọi
+chỗ mã đã đi khác đặc tả, kèm lý do, để sửa tài liệu một lần thay vì sửa rải
+rác. Viết bằng tiếng Việt vì phần cần sửa là văn bản tiếng Việt.
+
+Mỗi dòng đều đã kiểm chứng trên mã đang chạy, không phải dự định.
+
+---
+
+## 1. Số endpoint — sửa mục §6
+
+| | Tài liệu | Thực tế |
+|---|---|---|
+| Công khai | 43 | **37 đã xây**, trong đó **2 không có trong bảng §6** → 35/43 của bảng đã xong |
+| Nội bộ (ML) | 4 | **9** |
+
+Còn thiếu của bảng §6: bốn màn quản trị (8 endpoint). Quên / đặt lại / đổi
+mật khẩu (§7.1.5 – §7.1.7) xong ở `feature/password-flows`; thống kê (§7.9.1)
+và ghi cân nặng (§7.10.1) xong ở `feature/statistics-and-weight`; thêm món
+riêng (§7.5.3) xong ở `feature/custom-dish`.
+
+---
+
+## 2. Endpoint thêm mới, chưa có trong §6
+
+| Endpoint | Thuộc mục | Vì sao có |
+|---|---|---|
+| `POST /onboarding/candidates/count` | §7.4 | Màn **lọc dần** — đếm số món còn lại sau mỗi câu trả lời, để chắc chắn 30 thẻ vuốt đều thỏa mọi điều kiện. Chỉ lọc theo **ràng buộc cứng** (dị ứng · chế độ ăn · bệnh lý); mục tiêu tăng/giảm cân **không** lọc món. |
+| `POST /meal-plans/{id}/meals/{mealType}` | §7.6 | Sinh lại **một bữa** bên trong thực đơn đã có. Đây là thứ `mealTypes` của §7.6.2 muốn, nhưng phải là endpoint riêng — xem mục 4 dưới. |
+| `PUT /auth/me` | §7.1 | Đổi tên hiển thị. Đặc tả không có endpoint nào sửa thông tin tài khoản, mà app có một màn làm việc đó. Trường `phone` đã **bỏ** — hai app mẫu không hỏi số điện thoại. |
+| `PUT /foods/{id}/mark` | §7.5 | Dấu trang món, và "không gợi ý món này nữa". §7.8.1 **cố ý** từ chối đánh giá món chưa từng có trong thực đơn **và** chưa từng ăn, nên không bảng nào trong đặc tả nhận được **ý kiến về món chưa ăn**. Đổi `kind` sang `null` là cách tắt cả hai. |
+
+Năm endpoint nội bộ thêm so với I1–I4 của §6:
+
+| Endpoint | Việc |
+|---|---|
+| `POST /plan` | Toàn bộ Bước 1→4, sinh thực đơn một ngày |
+| `POST /survey-deck` | Chọn bộ 30 thẻ cho khảo sát khẩu vị |
+| `POST /candidates/count` | Đếm món còn lại cho màn lọc dần |
+| `POST /foods/safety` | Kết luận an toàn + lý do loại, cho §7.5.1 và §7.5.2 |
+| `POST /daily-limits` | Ngưỡng **theo ngày** của một người trong một ngày, kèm đã dùng bao nhiêu. Có để backend **không** thành nơi thứ tư đọc `condition_rules`: `severity_min`, ranh giới cứng/mềm và luật thiếu số liệu đều đã cài trong `ml/daily_limits.py`, bản thứ hai bằng C# sẽ là bản không có gì đối chiếu. Nó **không lọc và không từ chối gì** — ngưỡng theo ngày không loại được món nào, một món mặn vẫn được nếu cả ngày vẫn dưới vạch |
+
+---
+
+## 3. Mã lỗi — sửa danh mục §4
+
+| Mã | Tình trạng | Dùng ở đâu |
+|---|---|---|
+| `ML_UNAVAILABLE` | **Chưa có trong §4** | `503` ở §7.5.1 · §7.5.2 khi ML service không trả lời. §7.6.2 thì vẫn suy giảm mềm sang `rule_based` như tài liệu nói, không đổi. |
+| `VALIDATION_FAILED` ở mã `409` | §4 không có mã riêng cho bốn tình huống này | §7.6.2b bữa đã có món ăn rồi · §7.7.2 trùng `(ngày, bữa, món)` · §7.7.3 và §7.7.4 dòng đã bị khóa. Đều là **request đúng cú pháp, bị trạng thái tài nguyên từ chối**, nên `409` chứ không phải `400`, và có `details` nêu tên trường. |
+| `BLOCK_WOULD_EMPTY_MEAL` | **Chưa có trong §4** — tính năng cũng chưa có | `409` ở `PUT /foods/{id}/mark` khi món bị chặn là món **cuối cùng** của một vai trò mà bữa nào đó bắt buộc phải có. Mã riêng chứ không dùng `RULE_TOO_RESTRICTIVE`: cùng một ngõ cụt nhưng cách gỡ khác nhau — cái này chọn món khác để chặn, cái kia khai báo lại bệnh lý. |
+
+`NO_FEASIBLE_PLAN`, `FEEDBACK_NOT_ALLOWED`, `MEAL_PLAN_EXISTS`,
+`RULE_TOO_RESTRICTIVE`, `ONBOARDING_INSUFFICIENT` đều đúng như §4 — không cần
+sửa.
+
+---
+
+## 4. Hành vi khác đặc tả
+
+### §7.1.5 – §7.1.7 — mật khẩu
+
+- **§7.1.5 không trả `429` khi một tài khoản xin quá 3 mã trong 15 phút.** Vẫn
+  `202`, chỉ là không sinh mã và không gửi thư. Lý do: email lạ không sinh
+  dòng nào để đếm, nên `429` theo tài khoản chỉ có thể xảy ra với email **đã
+  đăng ký** — gửi bốn lần là biết địa chỉ nào có tài khoản, đúng thứ `202` sinh
+  ra để giấu. `429 RATE_LIMITED` vẫn có, nhưng đến từ giới hạn **theo IP**
+  (mặc định 30 lần / 15 phút cho mỗi endpoint, đổi qua
+  `Auth:ForgotPerIpPerWindow` · `Auth:ResetPerIpPerWindow`), giống nhau với mọi
+  địa chỉ — chính tầng mà ghi chú của §7.1.5 nói phải có.
+- **Thư chứa mã, không chứa liên kết.** App chưa đăng ký deep link nên liên
+  kết chỉ mở trình duyệt vào chỗ trống. Người dùng dán mã (43 ký tự base64url,
+  32 byte ngẫu nhiên) vào màn "Đặt mật khẩu mới". Ví dụ `token` của §7.1.6 vẽ
+  hình một UUID — cũng sai theo chính ghi chú §7.1.5.
+- **Thư gửi từ hàng đợi nền**, không gửi trong request: gửi ngay thì email đã
+  đăng ký trả lời chậm hơn một vòng SMTP, và đo thời gian là dò được địa chỉ.
+- **Không có SMTP thì thư được ghi ra thư mục** `MAIL_OUTBOX_DIR` (mặc định
+  `.mail-outbox/` ở gốc repo, đã gitignore). `tools/smoke_backend.py` đọc mã ở
+  đó. Biến môi trường: `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` ·
+  `SMTP_PASSWORD` · `SMTP_SSL` · `MAIL_FROM`.
+- **Đặt lại hoặc đổi mật khẩu xong thì mọi mã còn sống của tài khoản cũng
+  chết** (ghi `used_at`), không chỉ refresh token như tài liệu nói. Người bấm
+  "gửi lại" rồi dùng mã thứ hai vẫn còn mã thứ nhất trong hộp thư thêm tối đa
+  15 phút.
+- **Tài khoản bị khóa không nhận mã**, và mã của nó nộp lên cũng trả
+  `RESET_TOKEN_INVALID`: đặt lại mật khẩu không giúp đăng nhập được, nên thư
+  nói khác là nói sai.
+- **§7.1.7** trả `400 VALIDATION_FAILED` kèm `details[].field = "newPassword"`
+  khi mật khẩu mới trùng mật khẩu cũ — đúng như bảng mã lỗi, ghi lại để rõ
+  trường nào.
+
+### §7.5.3 — thêm món riêng
+
+- **Thêm trường `tagIds` (tùy chọn)** — chỉ nhận nhãn `allergen` / `diet`.
+  Không có nó, món "canh tôm" do người dị ứng hải sản tự nhập không mang nhãn
+  hải sản nào, và Bước 2 xếp nó vào thực đơn của chính họ. Nhãn `nutrition`
+  hoặc id không có thật trả `400` nêu trường `tagIds`.
+- **`proteinG` · `carbsG` · `fatG` bỏ trống thì lưu `0`**, vì ba cột đó
+  `NOT NULL DEFAULT 0` trong lược đồ. Các chất còn lại bỏ trống lưu `NULL`
+  đúng như ghi chú của §7.5.3.
+- **Ràng buộc trên** (tài liệu chỉ ghi `> 0`): suất 1–5000 g, năng lượng
+  tối đa 5000 kcal, các chất trong độ rộng cột `DECIMAL` — để số quá cỡ ra
+  `400` nêu trường thay vì `500` từ MySQL.
+- **Trùng tên so theo collation của cột** (`uq_owner_name`), tức không phân
+  biệt hoa thường: "Bánh canh" và "BÁNH CANH" là một món.
+- **Response `201` không chờ ML.** Món đã ghi xong khi hỏi F1; ML không trả lời
+  thì vẫn `201` với `isSafeForUser: false` và không cảnh báo (cách đọc thận
+  trọng), thay vì `503` — `503` sẽ khiến app gửi lại và nhận `409` cho chính
+  món vừa tạo. Màn chi tiết hỏi lại khi mở.
+- **`ownerId` có ở cả §7.5.2**, không chỉ ở response của §7.5.3: `null` với
+  món danh mục chung.
+- **Món riêng không tham gia dựng không gian đặc trưng.** `ml/features.py`
+  tính min–max, danh sách nhóm món (one-hot) và trung vị điền số liệu thiếu
+  **chỉ từ danh mục chung**. Trước đây `load_foods` nạp cả món riêng của mọi
+  người vào cùng phép tính: một món 4000 kcal của một người sẽ kéo chiều năng
+  lượng của mọi món, cho mọi người dùng; và một nhóm món chỉ món riêng dùng sẽ
+  thêm một chiều vector, làm mô hình đang chạy lệch tên đặc trưng và mọi người
+  rơi về chấm điểm nội dung mà không báo gì. Món riêng vẫn được mã hóa trong
+  không gian đó (giá trị ngoài thang bị kẹp về [0, 1]). Kiểm ở
+  `tools/check_ml.py` mục 16.
+
+### §7.9.1 — thống kê tiến trình
+
+- **Trung bình chỉ tính trên ngày có ghi nhật ký.** Ngày có thực đơn mà không
+  ghi gì vẫn có mặt trong `series` (`loggedMeals: 0`, `caloriesConsumed: 0`)
+  nhưng không kéo `avgCaloriesConsumed` xuống: đó là ngày quên ghi, không phải
+  ngày nhịn ăn. Tài liệu không nói rõ.
+- **`series` chỉ liệt kê ngày có thực đơn hoặc có nhật ký, và không bao giờ
+  có ngày sau hôm nay** — kể cả khi `to` ở tương lai. Thực đơn đã sinh sẵn cho
+  ngày mai nếu được tính sẽ là một ngày tuân thủ 0 %. `daysInRange` vẫn là
+  `to − from + 1` như ví dụ.
+- **`caloriesTarget` của một ngày** là ảnh chụp trong thực đơn ngày đó; không
+  có thực đơn thì lấy hạn mức đang lưu trong hồ sơ — cùng quy tắc với §7.7.5,
+  để hai màn nói một con số cho cùng một ngày. Không có cả hai thì `null`.
+- **`compliancePct` gộp theo suất** (số suất được ăn / số suất gợi ý, đúng truy
+  vấn Mục 8.4), không phải trung bình phần trăm của từng ngày. `null` khi ngày
+  đó không có thực đơn.
+- **`avgCalorieDeviationPct`** = `100 × (TB đã ăn − TB hạn mức) / TB hạn mức`
+  trên các ngày có ghi và có hạn mức — khớp số trong ví dụ (2312,5 / 2573 →
+  −10,1).
+- **`groupBy=week`** theo tuần ISO (thứ Hai). `date` của tuần là ngày đầu của
+  tuần **nằm trong khoảng**, không phải một thứ Hai ở ngoài `from`. Trong một
+  tuần: kcal là trung bình các ngày có ghi, tuân thủ gộp theo suất,
+  `loggedMeals` là tổng. `summary` giống hệt khi `groupBy=day`.
+- `totalFeedbacks` đếm đánh giá có `created_at` rơi vào khoảng.
+- `400 VALIDATION_FAILED` nêu tên trường cho: thiếu `from`/`to`, `to < from`,
+  quá 365 ngày, `groupBy` khác `day`/`week`.
+
+### §7.10.1 — ghi cân nặng
+
+- **Hồ sơ chỉ theo khi đó là lần cân mới nhất.** Ghi bù một ngày cũ hơn lần
+  cân gần nhất chỉ thêm điểm vào đường xu hướng; `health_profiles.weight_kg`
+  giữ nguyên. Đọc đúng chữ thì ghi bù tuần trước sẽ đặt cân nặng **hiện tại**
+  về số của tuần trước và kéo hạn mức ngày mai đi lùi. Response thêm trường
+  **`profileUpdated`** để app biết.
+- Khi hồ sơ theo, Bước 1 được tính lại và ba cột `bmr_kcal`, `tdee_kcal`,
+  `daily_calories_target` được ghi lại — như `PUT /profile`.
+- **`409 PROFILE_REQUIRED` khi chưa có hồ sơ** — chưa có trong bảng mã của
+  §7.10.1. BMI trong response cần chiều cao, và chỉ hồ sơ có chiều cao.
+- **`PUT /profile` (§7.2.2) cũng ghi một dòng `body_logs` cho hôm nay** bằng
+  cân nặng trong form (giữ nguyên ghi chú nếu hôm nay đã có). Không có thì
+  đường xu hướng của người mới bắt đầu trống trơn và cân nặng lúc đăng ký không
+  nằm trên biểu đồ nào.
+- `note` được cắt khoảng trắng; chuỗi rỗng lưu là `NULL`.
+
+### §7.6.2 — `mealTypes`
+
+Tài liệu: *"Chỉ sinh một số bữa. Mặc định cả bốn."*
+Mã: nhận `mealTypes` **chỉ khi nêu đủ bốn bữa**; nêu một tập con thì `400` kèm
+thông báo trỏ sang `POST /meal-plans/{id}/meals/{mealType}`.
+
+Vì sao: `meal_plans` là **một dòng cho một ngày** (`uq_user_date`), và
+`calorie_deviation_pct` là độ lệch so với hạn mức **cả ngày**. Một thực đơn
+chứa đúng một bữa phụ 150 kcal sẽ ghi vào cột đó khoảng **−92 %** — đúng cột
+Chương 3 đọc. Sinh lại một bữa phải xảy ra *bên trong* thực đơn của ngày để
+ngày vẫn là đơn vị đo.
+
+### §7.7.2 — thêm món vào nhật ký
+
+- Thêm mã `409` khi đã có dòng cho cùng `(ngày, bữa, món)`. Truy vấn tỷ lệ tuân
+  thủ ở §8.4 ghép đúng bốn cột đó, nên dòng thứ hai làm `compliancePct` đếm một
+  bữa hai lần. **Ăn hai tô là khẩu phần, không phải hai dòng.**
+- Món không có số liệu dinh dưỡng trả `404` kèm thông báo riêng (không quy đổi
+  được khẩu phần ra gam).
+
+### §7.7.3 — sửa dòng nhật ký
+
+- Tài liệu ghi *"Body: giống 7.8.2"* — **lỗi đánh máy**, 7.8.2 là một `GET`.
+  Ý là giống §7.7.2.
+- Thân request hẹp lại: chỉ `mealType` và `servingSizeG` đổi được. `foodId` và
+  `ateOn` **nhận nhưng phải khớp** với dòng đang sửa, để client gửi lại cả
+  object vẫn chạy. Đổi món là mang đánh giá sang một món khác; đổi ngày là
+  chuyển lần ăn sang ngày có thực đơn và hạn mức khác.
+- Thêm mã `409` khi dòng đã bị khóa (mục dưới).
+
+### §7.7.4 — xóa dòng nhật ký
+
+Tài liệu: `DELETE` → `204`, xóa dòng.
+Mã: **hai hành vi**, vẫn cùng trả `204`, phân biệt bằng `fromMealPlan`.
+
+| Dòng | Việc xảy ra |
+|---|---|
+| Thuộc thực đơn (`fromMealPlan: true`) | **Hoàn tác**: xóa dòng nhật ký **và** đưa `meal_plan_items.status` từ `eaten` về `suggested`, món hiện lại trên màn thực đơn |
+| Không thuộc thực đơn | Xóa dòng, vì không có gì để trả về |
+
+Nguyên tắc: **chỉ xóa được cái chưa từng xảy ra** — bấm nhầm "đã ăn", hoặc
+thêm nhầm món. Một bữa đã ăn thật không có đường xóa, chỉ có §7.7.3 sửa khẩu
+phần.
+
+Thêm mã `409`. Không thêm cột nào vào CSDL: `fromMealPlan` tính bằng ghép khóa
+tự nhiên `(user_id, ate_on, meal_type, food_id)` qua `idx_compliance`, đúng
+như §6.2 của `DATABASE_DESIGN.md` đã chọn.
+
+### §7.7.3 · §7.7.4 — khóa khi đã đánh giá
+
+Cả `PUT` và `DELETE` trả `409` khi dòng đã bị khóa. Luật chính xác:
+
+> Một dòng bị khóa khi tồn tại một đánh giá cho món đó, tạo **lúc bằng hoặc
+> sau** thời điểm dòng được ghi.
+
+Không phải "đã chấm sao thì khóa". Cách thô có lỗ: chấm 5 sao món phở tuần
+trước, tuần này ăn lại và bấm nhầm "đã ăn" → sẽ bị khóa luôn dòng hôm nay.
+Luật theo mốc thời gian giữ dòng cũ (bằng chứng của đánh giá) mà vẫn cho hoàn
+tác dòng mới.
+
+Nó cũng giữ vế ② của §7.8.1 đúng vĩnh viễn: đánh giá chỉ ghi được khi đã có
+dòng nhật ký, mà mọi dòng cũ hơn đánh giá đều bị nó khóa — nên không có chuỗi
+thao tác nào để lại một đánh giá trọng số 1.0 mà không còn dòng nhật ký đỡ
+phía sau.
+
+Khóa cả `PUT` chứ không chỉ `DELETE`, vì nếu chỉ chặn xóa thì còn lối sau: chấm
+5 sao món A rồi `PUT` dòng đó sang món B.
+
+### §7.7.5 — tổng kết dinh dưỡng ngày
+
+- `targets` **đọc** chứ không tính lại: lấy snapshot bốn cột `target_*` của
+  `meal_plans` ngày đó; ngày không có thực đơn thì lấy `health_profiles`
+  (`daily_calories_target` + ba cột `target_*_pct`, quy ra gam bằng hệ số
+  Atwater đã có trong `NutritionTargets`). Tính lại Bước 1 sẽ là **bản thứ tư**
+  của công thức, và sẽ trả lời một ngày quá khứ bằng cơ thể hôm nay.
+- `409 PROFILE_REQUIRED` cũng dùng cho trường hợp có hồ sơ nhưng chưa có hạn
+  mức năng lượng.
+- `micronutrients` lấy danh sách **từ bảng `rda_reference`**, không hardcode —
+  nạp thêm dòng là màn hình rộng ra, không sửa mã. Sắt và kẽm có nhiều dòng
+  theo `qualifier` (sắt theo giá trị sinh học 10 / 15 %, kẽm theo mức hấp thu
+  kém / vừa / tốt); màn hình đọc **mức giữa** của mỗi trục — `bioavail_10pct`
+  và `absorb_medium` — vì app không biết khẩu phần thật của người dùng. Không
+  quy đổi gì: mỗi con số hiện ra là con số sách in. Bốn
+  chất đại lượng đã nằm ở `targets`/`consumed` nên không lặp lại ở đây.
+- `remaining` **được phép âm**. Kẹp về 0 là che đúng thứ màn hình này tồn tại
+  để cho thấy.
+- `planCompliance.compliancePct` trả `null` khi ngày đó không có thực đơn; `0`
+  sẽ có nghĩa là một thực đơn bị bỏ hoàn toàn. `suggestedItems` đếm **mọi** món
+  của thực đơn, kể cả món đã bị thay — đúng như `COUNT(*)` của §8.4.
+- Thêm `conditionLimits[]` — ngưỡng theo ngày của bệnh lý người này khai
+  (natri ≤ 2 000 mg, purin ≤ 400 mg), và còn lại bao nhiêu. Đặt ở đây vì
+  màn nói "hôm nay còn bao nhiêu natri" chính là màn nói "còn bao nhiêu
+  năng lượng"; tách hai cái sang hai endpoint làm bức tranh an toàn của
+  một ngày thành hai lượt gọi. Đọc từ ML service, không tính lại — xem
+  `POST /daily-limits` ở mục 2.
+- **`conditionLimits` = `null` khác `[]`.** Rỗng nghĩa là người này không có
+  bệnh lý nào đặt ngưỡng theo ngày — phần lốn người dùng là vậy. `null`
+  nghĩa là **không hỏi được** ML service, nên không ai biết. Vẽ `null`
+  thành "không có gì phải lo" là nói với người tăng huyết áp rằng hôm nay
+  họ không cần để ý. Và một dịch vụ chết **không** làm đổ cả ngày: phần
+  còn lại của §7.7.5 là số học của chính backend trên `food_diary` và đúng
+  dù ngưỡng có tới hay không; trả `503` cho cả ngày vì thiếu một con số
+  sẽ lấy đi những con số không thiếu.
+- `conditionLimits[].missingServings` đi kèm `remaining`, và nó biến
+  `remaining` từ một **sự thật** thành một **chặn trên**: một ngày không biết
+  purin của 20 món không phải một ngày dưới ngưỡng. Cũng vì vậy
+  `comparator` phải đi theo: sàn (`gte`, chất xơ ≥ 25 g) và trần (`lte`)
+  đều có trong `condition_rules`, coi tất cả là trần sẽ báo cái thứ nhất
+  ngược.
+
+---
+
+## 5. Trường trong response — thêm, đổi tên
+
+| Mục | Tài liệu | Thực tế | Vì sao |
+|---|---|---|---|
+| §7.5.2 `warnings[]` | `conditionCode` | **`conditionId`** | Bảng `conditions` **không có cột `code`** |
+| §7.5.2 `warnings[]` | — | thêm **`missingData`** | Phân biệt "vượt ngưỡng" với "chưa đo được". F1 loại món vì *không* đo được purin; viết "Purin 0 mg vượt ngưỡng 150 mg" là sai hai lần |
+| §7.5.2 `warnings[].message` | `"Natri 650 mg vượt ngưỡng 600 mg mỗi khẩu phần"` | thêm `" (Tăng huyết áp)"` ở cuối | Một món có thể vi phạm nhiều bệnh lý; câu phải tự nói nó thuộc bệnh nào |
+| §7.5.2 `myFeedback` | `{rating, comment, createdAt}` | thêm **`id`** | Để app mở được đúng đánh giá đó |
+| §7.7.1 `entries[]` | — | thêm **`editable`** | `false` khi dòng đã bị khóa. Chính §7.8.1 khuyên frontend **ẩn sẵn** nút thay vì để người dùng bấm rồi đọc lỗi; không có trường này thì app phải tự suy ra luật từ mốc thời gian mà nó không được cho |
+| §7.7.1 `days[]` | — | chỉ chứa ngày **có dữ liệu** | Khoảng 90 ngày trống là 90 object rỗng; app vẫn dựng được tiêu đề ngày từ `date` |
+| §7.7.1 `entries[].food` | `{id, name, imageUrl, categoryName, caloriesKcal}` | thêm **`dishRole`** | Dùng lại đúng `FoodBriefDto` của §7.6.1, hai màn hiện cùng một thẻ món |
+| §7.5.1 `items[]` · §7.5.2 | — | thêm **`mark`** (`loved` · `blocked` · `null`) | Dấu trang món, và "không gợi ý món này nữa". Một trường **một giá trị** chứ không phải hai cờ, vì `user_food_marks` chỉ có một dòng cho mỗi (người, món): "để dành thử" và "đừng gợi ý nữa" loại trừ nhau |
+| §7.5.1 `excludeUnsafe` · §7.5.2 `isSafeForUser` | "món F1 cho phép" | **"món ăn được"** — món bị người dùng chặn vẫn `true` và vẫn tìm thấy được | Bộ lọc F1 giờ trừ cả món bị chặn, nên nếu hai trường này đi theo F1 thì chặn một món sẽ làm nó **mất khỏi ô tìm kiếm** — mà màn duy nhất bỏ chặn được lại phải tìm ra nó mới vào được. Chặn là chuyện *được gợi ý*, không phải chuyện *an toàn* |
+| §7.5.2 `warnings[]` | — | **không** chứa lý do `user_blocked` | `warnings` là cảnh báo y khoa, `isHard = true`. Trộn một lựa chọn sở thích vào đó khiến màn chi tiết nói ra một lý do sức khỏe mà hệ thống không có |
+| §7.7.5 | — | thêm **`conditionLimits[]`** | Ngưỡng theo ngày của bệnh lý đã khai, kèm còn lại bao nhiêu. Thẻ hạn mức ở màn thực đơn trước đó **không có đối tác server nào** — nó tự cộng từ dinh dưỡng từng món, mà một suất từ §7.6 chỉ mang năng lượng, nên online nó cộng ra gần như không gì. `null` ≠ `[]` — xem §7.7.5 ở mục 4 |
+
+---
+
+## 6. Tài liệu tự mâu thuẫn — kiểu của `id`
+
+Các bảng mô tả thân request ghi `int`, nhưng **ví dụ JSON ngay bên dưới lại là
+UUID**, và schema mới là bên đúng. Cần sửa cho khớp:
+
+| Chỗ | Ghi | Cột thật |
+|---|---|---|
+| §7.5.1 `categoryId` | `int` | `food_categories.id` **CHAR(36)** |
+| §7.6.5 `{"newFoodId": 6}` | số | `foods.id` **CHAR(36)** |
+| §7.6.6 `{"diaryEntryId": 88}` | số | `food_diary.id` **CHAR(36)** |
+| §7.7.2 `foodId` | `int` | `foods.id` **CHAR(36)** |
+| §7.8.1 `foodId` | `int` | `foods.id` **CHAR(36)** |
+
+Ngược lại `conditionId` và `tagId` **đúng là `int`** — `conditions.id` và
+`tags.id` là `INT UNSIGNED AUTO_INCREMENT`. Nên không phải đổi tất cả thành
+UUID; chỉ những cột `CHAR(36)` ở trên.
+
+---
+
+## 7. Không phải sửa docs, nhưng ảnh hưởng con số trong báo cáo
+
+Ba khoảng hở **dữ liệu**, không phải mã:
+
+1. **`rda_reference` — đã đóng ở `fix/catalogue-data`.** Trước: 12 dòng,
+   mốc người lớn dừng ở 30 tuổi, người 31 tuổi trở lên chỉ thấy chất xơ, và
+   **8 dòng NIN mẫu sai**: vitamin C ghi 85 / 75 là cột EAR (RDA là 100 cho
+   cả hai giới), nhóm tuổi 19-30 không có trong sách. Nay 204 dòng: 200 dòng
+   chép từ sáu bảng NIN 2016 (protein · canxi · sắt · kẽm · vitamin A ·
+   vitamin C, từ 1 tuổi đến ≥ 70, cả hai giới; `source` ghi số bảng và
+   trang) + 4 dòng chất xơ WHO. Mọi người lớn thấy đủ 6 vi chất. Bỏ: các
+   nhóm tháng tuổi (cột tuổi tính bằng năm) và các dòng sắt "có kinh nguyệt"
+   của nữ (cột tuổi không mang được trạng thái đó).
+2. **Nhãn dị nguyên — đã đóng ở `fix/catalogue-data`, và chẩn đoán cũ sai
+   một nửa.** Rà lại theo công thức (mã nguyên liệu của Bảng thành phần
+   2007) thay vì theo tên món:
+
+   - **Lactose gắn 0 món là đúng.** Không công thức nào có nguyên liệu nhóm
+     sữa (mã 10xxx); hai món sinh tố dùng sữa đậu nành. Luật không loại gì
+     vì không có gì để loại.
+   - **Đậu phộng 2 món là đúng theo công thức.** Quyết định: nhãn đi theo
+     công thức và chỉ theo công thức — món "thường chấm tương đậu phộng" mà
+     công thức không có đậu phộng thì không mang nhãn.
+   - **Khoảng hở thật nằm ở gia vị.** Nước mắm và mắm ruốc (làm từ cá, tôm)
+     không mang nhãn hải sản, nên *Bún bò Huế* — có mắm ruốc — không bị loại
+     cho người dị ứng hải sản. Nước tương (ủ cùng lúa mì) không mang nhãn
+     gluten. Nay: mắm → `Có hải sản`, nước tương → `Có đậu nành` + `Có
+     gluten`, giá đậu nành → `Có đậu nành`.
+   - **Một lỗi công thức:** *Bánh cuốn nóng* ghi "bột gạo" nhưng dùng mã 1018
+     (bột mì) — dinh dưỡng tính theo bột mì và món mang nhầm nhãn gluten.
+     Đổi sang 1017; món không còn số purin (bột gạo không có trong bảng).
+
+   | Số món | Nhãn | trước |
+   |---:|---|---:|
+   | 198 | Có hải sản | 90 |
+   | 24 | Có đậu nành | 20 |
+   | 16 | Có gluten | 8 |
+   | 15 | Có trứng | 15 |
+   | 2 | Có đậu phộng | 2 |
+   | 0 | Có sữa / chế phẩm sữa | 0 |
+
+   Người dị ứng hải sản còn **123/339 món**, vẫn đủ mọi vai trò; ăn chay +
+   không dung nạp gluten còn 109. `tools/compose_dishes.py` nay báo cả hai
+   chiều (thiếu nhãn, và nhãn không nguyên liệu nào giải thích).
+3. **46 món tráng miệng / đồ uống — đã đóng.** Thêm làm suất **tùy chọn**:
+   `drink` ở bữa sáng, `dessert` ở bữa trưa và bữa tối; không bao giờ bắt
+   buộc. Sửa cả ba bản: `ml/menu_builder.py`, `menu_builder.dart`,
+   `MealStructure.cs`. Hệ quả lên §7.5.1: `mealType=lunch|dinner` nay trả cả
+   món tráng miệng, `mealType=breakfast` cả đồ uống. Đo trên 18 mức năng
+   lượng 1300–3000 kcal: đồ uống vào 9/18 bữa sáng, tráng miệng vào 9/18 bữa
+   trưa và 5/18 bữa tối; độ lệch năng lượng trung bình 5,69 % → 5,41 %.
+   Con số Chương 3 tính từ mô phỏng cần chạy lại.
+4. **Bản sao bộ lọc F1 trong app — đã đóng, và khoảng hở thật lớn hơn
+   dự đoán.**
+
+   Khi khảo sát để thêm ba luật `exclude_tag` còn thiếu, phát hiện ra thứ
+   khác: **bệnh lý không hề lọc thực đơn ngoại tuyến**. `session._builder()`
+   chỉ trừ món bị chặn, còn chính tài liệu của `MenuBuilder` đòi ngược lại:
+   *"the F1 filter has to run **first** and pass in an already-safe dish
+   set"*. Không ai làm việc đó. Hệ quả: hai màn trong cùng một phiên trả lời
+   trái nhau — thực đơn có món hải sản, thẻ ngay dưới liệt đúng món đó là đã
+   bị loại. Thêm nữa, `session.nutrientTargets` không được gán ở đâu ngoài
+   một test, nên ngưỡng natri 2 000 mg của tăng huyết áp cũng không tới được
+   pha 5 của Bước 4.
+
+   Đã sửa cả bốn phần: nối bộ lọc vào bộ dựng, thêm ba luật `exclude_tag`
+   (đậu nành · gluten · sữa), thêm **cơ chế `require_tag`** chưa từng có (ăn
+   chay · ăn thuần chay), và cho `nutrientTargets` suy ra từ khai báo thay vì
+   là một trường không ai gán. Từ vựng nhãn của bản giả đã đổi theo
+   `tags.name_vi` của server (`Chay` → `Món chay`, `Có sữa` →
+   `Có sữa / chế phẩm sữa`).
+
+   **Dữ liệu giả phải sửa theo:** không món nào trong 30 món là **món chính
+   chay**, nên luật `require_tag` vừa bật lên là người ăn chay mất sạch món
+   chính và `MEAL_STRUCTURE` không dựng được bữa nào. Bộ thẻ lên **32 món**
+   (thêm `Cơm chay rau củ`, `Bún xào chay`) thay vì gắn nhãn chay cho một món
+   phở bò — một lời nói dối mà bộ lọc sau đó sẽ hành động theo.
+
+   **Một số đo đáng ghi:** lần đầu hai món mới được cho 380 và 410 kcal, và
+   điều đó **làm vỡ cam kết ±10 %**: cả phân bố độ lệch tụt từ −3,2 % xuống
+   −6 %, hạt giống 4 rơi xuống −10,70 %, 2/40 hạt giống vi phạm. Lý do: đó là
+   hai món chính **nhẹ nhất** bộ. Đặt lại theo thực tế (520 và 500 kcal —
+   một đĩa cơm chay có cơm, đậu hũ và dầu không hề nhẹ) thì 0/40 vi phạm và
+   độ lệch còn **−0,87 %**, tức tốt hơn cả trước khi thêm món.
+5. **Cam kết ±10 % — đo 2026-11-30 trên 339 món, ĐO LẠI 2026-12-01 trên 771
+   món, và lần này nó VỠ.** Trước đây ba cổng (`check_step4`,
+   `smoke_backend`, `smoke_ml_api`) chỉ kiểm điều này trên vài thực đơn chúng
+   tự dựng; con số trong báo cáo không có phép đo nào đứng sau.
+   `tools/check_energy_cohort.py` đo qua `POST /plan` — tức đi qua bộ lọc F1,
+   blend `α·ML + (1−α)·cos` và pha 5 — trên **50 người × 10 lượt rút = 500
+   thực đơn**. Hai lần đo, cùng lệnh, cùng số lượt:
+
+   | | 339 món · `gb-v2-1` | 771 món · `gb-v3-1` |
+   |---|---|---|
+   | vượt 10 % | **0 / 500** | **17 / 500** |
+   | lệch tuyệt đối lớn nhất | 9,62 % | **17,22 %** |
+   | trung bình · trung vị | 2,85 % · 2,21 % | 3,45 % · 2,18 % |
+   | thiếu hụt / vượt / đúng khít | 200 / 266 / 34 | **60 / 420 / 20** |
+   | ngưỡng vi chất pha 5 không vá được | 0 / 500 | 0 / 500 |
+
+   **Mốc 10 % không chặn cứng ở đâu cả — đó là lý do nó vỡ được.** Rà hết
+   `menu_builder.py`, mốc này chỉ xuất hiện ở ba chỗ: `within_tolerance`
+   (dòng 390, chỉ **báo cáo**), `max_energy_deviation` (chỉ trong pha 5, dưới
+   dạng `deviation_cap = max(deviation_now, 0.10)` — nghĩa là một lần đổi món
+   vá vi chất không được làm năng lượng tệ **hơn mức đang có**, chứ không kéo
+   thực đơn về dưới 10 %), và `energy_penalty = 1.2` (dòng 1061, một số hạng
+   **phạt mềm** trong hàm mục tiêu). **Không chỗ nào chặn cứng độ lệch cuối
+   cùng**, nên hệ thống vẫn trả về thực đơn lệch 17,22 %, chỉ kèm
+   `withinTolerance = false`.
+
+   Lần đo trước đã ghi đúng rủi ro này — nguyên văn: *"phải chạy lại cổng này
+   mỗi lần danh mục đổi, vì một đợt sửa kcal có thể đẩy phần đuôi qua ngưỡng
+   mà không gì cản."* Đúng như vậy. Nên 0/500 chưa bao giờ là một bảo đảm, chỉ
+   là một phép đo trên một danh mục cụ thể; báo cáo không được viết "đảm bảo
+   trong ±10 %" ở bất kỳ phiên bản nào.
+
+   **Nguyên nhân là món được chia ĐÚNG suất, không phải chia sai.** Chẩn đoán
+   đầu tiên của tôi ở đây sai và đã bị chính phép đo bác: tôi dùng
+   `calories_kcal / serving_size_g` và kết luận 76 món bị cộng nguyên liệu
+   khô. Nhưng `serving_size_g` **theo quy ước vốn đã là khối lượng thô** —
+   `Cơm trắng` ghi 80 g gạo khô, `scrape_recipes.py:579-582` nói rõ — nên
+   `kcal/g` tính trên nó là chỉ dấu nhiễu. Đo bằng `plate_weight()` của chính
+   bộ scraper thì `Xôi lạc` có đĩa 299,9 g trên mục tiêu 300,2 g, **tỷ lệ
+   1,00**: suất đúng cỡ, và 747 kcal là con số thật cho 300 g xôi. 731/771
+   món nằm trong dải `YIELD_OK` 0,7–1,4.
+
+   Vậy mức năng lượng tăng là **thật**: trung vị món chính 328 → 495 kcal, vì
+   danh mục mới có cao lầu, bún đậu mắm tôm, xôi — những món đặc năng lượng
+   thật. Và danh mục cũ nhẹ một phần vì **chính nó chia thiếu suất**:
+   `Cơm trắng` 0,67, `Xôi trắng` 0,60, `Trứng luộc` 0,66 lần mục tiêu đĩa.
+   Nói cách khác, mốc 0/500 cũ được đo trên một danh mục nhẹ hơn thực tế.
+
+   Hệ quả: **cổng này đỏ là việc của `MenuBuilder`, không phải của dữ liệu.**
+   Với 8 suất mỗi ngày toàn món chia đúng cỡ, ngày vượt mục tiêu, và không có
+   chỗ nào chặn cứng. Hai lựa chọn, đều là quyết định của chủ dự án: thêm một
+   chốt cứng ở pha 5 (dựng lại ngày khi `deviation_pct` vượt 10 %), hoặc giữ
+   nguyên và báo cáo trung thực 17/500. Không có lựa chọn thứ ba kiểu "sửa dữ
+   liệu rồi nó tự xanh".
+
+   Khoảng hở dữ liệu thật thì nhỏ hơn nhiều và **không** liên quan tới cổng
+   này: **36 món có đĩa dưới 0,7 lần mục tiêu** (16 đồ uống, 10 tráng miệng),
+   vì nước lã là alias bị bỏ qua nên `scrape_recipes.py` tính nó vào `plate`
+   rồi ném đi, không ghi vào `ingredients`. Nước không có dinh dưỡng, nên sửa
+   nó **không đổi kcal** — chỉ sửa `serving_size_g`, và qua đó sửa
+   `sugar_density` cùng `max_sugar` của không gian đặc trưng. Đã bàn giao ở
+   `HANDOFF_SERVINGS.md`.
+
+   Một điều cổng này phơi ra: **90/500 thực đơn chạy ở `content_based`**, tức
+   `modelVersion = None` — những người còn quá ít tín hiệu nên α = 0. Với số
+   đó thì cam kết ±10 % **không** được kiểm qua đường có ML. Đúng thiết kế
+   (giai đoạn nguội), nhưng nếu báo cáo nói "±10 % với mô hình" thì con số
+   phải là 410, không phải 500.
+6. **Thang chuẩn hóa đặc trưng đã lệch âm thầm khi danh mục lên 771 món —
+   đây là lý do BẮT BUỘC phải huấn luyện lại, không phải để tăng điểm.**
+   `FeatureSpace` có tám tham số min-max; chúng là **trạng thái của không
+   gian**, không phải của một món. So mốc cũ với mốc mới:
+
+   | tham số | 339 món | 771 món | |
+   |---|---|---|---|
+   | `min_kcal` · `max_kcal` | 28 · 649 | 21 · **815** | +26 % |
+   | `max_sugar` (g/g) | 0,165909 | **0,469492** | **×2,8** |
+   | `max_sodium` (mg) | 1603,3 | **4578,1** | **×2,9** |
+   | `max_fiber` | 13,2 | 13,2 | không đổi |
+   | số nhóm món | 12 | 12 | không đổi |
+
+   Chỗ nguy hiểm nằm ở hai dòng cuối. Vì danh sách nhóm món không đổi, vector
+   vẫn dài 20 chiều, nên chốt chặn ở `serve.load_active_model` (dòng 137–145)
+   **không bật**: nó chỉ đối chiếu *tên* đặc trưng. Mô hình `gb-v2-1` vẫn nạp
+   bình thường, không lỗi, không cảnh báo — trong khi được nạp vector mà
+   chiều "vị mặn" và "vị ngọt" đã bị nén còn khoảng một phần ba so với lúc nó
+   học. Thông điệp của chốt chặn đó (*"the food catalogue changed, it must be
+   retrained"*) là đúng ý nhưng **sai điều kiện**: nó canh số nhóm món, chứ
+   không canh min-max.
+
+   `ml_models.scaler_params` **có** lưu min-max (khóa `feature_space`), và
+   bản của `gb-v2-1` ghi đúng mốc cũ `28 · 649`. Nhưng không đường chạy nào
+   nạp lại nó: `serve.py:275`, `api.py:693` và `dataset.py:375` đều dựng
+   `FeatureSpace.from_foods(load_foods(cn))` từ danh mục **sống**;
+   `FeatureSpace.from_params` chỉ được gọi trong `tools/check_ml.py`. Tức
+   docstring của `features.py` ("must be stored alongside the model **and
+   reloaded at inference**") mô tả một ý định mà mã **chưa** thực hiện. Đây là
+   khoảng hở còn mở, không phải việc đã xong.
+
+   Hệ quả thực tế của việc lưu mà không nạp: cả hai đỉnh thang hiện do một
+   món duy nhất định nghĩa. `max_sugar` bởi `Chè hạt sen`, và món này **đúng
+   là bản ghi lỗi** — ghi suất 59 g nhưng chứa 27,7 g đường, vì nước của bát
+   chè không được ghi vào `ingredients` (tỷ lệ đĩa 0,33). Còn `max_sodium`
+   bởi `Cơm rang dưa bò` (4578 mg) thì **không** phải lỗi khối lượng suất: đĩa
+   của nó đúng cỡ (tỷ lệ 1,00), nên 4578 mg là con số thật cho một suất cơm
+   rang có nước mắm và dưa muối — cao gấp đôi mức WHO khuyến nghị cho cả
+   ngày, nhưng đó là tính chất của món, không phải sai số. Điều cần nhớ là
+   một món đơn lẻ vẫn đang đặt thang đo cho cả 771 món, dù món đó đúng hay
+   sai.
+
+7. **Món mới không ở trạng thái "chưa biết" mà bị học thành "bị chối" —
+   khởi động lạnh đang phản tác dụng.** Đếm trên tập `v3`:
+
+   | | số dòng | mẫu dương | nhãn trung bình |
+   |---|---|---|---|
+   | 339 món cũ | 2142 | **1299** | 0,454 |
+   | 432 món mới | 500 | **0** | 0,100 |
+
+   Toàn bộ 500 dòng huấn luyện có liên quan tới món mới đều là mẫu âm
+   `random_neg`. Không một mẫu dương nào, vì 1762 lượt vuốt chỉ phủ **45
+   món** trên 771 (5,8 % danh mục). Đo ở đầu ra, xếp hạng top-20 cho cả 50
+   người, tách từng thành phần:
+
+   | xếp theo | tỷ lệ món mới trong top-20 |
+   |---|---|
+   | quy tắc macro | 91,5 % |
+   | **mức trung tính (432/771)** | **56,0 %** |
+   | cosine nội dung | 42,7 % |
+   | điểm trộn (thực tế trả về) | 26,1 % |
+   | **chỉ ML** | **14,1 %** |
+
+   Quy tắc macro ưu ái món mới, cosine lệch nhẹ, còn **mô hình dìm chúng
+   xuống 4 lần dưới mức trung tính**. 6 trong 50 người không có món mới nào
+   trong top-20. Đây không phải lỗi cài đặt: `build_dataset.py:62` đặt
+   `random_neg` ở nhãn 0,100 trọng số 0,200 và tự nhận là "một phỏng đoán",
+   còn trọng số thấp chính là cách giảm nhẹ đã định. Cái đổi là **quy mô**:
+   khi 56 % danh mục chưa có tín hiệu nào, 500 trong 880 mẫu âm rơi vào món
+   mới, và phỏng đoán "chắc không thích" trở thành phát biểu về hơn nửa danh
+   mục. Đây là một quyết định thiết kế, không phải lỗi để tự sửa — xem khuyến
+   nghị ở cuối mục này.
+
+   Một con số liên quan, và **chẩn đoán đầu của tôi về nó sai**:
+   `foods.popularity_score` bằng **0 cho cả 771 món** (cũ và mới như nhau).
+   Tôi đã ghi rằng vì vậy biến thể `popularity` — mốc mà §10.1 đặt ra là
+   **phải** vượt qua — đang xếp hạng trên toàn số 0, nên nDCG@5 0,694 của nó
+   là so với nhiễu. **Không phải.** `ml/evaluate.py:358` không bao giờ đọc
+   `foods.popularity_score`; nó dựng lại popularity từ **chỉ các fold huấn
+   luyện** bằng `popularity.from_samples`, đúng như docstring của hàm đó nói
+   ("carry no information from the test fold — which is the whole point").
+   Đo lại trên tập `v4`: popularity trong phép đánh giá có **45 món, 40 giá
+   trị phân biệt**, cao nhất 0,7642. Nó xếp hạng thật.
+
+   Vậy câu hỏi nghiên cứu cốt lõi **có một mốc so sánh hợp lệ**, và kết quả
+   `content_based 0,863` so với `popularity 0,694` là một phép so thật.
+
+   Cột `foods.popularity_score` bằng 0 vẫn là một lỗ, nhưng nó ở **đường
+   phục vụ**, không ở phép đánh giá: giai đoạn 0 (`cold`, người chưa có tín
+   hiệu nào) chấm điểm bằng `w·popularity + (1−w)·macro_fit`, nên với cột
+   toàn 0 thì phần popularity không phân biệt được món nào và thứ tự do
+   macro_fit quyết định một mình. `tools/update_popularity.py` chạy được:
+   nó tính ra 45 món có tín hiệu, cao nhất `Bắp cải tím luộc` 0,5215 trên
+   33/50 lượt thích.
+8. **Bốn con số trích dẫn CỐ TÌNH chưa cập nhật, vì chúng phụ thuộc khối
+   lượng suất.** Đợt này đã sửa các con số *không* phụ thuộc năng lượng: độ
+   phủ purin (`262/339` → **`611/771`**, và `77/339` → **`160/771`**) ở
+   `ml/api.py`, `ml/daily_limits.py` (4 chỗ), `ml/f1_filter.py`,
+   `ml/menu_builder.py`, `tools/check_ml.py`, `tools/check_step4.py`,
+   `tools/check_ml_e2e.py` và bốn tệp Dart; số món không cay (`307/339` →
+   **`584/771`**) ở `ml/survey.py`, `tools/make_survey_deck.py`,
+   `SurveyController.cs`; số món tráng miệng/đồ uống (`46/339` →
+   **`133/771`**) ở `food.dart`; cỡ danh mục trong `dish_look.dart`,
+   `food_api.dart`, `food_brief.dart`, `session.dart`,
+   `session_online_test.dart`, `update_popularity.py`, `import_swipes.py`.
+
+   Bốn chỗ còn lại vẫn ghi `339` **có chủ ý**:
+
+   | chỗ | vì sao hoãn |
+   |---|---|
+   | `ml/features.py:115` | Là phép đo **trên danh mục cũ** để biện minh một thay đổi trong quá khứ (công thức v1 `sugar/carbs` làm 28 món kẹp ở 1,000). Đổi thành 771 sẽ là viết lại lịch sử |
+   | `ml/features.py:126` | Mô tả trạng thái hiện tại, nhưng các ví dụ (`trứng luộc 0,048`, `nước ép lựu 1,000`) đo theo `sugar_density`, mà đỉnh thang đang do `Chè hạt sen` sai khối lượng suất định nghĩa. Đo lại bây giờ sẽ phải đo lại lần nữa |
+   | `mobile/.../food.dart:155,163` | Bản sao Dart của hai dòng trên; phải đổi cùng lúc nếu không thì lệch nhau |
+   | `mobile/test/nutrient_target_test.dart:51` | "200 g là khẩu phần phổ biến nhất (48/339)" — hiện là 57/771, nhưng đây đúng là con số một đợt sửa khối lượng suất sẽ làm đổi |
+
+   Cấu trúc của hai phát biểu ở `features.py` vẫn đúng sau khi đo lại: vẫn
+   **đúng 1 món** ở đỉnh thang (giờ là `Chè hạt sen` thay vì `Nước ép lựu`),
+   nên kết luận "chuyển mẫu số sang `serving_size_g` khiến chiều vị ngọt học
+   được" không bị lung lay. Chỉ các giá trị ví dụ là sẽ đổi.
+---
+
+## 8. Phần đã quyết và **không** lệch tài liệu
+
+Ghi lại để không sửa nhầm khi soát:
+
+- §7.3 ba từ điển vẫn là 🌐 **công khai**, đúng như §6 — luồng đăng ký cần danh
+  sách bệnh lý trước khi có tài khoản.
+- §7.5.1 đủ tám tham số truy vấn đúng như tài liệu, kể cả
+  `excludeUnsafe` mặc định `true` và `pageSize` tối đa 100.
+- §7.7.2 **không áp Bộ lọc F1**, đúng như ghi chú của tài liệu. Có một phép
+  kiểm trong `tools/smoke_backend.py` khai một dị ứng rồi ghi đúng món bị F1
+  loại vào nhật ký và đòi `201`.
+- §7.8.1 giữ nguyên quy tắc hai vế và cho **đánh giá lại** cùng một món (dòng
+  mới, không ghi đè).
+- §7.8.2 là `GET /feedbacks` như §6, không phải `/feedbacks/me`.
+- Vi chất trả `null` khi chưa có số liệu, đúng như ghi chú §7.5.2 — `null`
+  không bao giờ bị thay bằng `0`.
+
+---
+
+## 9. Lược đồ đã đổi — ERD trong báo cáo thiếu
+
+Nhánh `feature/app-api-client` sửa CSDL để khớp những gì app hỏi mà server
+không có chỗ chứa. ERD và phần mô tả bảng trong báo cáo **chưa có** các cột và
+bảng dưới đây:
+
+| Di trú | Thay đổi | Vì sao |
+|---|---|---|
+| `007_target_weight.sql` | `health_profiles.target_weight_kg DECIMAL(5,2) NULL` + `chk_target_weight` | App hỏi cân nặng mục tiêu ngay ở bước khảo sát, server không có chỗ ghi |
+| `008_condition_code.sql` | `conditions.code VARCHAR(40) NOT NULL UNIQUE` | `conditions.id` là `AUTO_INCREMENT` nên **không dùng được làm khóa liên hệ thống**; §7.5.2 đã hứa sẵn `conditionCode: "hypertension"`, và app cùng `mock_rules.dart` đã dùng đúng những chuỗi đó |
+| `009_user_food_marks.sql` | bảng mới `user_food_marks (user_id, food_id, kind ENUM('loved','blocked'))` | Dấu trang món (`loved`) và "không gợi ý món này nữa" (`blocked`). Không có bảng nào trong đặc tả nhận được **ý kiến về một món chưa từng ăn** — §7.8.1 cố ý chặn điều đó |
+
+Số chốt sau ba di trú, dùng để soát lại bảng thống kê lược đồ nếu báo cáo có:
+**25 bảng · 231 cột · 34 cột khóa ngoại · 19 ràng buộc CHECK** (pin trong
+`tools/test_schema_build.py`).
+
+Một điểm đáng viết vào chương thiết kế chứ không chỉ sửa ERD: `blocked` là
+**bộ lọc cứng**, đặt cùng tầng với luật dị ứng, không phải tín hiệu ML. Lý do
+là mọi tín hiệu ML đều mềm — nhãn 0.0 chỉ hạ điểm và món vẫn đủ điều kiện —
+nên món người dùng đã từ chối sẽ quay lại ngay khi nhóm vai trò của nó cạn
+(`side_protein` có lúc chỉ còn 2 món). Nhưng nó **không** đi vào tập huấn
+luyện: `ml/build_dataset.py` gọi bộ lọc với `public_only=True` và **không có
+`user_id`**, nên sở thích riêng của một người không chạm tới mô hình chung —
+và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 ghi.
+
+---
+
+## 10. Nơi kiểm chứng từng dòng trên
+
+| Công cụ | Phủ cái gì |
+|---|---|
+| `tools/smoke_backend.py` | 575 phép kiểm · 39 endpoint, chạy thật trên CSDL. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
+| `tools/smoke_ml_api.py` | 213 phép kiểm · 9 endpoint nội bộ |
+| `tools/check_ml.py` | 276 phép kiểm hàm thuần, gồm mục 12 phân loại lý do F1 |
+| `tools/check_ml_e2e.py` | 205 phép kiểm trên CSDL nháp, gồm mục 7 đối chiếu `allowed_foods` với `exclusion_reasons` |
+| `tools/check_step4.py` | 161 phép kiểm Bước 4, gồm mục 15 soát bản sao C# của `MEAL_STRUCTURE`, cả phần **bắt buộc** tách riêng |
+| `tools/check_energy_cohort.py` | Đo cam kết ±10 % năng lượng trên **toàn cohort** qua `POST /plan`, nhiều lượt rút mỗi người. Ba cổng trên chỉ kiểm trên vài thực đơn chúng tự dựng; đây là phép đo trên cả 50 người |
+| `backend/Api.Tests` | 255 test, gồm câu cảnh báo F1, bảng vi chất và vai trò bắt buộc của từng bữa |
+| `mobile/tool/smoke_api.dart` | 117 phép kiểm, chạy chính tầng API của app qua socket thật |
+| `mobile/test` | 309 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
+| `tools/gen_entities.py` | Đối chiếu entity C# với `db/schema.sql`, cả hai chiều |
+| `tools/test_schema_build.py` | Dựng lại `db/schema.sql` trên CSDL nháp và chốt số bảng / cột |

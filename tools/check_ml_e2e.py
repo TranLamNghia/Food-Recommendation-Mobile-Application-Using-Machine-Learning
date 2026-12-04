@@ -76,7 +76,12 @@ from ml.daily_limits import (  # noqa: E402
     classify_foods,
     status,
 )
-from ml.features import FEATURE_VERSION, FeatureSpace, load_foods  # noqa: E402
+from ml.features import (  # noqa: E402
+    FEATURE_VERSION,
+    MODEL_INPUT_VERSION,
+    FeatureSpace,
+    load_foods,
+)
 from ml.rocchio import alpha, build_profile, stage  # noqa: E402
 from ml.serve import recommend, load_active_model  # noqa: E402
 from ml.train import main as run_train  # noqa: E402
@@ -697,6 +702,16 @@ def check_pipeline(db: str, signal_counts: dict[str, int]) -> None:
         check(n_no_snapshot == 0, "every sample has a profile_snapshot")
 
         print("\n1b. Popularity — the control variant must stop being degenerate")
+        # Zero the column first. This check builds its own database, but it
+        # seeds `foods` from the live one, and the live column is no longer
+        # all zeros — `tools/update_popularity.py` has now been run against
+        # it. Asserting the degenerate starting state without forcing it
+        # made this section pass only while nobody had ever computed
+        # popularity, which is the one condition under which it proved
+        # nothing.
+        with cn.cursor() as cur:
+            cur.execute("UPDATE foods SET popularity_score = 0")
+        cn.commit()
         with cn.cursor() as cur:
             cur.execute(
                 "SELECT COUNT(DISTINCT popularity_score) n FROM foods"
@@ -753,8 +768,10 @@ def check_pipeline(db: str, signal_counts: dict[str, int]) -> None:
             "exactly one model has is_active = 1",
         )
         check(
-            models[0]["feature_version"] == FEATURE_VERSION,
-            "the model's feature_version matches the current code",
+            models[0]["feature_version"] == MODEL_INPUT_VERSION,
+            "the model's feature_version matches the current MODEL INPUT "
+            "version — not the food-vector version, which is the narrower "
+            "thing `FEATURE_VERSION` now means",
         )
         check(
             models[0]["n_train"] > 0 and models[0]["n_test"] > 0,
