@@ -11,6 +11,7 @@ than any shortage of public endpoints.
     POST /plan                        Step 4 — assemble one day's plan
     POST /survey-deck                 the taste-survey deck of §7.4.1
     POST /candidates/count            how many foods a condition set leaves
+    POST /condition-rules/preview     what an UNSAVED rule would leave
     POST /foods/safety                which foods F1 excludes for a user, and why
     POST /profiles/{userId}/rebuild   rebuild the preference vector
     POST /train                       retrain, asynchronously
@@ -72,10 +73,12 @@ import os
 import sys
 import threading
 import time
+import uuid
 from datetime import date as dt_date
 from pathlib import Path
 from typing import Any, Literal
 
+import pymysql.err
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -509,6 +512,61 @@ class CandidateCountResponse(BaseModel):
     #: Whether a full-size survey deck can still be drawn.
     enoughForDeck: bool
     deckSize: int
+
+    warnings: list[str]
+    elapsedMs: int
+
+
+class RulePreviewRequest(BaseModel):
+    """A rule as it WOULD be saved, for the §7.11.8 dry run.
+
+    The field names and the allowed values are `condition_rules`' columns,
+    deliberately: this is not a friendlier shape over the table, it is the
+    row itself, so a rule the database would refuse is refused here too
+    rather than translated into something it accepts.
+    """
+
+    conditionId: int = Field(ge=1)
+
+    #: The rule being replaced, when this previews an edit. Omitted means a
+    #: new rule, and the preview then measures it ALONGSIDE whatever that
+    #: condition already has — which is correct for an addition and wrong
+    #: for an edit, hence the field.
+    ruleId: str | None = None
+
+    ruleType: Literal["exclude_tag", "require_tag", "nutrient_limit"]
+    tagId: int | None = None
+    nutrient: str | None = None
+    comparator: Literal["lte", "gte"] | None = None
+    threshold: float | None = None
+    scope: Literal["per_serving", "per_meal", "per_day"] = "per_serving"
+    severityMin: Literal["mild", "moderate", "severe"] = "mild"
+    isHard: bool = True
+    penalty: float | None = None
+    evidenceLevel: Literal[
+        "definitional", "published", "derived", "unsupported"
+    ]
+    note: str | None = None
+
+
+class RulePreviewResponse(BaseModel):
+    """What the catalogue would look like under the previewed rule."""
+
+    nFoodsTotal: int
+    nFoods: int
+
+    #: Per `dish_role`, which is the figure that binds. A total of 300 with
+    #: 0 in `side_protein` cannot assemble lunch, and the total alone hides
+    #: that completely.
+    byRole: dict[str, int]
+
+    #: Required roles left empty. Non-empty is what makes the backend answer
+    #: `422 RULE_TOO_RESTRICTIVE` instead of saving.
+    emptyRequiredRoles: list[str]
+
+    #: How many accounts have declared this condition, so "too strict" can
+    #: be read as "too strict for this many people".
+    affectedUsers: int
 
     warnings: list[str]
     elapsedMs: int
@@ -1239,6 +1297,148 @@ def candidates_count(
             elapsedMs=int((time.perf_counter() - started) * 1000),
         )
     finally:
+        cn.close()
+
+
+@app.post(
+    "/condition-rules/preview",
+    response_model=RulePreviewResponse,
+    dependencies=[Depends(check_key)],
+)
+def condition_rule_preview(
+    request: RulePreviewRequest,
+) -> RulePreviewResponse:
+    """What a rule that has NOT been saved would leave of the catalogue.
+
+    The dry run behind §7.11.8's `422 RULE_TOO_RESTRICTIVE`. The backend
+    cannot answer this on its own: F1 is three `NOT EXISTS` clauses reading
+    `condition_rules` directly, so evaluating a hypothetical rule means
+    either a second implementation of F1 in C# — the thing this service
+    exists to prevent — or doing it where F1 already is.
+
+    **It writes the rule, counts, then rolls back.** The transaction is the
+    mechanism: `ml/db.connect` opens with `autocommit=False`, so the insert
+    is visible to the very next query on this connection and to nothing
+    else. Net effect on the database is nothing, and no other session can
+    ever see the rule — which matters, because the rule being previewed is
+    one that may empty a dish role, and a plan generated while it was
+    visible would fail.
+
+    `ruleId` is the rule being replaced, if any. Passing it makes the
+    preview measure the *result* of the edit rather than the effect of
+    adding a second rule beside the old one — without it, tightening a
+    threshold would be measured as two thresholds at once and read as far
+    stricter than the edit really is.
+
+    The count is taken at severity `severe`. A rule's `severity_min` gates
+    whether it applies, so the strictest level is the only one that shows
+    the worst case, and the worst case is what has to be refused.
+
+    Status codes:
+
+    * `400 VALIDATION_FAILED` — the rule violates a schema CHECK. Returned
+      as 400 rather than 422: a malformed rule is a different problem from
+      a workable rule that is too strict, and §7.11.8 separates them.
+    * `404 CONDITION_NOT_FOUND`.
+    """
+    started = time.perf_counter()
+    cn = connect(None)
+    try:
+        with cn.cursor() as cur:
+            cur.execute(
+                "SELECT id FROM conditions WHERE id = %s",
+                (request.conditionId,),
+            )
+            if cur.fetchone() is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail={
+                        "code": "CONDITION_NOT_FOUND",
+                        "message": f"No condition with id {request.conditionId}.",
+                    },
+                )
+
+        try:
+            with cn.cursor() as cur:
+                if request.ruleId:
+                    # Remove the rule being replaced, so the count measures
+                    # the edit rather than old-and-new together.
+                    cur.execute(
+                        "DELETE FROM condition_rules WHERE id = %s",
+                        (request.ruleId,),
+                    )
+                cur.execute(
+                    "INSERT INTO condition_rules "
+                    "(id, condition_id, rule_type, tag_id, nutrient, "
+                    " comparator, threshold, scope, severity_min, is_hard, "
+                    " penalty, evidence_level, note) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+                    "        %s, %s)",
+                    (
+                        request.ruleId or str(uuid.uuid4()),
+                        request.conditionId,
+                        request.ruleType,
+                        request.tagId,
+                        request.nutrient,
+                        request.comparator,
+                        request.threshold,
+                        request.scope,
+                        request.severityMin,
+                        1 if request.isHard else 0,
+                        request.penalty,
+                        request.evidenceLevel,
+                        request.note,
+                    ),
+                )
+        except (pymysql.err.IntegrityError,
+                pymysql.err.OperationalError) as exc:
+            # `chk_rule_shape`, `chk_rule_penalty`, `chk_rule_evidence` or a
+            # foreign key. The database is the one place these are stated
+            # once, so it is the one place to find out — rather than a copy
+            # of the same four conditions in C#, which would drift.
+            #
+            # BOTH exception classes, because MySQL does not use one: a
+            # foreign key gives `IntegrityError` while a violated CHECK
+            # gives `OperationalError` 3819. Catching only the first turned
+            # a malformed rule into a 500 with a stack trace, which is the
+            # one answer that tells the caller nothing.
+            cn.rollback()
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "code": "VALIDATION_FAILED",
+                    "message": f"The rule violates a schema constraint: {exc}",
+                },
+            ) from exc
+
+        counts = candidate_counts(
+            cn,
+            conditions=[Condition(request.conditionId, "severe")],
+        )
+
+        with cn.cursor() as cur:
+            cur.execute(
+                "SELECT COUNT(*) AS n FROM user_conditions WHERE condition_id = %s",
+                (request.conditionId,),
+            )
+            affected = int(cur.fetchone()["n"])
+
+        return RulePreviewResponse(
+            nFoodsTotal=counts.n_foods_total,
+            nFoods=counts.n_foods,
+            byRole=dict(sorted(counts.by_role.items())),
+            emptyRequiredRoles=list(counts.empty_required_roles),
+            affectedUsers=affected,
+            warnings=list(counts.warnings),
+            elapsedMs=int((time.perf_counter() - started) * 1000),
+        )
+    finally:
+        # Always. The rule was never meant to survive this request, and the
+        # `finally` is what makes that true on the paths that raise too —
+        # `cn.close()` alone would roll back as well, but only by relying on
+        # the driver's default, which is not a thing to leave implicit when
+        # the alternative is a live rule nobody asked for.
+        cn.rollback()
         cn.close()
 
 

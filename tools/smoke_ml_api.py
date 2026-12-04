@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""End-to-end test of the ML Service's 9 internal endpoints, against the real
+"""End-to-end test of the ML Service's 10 internal endpoints, against the real
 database.
 
 The counterpart of `tools/smoke_backend.py` for the ML layer, and needed for
@@ -95,6 +95,17 @@ def error_code(body) -> str | None:
     if isinstance(body, dict):
         return (body.get("error") or {}).get("code")
     return None
+
+
+def _count(statement: str) -> int:
+    """One scalar count, for the before/after checks."""
+    cn = connect(None)
+    try:
+        with cn.cursor() as cur:
+            cur.execute(statement)
+            return int(list(cur.fetchone().values())[0])
+    finally:
+        cn.close()
 
 
 def _models() -> dict[int, dict]:
@@ -1298,6 +1309,84 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print("\n§8.3  skipping the real training run — no ml_training_samples")
 
+    # -- §7.11.8's dry run -------------------------------------------------
+    print("\n§8.10  POST /condition-rules/preview")
+    rules_before = _count("SELECT COUNT(*) FROM condition_rules")
+
+    status, body = call("POST", "/condition-rules/preview",
+                        {"conditionId": 1, "ruleType": "exclude_tag",
+                         "tagId": 1, "evidenceLevel": "definitional"})
+    equals("a missing key gives 401", status, 401)
+
+    status, body = call(
+        "POST", "/condition-rules/preview",
+        {"conditionId": 999999, "ruleType": "exclude_tag", "tagId": 1,
+         "evidenceLevel": "definitional"},
+        key=key)
+    equals("an unknown condition gives 404", status, 404)
+    equals("the code is CONDITION_NOT_FOUND", error_code(body),
+           "CONDITION_NOT_FOUND")
+
+    # The schema's CHECKs are the only statement of a rule's shape, so the
+    # preview finds out from them rather than from a second copy in Python.
+    status, body = call(
+        "POST", "/condition-rules/preview",
+        {"conditionId": 2, "ruleType": "nutrient_limit", "tagId": 1,
+         "nutrient": "sodium_mg", "comparator": "lte", "threshold": 600,
+         "evidenceLevel": "derived"},
+        key=key)
+    equals("a nutrient_limit carrying a tagId gives 400", status, 400)
+    equals("VALIDATION_FAILED", error_code(body), "VALIDATION_FAILED")
+
+    status, body = call(
+        "POST", "/condition-rules/preview",
+        {"conditionId": 2, "ruleType": "exclude_tag", "tagId": 1,
+         "evidenceLevel": "published"},
+        key=key)
+    equals("a tag rule that is not `definitional` gives 400", status, 400)
+
+    # A workable threshold: it leaves dishes in every required role.
+    status, body = call(
+        "POST", "/condition-rules/preview",
+        {"conditionId": 2, "ruleType": "nutrient_limit",
+         "nutrient": "sodium_mg", "comparator": "lte", "threshold": 2000,
+         "scope": "per_serving", "severityMin": "severe", "isHard": True,
+         "evidenceLevel": "derived"},
+        key=key)
+    equals("200 for a workable rule", status, 200)
+    body = body or {}
+    check("it reports the dishes left per role", bool(body.get("byRole")),
+          f"{body}")
+    equals("no required role is emptied", body.get("emptyRequiredRoles"), [])
+    check("nFoods is at most the catalogue",
+          0 < body.get("nFoods", -1) <= body.get("nFoodsTotal", 0),
+          f"{body.get('nFoods')}/{body.get('nFoodsTotal')}")
+    check("affectedUsers is a count",
+          isinstance(body.get("affectedUsers"), int),
+          f"{body.get('affectedUsers')}")
+
+    # A 1 mg sodium limit is the case the endpoint exists for. It must name
+    # the roles it empties, because the total alone hides them: a few
+    # hundred dishes left with none of them `main` still assembles nothing.
+    status, body = call(
+        "POST", "/condition-rules/preview",
+        {"conditionId": 2, "ruleType": "nutrient_limit",
+         "nutrient": "sodium_mg", "comparator": "lte", "threshold": 1,
+         "scope": "per_serving", "severityMin": "severe", "isHard": True,
+         "evidenceLevel": "derived"},
+        key=key)
+    equals("200 — an unworkable rule is still a valid question", status, 200)
+    body = body or {}
+    check("and it names the roles it empties",
+          "main" in (body.get("emptyRequiredRoles") or []),
+          f"{body.get('emptyRequiredRoles')}")
+
+    # The whole design rests on this: the rule is applied inside a
+    # transaction that always rolls back. A leak would be a live medical
+    # rule nobody asked for, narrowing the catalogue for real users.
+    equals("six previews left the rule table exactly as it was",
+           _count("SELECT COUNT(*) FROM condition_rules"), rules_before)
+
     # -- Conclusion --
     print("\n" + "=" * 68)
     if _failures:
@@ -1305,7 +1394,7 @@ def main(argv: list[str] | None = None) -> int:
         for x in _failures:
             print("  -", x)
         return 1
-    print(f"{_checks}/{_checks} checks passed — the 9 internal endpoints "
+    print(f"{_checks}/{_checks} checks passed — the 10 internal endpoints "
           f"behave per the specification.")
     return 0
 
