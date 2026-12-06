@@ -95,6 +95,18 @@ class ServingModel:
     model: Any
     feature_names: list[str]
 
+    #: The feature space this model was TRAINED in, reloaded from the
+    #: artifact's `feature_space` block rather than rebuilt from today's
+    #: catalogue.
+    #:
+    #: A model is a function of the numbers it was fitted on. The eight
+    #: min-max bounds are part of that: feed it a vector normalised against
+    #: a different `max_sodium` and the salty dimension means something else
+    #: than it did during training, with no error anywhere. So the rows this
+    #: model scores are built in THIS space, never in the live one — see
+    #: `recommend`, which encodes each food twice on purpose.
+    space: FeatureSpace
+
     def score(self, rows: Sequence[Sequence[float]]) -> np.ndarray:
         """The probability of the "liked" class — a preference score in [0, 1].
 
@@ -114,6 +126,11 @@ def load_active_model(
     model **is a valid state** of the system: Stages 0 and 1 run without one.
     Raising here would take down the meal-plan path for users who never
     needed a model in the first place.
+
+    `space` is the space built from TODAY's catalogue, and it is used here
+    only to compare: the feature names must still line up, or the model is
+    refused. The space the returned model actually scores in comes from its
+    own artifact — see `ServingModel.space`.
     """
     with cn.cursor() as cur:
         cur.execute(
@@ -157,6 +174,27 @@ def load_active_model(
             f"it must be retrained"
         )
 
+    # The scale the model was fitted on. Refused rather than guessed when it
+    # is absent: without it there is no way to build the vector this model
+    # expects, and rebuilding from the live catalogue is exactly the silent
+    # error `ml/train.py`'s header warns about.
+    stored = payload.get("feature_space")
+    if not stored:
+        return None, (
+            f"model {d['version']!r} was stored without its feature space, "
+            f"so the scale it was trained on is unknown — retrain it"
+        )
+    try:
+        model_space = FeatureSpace.from_params(stored)
+    except (ValueError, KeyError) as exc:
+        # `from_params` raises on a feature-version mismatch; the contract
+        # here is a reason string, so it is converted rather than allowed
+        # to propagate into a 500.
+        return None, (
+            f"model {d['version']!r} carries a feature space this code "
+            f"cannot read: {exc}"
+        )
+
     return (
         ServingModel(
             model_id=int(d["id"]),
@@ -165,6 +203,7 @@ def load_active_model(
             scaler=payload["scaler"],
             model=payload["model"],
             feature_names=current_names,
+            space=model_space,
         ),
         None,
     )
@@ -281,6 +320,27 @@ def recommend(
     Running F1 afterwards, or skipping it once a list is supplied, would turn
     the safety layer into a ranking preference, which is exactly what section
     4 of `ML_PIPELINE.md` forbids.
+
+    ## Two spaces, on purpose
+
+    Each candidate is encoded **twice** when a model is serving: once in the
+    live space for the content and rule scores, once in the model's stored
+    space for the row the model reads.
+
+    They are not interchangeable, and neither one works for both jobs:
+
+    - the **model** is a function of the numbers it was fitted on, so it has
+      to be fed the scale it was trained on, or the salty dimension of a
+      dish means something it never meant during training;
+    - the **cosine** compares a food against `user_preference_profiles`,
+      which is a stored vector built from the live catalogue by
+      `rebuild_profile`. Scoring it against stored-scale food vectors would
+      put the two sides of the cosine in different spaces.
+
+    So the choice is per-score, not per-request. The leftover is the profile
+    block inside the model's row: those weights are read from the table, in
+    the live space, and cannot be re-derived into the stored one — recorded
+    in `DOC_DEVIATIONS.md` as still open rather than papered over here.
     """
     foods, _ = load_foods(cn)
     space = FeatureSpace.from_foods(foods)
@@ -319,6 +379,22 @@ def recommend(
             )
             stage = "content"
             a = 0.0
+        else:
+            # Said out loud, every time, because the alternative is what
+            # this function used to do: score silently on a scale the model
+            # never saw. Only the three widest moves are named — one bound
+            # usually moved far more than the others, and a sentence listing
+            # all eight gets skipped.
+            drift = space.scale_drift(model.space)
+            if drift:
+                warnings.append(
+                    f"The catalogue's scale has moved since "
+                    f"{model.version} was trained, so its rows are built on "
+                    f"the stored scale and dishes outside it are clamped to "
+                    f"[0, 1]: " + "; ".join(drift[:3])
+                    + (f"; and {len(drift) - 3} more" if len(drift) > 3 else "")
+                    + ". Retrain to score on the current catalogue."
+                )
 
     health = load_user_profiles(cn).get(user_id)
     if health is None:
@@ -339,12 +415,13 @@ def recommend(
 
     ml_scores: np.ndarray | None = None
     if model is not None and candidate_foods:
-        names = feature_names(space)
+        # `model.space`, not `space`: the stored scale. See the docstring.
+        names = model.feature_names
         rows = [
             build_feature_row(
                 health,
                 profile.weights,
-                space.encode(food),
+                model.space.encode(food),
                 expected_length=len(names),
             )
             for food in candidate_foods
