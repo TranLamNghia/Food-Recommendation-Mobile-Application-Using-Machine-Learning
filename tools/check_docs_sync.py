@@ -28,6 +28,13 @@ It checks four groups:
 Run:
     python tools/check_docs_sync.py
 
+Two of the five are gitignored — `docs/database_erd.html` and
+`docs/ERD_REVIEW.md` are internal working documents. Where they are absent,
+the sections reading them print `[skip]`, the conclusion names how many
+sources it actually compared, and the exit code still reflects only real
+mismatches. So a fresh clone can run this gate; it just compares three
+sources instead of five.
+
 Note on language: the patterns below match Vietnamese sentences inside
 `docs/*.md` and `docs/database_erd.html`, so they stay exactly as written.
 """
@@ -276,6 +283,22 @@ def main() -> int:
     n_tables = len(db["tables"])
     problems: list[str] = []
 
+    # Two of the five sources are in `.gitignore` — `docs/database_erd.html`
+    # and `docs/ERD_REVIEW.md` are the author's internal working documents,
+    # deliberately not published. So on any machine but this one the files
+    # are simply absent, and this checker used to die on the first
+    # `read_text` with a traceback that says nothing about why.
+    #
+    # Absent is therefore a SKIP, named in the conclusion. Not silent: a
+    # conclusion claiming five sources agree when two were never opened is
+    # the sort of green that hides a drift.
+    skipped: list[str] = []
+    for path in (ERD, REVIEW):
+        if not path.exists():
+            skipped.append(path.name)
+    have_erd = ERD.exists()
+    have_review = REVIEW.exists()
+
     print("=" * 72)
     print("COMPARING THE DOCUMENTS AGAINST THE DATABASE")
     print("=" * 72)
@@ -283,6 +306,11 @@ def main() -> int:
         f"\nDatabase: {n_tables} tables · {db['fk']} foreign keys · "
         f"{db['check']} CHECK constraints"
     )
+    for name in skipped:
+        print(
+            f"[skip] docs/{name} is not in this checkout (it is gitignored) "
+            f"— the sections that read it are skipped"
+        )
 
     # -- 1. Every claim about the scale --
     print("\n1. Scale claims in the documents")
@@ -290,7 +318,10 @@ def main() -> int:
         r"(\d+)\s*bảng\s*·\s*(\d+)\s*khóa ngoại\s*·\s*(\d+)\s*ràng buộc CHECK"
     )
     found = 0
-    for path in (DESIGN, REVIEW, ROOT / "db" / "schema.sql"):
+    sources = [DESIGN, ROOT / "db" / "schema.sql"]
+    if have_review:
+        sources.insert(1, REVIEW)
+    for path in sources:
         text = path.read_text(encoding="utf-8")
         for m in pattern.finditer(text):
             found += 1
@@ -310,78 +341,85 @@ def main() -> int:
                 )
     print(f"   {found} places make the claim")
 
-    # -- 1c. The diagram's relationship list, and each one's cardinality --
-    #
-    # Section 1b compares only the **total** stated in the header. The total
-    # matching while the list is wrong is perfectly possible: add one
-    # relationship that does not exist and drop one that does, and the total is
-    # unchanged. This is the first thing a reader of an ERD looks at, so each
-    # relationship has to be compared.
-    #
-    # Cardinality is derived from the database rather than copied by hand: a
-    # foreign key placed on a column with a **single-column** UNIQUE index
-    # makes the relationship 1:1 — each parent row matches at most one child
-    # row. Otherwise it is N:1.
-    print("\n1c. The diagram's relationship list")
-    erd_relations = {
-        (a, b, c, d): card
-        for a, b, c, d, card in re.findall(
-            r"\['(\w+)','(\w+)','(\w+)','(\w+)','([^']*)'\]",
-            ERD.read_text(encoding="utf-8"),
-        )
-    }
-    db_fk = db["foreign_keys"]
+    if have_erd:
+        # -- 1c. The diagram's relationship list, and each one's cardinality --
+        #
+        # Section 1b compares only the **total** stated in the header. The total
+        # matching while the list is wrong is perfectly possible: add one
+        # relationship that does not exist and drop one that does, and the total is
+        # unchanged. This is the first thing a reader of an ERD looks at, so each
+        # relationship has to be compared.
+        #
+        # Cardinality is derived from the database rather than copied by hand: a
+        # foreign key placed on a column with a **single-column** UNIQUE index
+        # makes the relationship 1:1 — each parent row matches at most one child
+        # row. Otherwise it is N:1.
+        print("\n1c. The diagram's relationship list")
+        erd_relations = {
+            (a, b, c, d): card
+            for a, b, c, d, card in re.findall(
+                r"\['(\w+)','(\w+)','(\w+)','(\w+)','([^']*)'\]",
+                ERD.read_text(encoding="utf-8"),
+            )
+        }
+        db_fk = db["foreign_keys"]
 
-    only_erd = sorted(set(erd_relations) - db_fk)
-    only_db = sorted(db_fk - set(erd_relations))
-    for a, b, c, d in only_erd:
-        print(
-            f"   BAD  the diagram draws `{a}.{b}` -> `{c}.{d}` which the "
-            f"database does not have"
-        )
-        problems.append(
-            f"ERD HTML: relationship `{a}.{b}` -> `{c}.{d}` does not exist"
-        )
-    for a, b, c, d in only_db:
-        print(
-            f"   BAD  the database has `{a}.{b}` -> `{c}.{d}` which the "
-            f"diagram is missing"
-        )
-        problems.append(
-            f"ERD HTML: relationship `{a}.{b}` -> `{c}.{d}` is missing"
-        )
-
-    wrong_card = 0
-    for key in sorted(set(erd_relations) & db_fk):
-        table, column = key[0], key[1]
-        expected = "1:1" if (table, column) in db["single_unique"] else "N:1"
-        stated = erd_relations[key]
-        if stated != expected:
-            wrong_card += 1
+        only_erd = sorted(set(erd_relations) - db_fk)
+        only_db = sorted(db_fk - set(erd_relations))
+        for a, b, c, d in only_erd:
             print(
-                f"   BAD  {key[0]}.{key[1]} -> {key[2]}.{key[3]}: the diagram "
-                f"says {stated}, it must be {expected}"
+                f"   BAD  the diagram draws `{a}.{b}` -> `{c}.{d}` which the "
+                f"database does not have"
             )
             problems.append(
-                f"ERD HTML: cardinality of `{key[0]}.{key[1]}` says {stated}, "
-                f"it must be {expected}"
+                f"ERD HTML: relationship `{a}.{b}` -> `{c}.{d}` does not exist"
+            )
+        for a, b, c, d in only_db:
+            print(
+                f"   BAD  the database has `{a}.{b}` -> `{c}.{d}` which the "
+                f"diagram is missing"
+            )
+            problems.append(
+                f"ERD HTML: relationship `{a}.{b}` -> `{c}.{d}` is missing"
             )
 
-    if not only_erd and not only_db and not wrong_card:
-        ones = sum(
-            1 for k in db_fk if (k[0], k[1]) in db["single_unique"]
-        )
-        print(
-            f"   ok   {len(db_fk)} relationships match in both directions, "
-            f"cardinality correct ({ones} are 1:1, {len(db_fk) - ones} are N:1)"
-        )
+        wrong_card = 0
+        for key in sorted(set(erd_relations) & db_fk):
+            table, column = key[0], key[1]
+            expected = "1:1" if (table, column) in db["single_unique"] else "N:1"
+            stated = erd_relations[key]
+            if stated != expected:
+                wrong_card += 1
+                print(
+                    f"   BAD  {key[0]}.{key[1]} -> {key[2]}.{key[3]}: the diagram "
+                    f"says {stated}, it must be {expected}"
+                )
+                problems.append(
+                    f"ERD HTML: cardinality of `{key[0]}.{key[1]}` says {stated}, "
+                    f"it must be {expected}"
+                )
+
+        if not only_erd and not only_db and not wrong_card:
+            ones = sum(
+                1 for k in db_fk if (k[0], k[1]) in db["single_unique"]
+            )
+            print(
+                f"   ok   {len(db_fk)} relationships match in both directions, "
+                f"cardinality correct ({ones} are 1:1, {len(db_fk) - ones} are N:1)"
+            )
+    else:
+        print("\n1c  [skip] the diagram is not in this checkout")
 
     # -- 2. Each table's columns --
     print("\n2. Each table's columns")
-    erd = erd_columns(ERD.read_text(encoding="utf-8"))
     ddl = ddl_columns(DESIGN.read_text(encoding="utf-8"))
+    column_sources = [("DATABASE_DESIGN", ddl)]
+    if have_erd:
+        column_sources.insert(
+            0, ("ERD HTML", erd_columns(ERD.read_text(encoding="utf-8")))
+        )
 
-    for label, source in (("ERD HTML", erd), ("DATABASE_DESIGN", ddl)):
+    for label, source in column_sources:
         missing_tables = sorted(set(db["tables"]) - set(source))
         missing_cols = extra_cols = 0
         for table in db["tables"]:
@@ -416,54 +454,60 @@ def main() -> int:
                 f"{label}: missing tables {', '.join(missing_tables)}"
             )
 
-    # -- 1b. The diagram's header --
-    #
-    # The diagram states the scale in a DIFFERENT SENTENCE from the markdown
-    # documents: "22 bảng · 29 quan hệ" instead of "… khóa ngoại · … ràng buộc
-    # CHECK". The check in section 1 cannot match that form, so the header was
-    # out of date for a while without anyone noticing — it said 30
-    # relationships after `foods.updated_by` was dropped.
-    print("\n1b. The diagram's header")
-    html_head = ERD.read_text(encoding="utf-8")
-    header_match = re.search(r"<span>(\d+) bảng · (\d+) quan hệ</span>", html_head)
-    if header_match is None:
-        problems.append("ERD HTML: no header stating the scale was found")
-        print("   BAD  no header found")
+    if have_erd:
+        # -- 1b. The diagram's header --
+        #
+        # The diagram states the scale in a DIFFERENT SENTENCE from the markdown
+        # documents: "22 bảng · 29 quan hệ" instead of "… khóa ngoại · … ràng buộc
+        # CHECK". The check in section 1 cannot match that form, so the header was
+        # out of date for a while without anyone noticing — it said 30
+        # relationships after `foods.updated_by` was dropped.
+        print("\n1b. The diagram's header")
+        html_head = ERD.read_text(encoding="utf-8")
+        header_match = re.search(r"<span>(\d+) bảng · (\d+) quan hệ</span>", html_head)
+        if header_match is None:
+            problems.append("ERD HTML: no header stating the scale was found")
+            print("   BAD  no header found")
+        else:
+            claim = (int(header_match.group(1)), int(header_match.group(2)))
+            actual = (n_tables, db["fk"])
+            mark = "ok " if claim == actual else "BAD"
+            print(f"   {mark} {claim[0]} tables · {claim[1]} relationships")
+            if claim != actual:
+                problems.append(
+                    f"the ERD HTML header states {claim[0]} tables · {claim[1]} "
+                    f"relationships, actually {actual[0]} · {actual[1]}"
+                )
     else:
-        claim = (int(header_match.group(1)), int(header_match.group(2)))
-        actual = (n_tables, db["fk"])
-        mark = "ok " if claim == actual else "BAD"
-        print(f"   {mark} {claim[0]} tables · {claim[1]} relationships")
-        if claim != actual:
-            problems.append(
-                f"the ERD HTML header states {claim[0]} tables · {claim[1]} "
-                f"relationships, actually {actual[0]} · {actual[1]}"
-            )
+        print("\n1b  [skip] the diagram is not in this checkout")
 
-    # -- 2b. Each column's type family on the diagram --
-    print("\n2b. Type families on the diagram")
-    erd_types: dict[tuple[str, str], str] = {}
-    html = ERD.read_text(encoding="utf-8")
-    for m in re.finditer(r"\{ id:'(\w+)'.*?cols:\[(.*?)\]\s*\}", html, re.S):
-        for cm in re.finditer(r"\['(\w+)','([^']*)'", m.group(2)):
-            erd_types[(m.group(1), cm.group(1))] = cm.group(2)
+    if have_erd:
+        # -- 2b. Each column's type family on the diagram --
+        print("\n2b. Type families on the diagram")
+        erd_types: dict[tuple[str, str], str] = {}
+        html = ERD.read_text(encoding="utf-8")
+        for m in re.finditer(r"\{ id:'(\w+)'.*?cols:\[(.*?)\]\s*\}", html, re.S):
+            for cm in re.finditer(r"\['(\w+)','([^']*)'", m.group(2)):
+                erd_types[(m.group(1), cm.group(1))] = cm.group(2)
 
-    mismatched = 0
-    for (table, column), declared in sorted(erd_types.items()):
-        actual = db["types"].get((table, column))
-        if actual is None:
-            continue
-        if type_family(declared) != type_family(actual):
-            mismatched += 1
-            problems.append(
-                f"ERD HTML: `{table}.{column}` says {declared}, the database "
-                f"has {actual}"
-            )
-            print(
-                f"   BAD  {table}.{column}  ERD={declared}  database={actual}"
-            )
-    if not mismatched:
-        print(f"   ok   {len(erd_types)} columns, type families all match")
+        mismatched = 0
+        for (table, column), declared in sorted(erd_types.items()):
+            actual = db["types"].get((table, column))
+            if actual is None:
+                continue
+            if type_family(declared) != type_family(actual):
+                mismatched += 1
+                problems.append(
+                    f"ERD HTML: `{table}.{column}` says {declared}, the database "
+                    f"has {actual}"
+                )
+                print(
+                    f"   BAD  {table}.{column}  ERD={declared}  database={actual}"
+                )
+        if not mismatched:
+            print(f"   ok   {len(erd_types)} columns, type families all match")
+    else:
+        print("\n2b  [skip] the diagram is not in this checkout")
 
     # -- 2d. ENUM values in DATABASE_DESIGN.md --
     #
@@ -495,92 +539,98 @@ def main() -> int:
     if not mismatches:
         print(f"   ok   {checked} ENUM columns, value sets all match")
 
-    # -- 2e. ENUM values displayed on the diagram --
-    #
-    # The diagram prints each ENUM column's values so a reader need not open
-    # the schema, so that list must match the database **including its order**:
-    # an ENUM's order is meaning, not decoration — `severity_min` runs from
-    # `mild` to `severe` and MySQL compares by declaration order. Sorting both
-    # sides and comparing as sets would let a diagram printing the severity
-    # scale backwards pass.
-    print("\n2e. ENUM values displayed on the diagram")
-    erd_enum_values: dict[tuple[str, str], str] = {}
-    for m in re.finditer(r"\{ id:'(\w+)'.*?cols:\[(.*?)\]\s*\}", html, re.S):
-        table = m.group(1)
-        for cm in re.finditer(
-            r"\['(\w+)','([^']*)','([^']*)','([^']*)'\]", m.group(2)
-        ):
-            erd_enum_values[(table, cm.group(1))] = cm.group(4)
+    if have_erd:
+        # -- 2e. ENUM values displayed on the diagram --
+        #
+        # The diagram prints each ENUM column's values so a reader need not open
+        # the schema, so that list must match the database **including its order**:
+        # an ENUM's order is meaning, not decoration — `severity_min` runs from
+        # `mild` to `severe` and MySQL compares by declaration order. Sorting both
+        # sides and comparing as sets would let a diagram printing the severity
+        # scale backwards pass.
+        print("\n2e. ENUM values displayed on the diagram")
+        erd_enum_values: dict[tuple[str, str], str] = {}
+        for m in re.finditer(r"\{ id:'(\w+)'.*?cols:\[(.*?)\]\s*\}", html, re.S):
+            table = m.group(1)
+            for cm in re.finditer(
+                r"\['(\w+)','([^']*)','([^']*)','([^']*)'\]", m.group(2)
+            ):
+                erd_enum_values[(table, cm.group(1))] = cm.group(4)
 
-    db_enum_order = {}
-    for (table, column), values in db["enum_order"].items():
-        db_enum_order[(table, column)] = "|".join(values)
+        db_enum_order = {}
+        for (table, column), values in db["enum_order"].items():
+            db_enum_order[(table, column)] = "|".join(values)
 
-    mismatches = 0
-    for key in sorted(set(erd_enum_values) | set(db_enum_order)):
-        stated = erd_enum_values.get(key)
-        actual = db_enum_order.get(key)
-        if stated == actual:
-            continue
-        mismatches += 1
-        if actual is None:
+        mismatches = 0
+        for key in sorted(set(erd_enum_values) | set(db_enum_order)):
+            stated = erd_enum_values.get(key)
+            actual = db_enum_order.get(key)
+            if stated == actual:
+                continue
+            mismatches += 1
+            if actual is None:
+                print(
+                    f"   BAD  {key[0]}.{key[1]}: the diagram prints values but the "
+                    f"database column is not an ENUM"
+                )
+                problems.append(
+                    f"ERD HTML: `{key[0]}.{key[1]}` prints ENUM values but the "
+                    f"column is not an ENUM"
+                )
+            elif stated is None:
+                print(f"   BAD  {key[0]}.{key[1]}: the value list is missing")
+                problems.append(
+                    f"ERD HTML: `{key[0]}.{key[1]}` is missing its ENUM value list"
+                )
+            else:
+                print(f"   BAD  {key[0]}.{key[1]}:")
+                print(f"       diagram:  {stated}")
+                print(f"       database: {actual}")
+                problems.append(
+                    f"ERD HTML: `{key[0]}.{key[1]}` ENUM value list differs from "
+                    f"the database"
+                )
+        if not mismatches:
+            total = sum(len(v) for v in db["enum_order"].values())
             print(
-                f"   BAD  {key[0]}.{key[1]}: the diagram prints values but the "
-                f"database column is not an ENUM"
-            )
-            problems.append(
-                f"ERD HTML: `{key[0]}.{key[1]}` prints ENUM values but the "
-                f"column is not an ENUM"
-            )
-        elif stated is None:
-            print(f"   BAD  {key[0]}.{key[1]}: the value list is missing")
-            problems.append(
-                f"ERD HTML: `{key[0]}.{key[1]}` is missing its ENUM value list"
-            )
-        else:
-            print(f"   BAD  {key[0]}.{key[1]}:")
-            print(f"       diagram:  {stated}")
-            print(f"       database: {actual}")
-            problems.append(
-                f"ERD HTML: `{key[0]}.{key[1]}` ENUM value list differs from "
-                f"the database"
-            )
-    if not mismatches:
-        total = sum(len(v) for v in db["enum_order"].values())
-        print(
-            f"   ok   {len(db_enum_order)} ENUM/SET columns, {total} values, "
-            f"matching including order"
-        )
-
-    # -- 2c. Is the diagram's column array broken --
-    #
-    # Two array elements next to each other with a MISSING COMMA are still
-    # valid JavaScript — it becomes an indexing operation and yields
-    # `undefined`:
-    #
-    #     ['vitamin_c_mg','DECIMAL(6,2)','']      <- missing comma
-    #     ['updated_at','DATETIME','']
-    #
-    # The card-drawing loop then throws at exactly that table and STOPS DEAD —
-    # the diagram shows only the tables before it and draws no relationship
-    # lines at all. `node --check` cannot catch it because the syntax is
-    # valid, and the column-name comparison cannot catch it either because the
-    # names are still in the text.
-    print("\n2c. The diagram's column array")
-    gaps = []
-    for m in re.finditer(r"\]\s*\n\s*\[", html):
-        gaps.append(html[: m.start()].count("\n") + 1)
-    if gaps:
-        for line in gaps:
-            problems.append(
-                f"ERD HTML line {line}: missing comma between two array "
-                f"elements — the diagram will stop drawing from this table on"
-            )
-            print(
-                f"   BAD  line {line}: missing comma between two array elements"
+                f"   ok   {len(db_enum_order)} ENUM/SET columns, {total} values, "
+                f"matching including order"
             )
     else:
-        print("   ok   no missing comma between elements anywhere")
+        print("\n2e  [skip] the diagram is not in this checkout")
+
+    if have_erd:
+        # -- 2c. Is the diagram's column array broken --
+        #
+        # Two array elements next to each other with a MISSING COMMA are still
+        # valid JavaScript — it becomes an indexing operation and yields
+        # `undefined`:
+        #
+        #     ['vitamin_c_mg','DECIMAL(6,2)','']      <- missing comma
+        #     ['updated_at','DATETIME','']
+        #
+        # The card-drawing loop then throws at exactly that table and STOPS DEAD —
+        # the diagram shows only the tables before it and draws no relationship
+        # lines at all. `node --check` cannot catch it because the syntax is
+        # valid, and the column-name comparison cannot catch it either because the
+        # names are still in the text.
+        print("\n2c. The diagram's column array")
+        gaps = []
+        for m in re.finditer(r"\]\s*\n\s*\[", html):
+            gaps.append(html[: m.start()].count("\n") + 1)
+        if gaps:
+            for line in gaps:
+                problems.append(
+                    f"ERD HTML line {line}: missing comma between two array "
+                    f"elements — the diagram will stop drawing from this table on"
+                )
+                print(
+                    f"   BAD  line {line}: missing comma between two array elements"
+                )
+        else:
+            print("   ok   no missing comma between elements anywhere")
+    else:
+        print("\n2c  [skip] the diagram is not in this checkout")
 
     # -- 3. Dropped columns the documents still list --
     print("\n3. Columns dropped from the schema")
@@ -590,7 +640,9 @@ def main() -> int:
     # phrase inside its own messages, so rewording a message silently
     # disabled the conclusion.
     found_dropped = False
-    for path in (DESIGN, REVIEW, ERD, APISPEC):
+    for path in [DESIGN, APISPEC,
+                 *( [REVIEW] if have_review else [] ),
+                 *( [ERD] if have_erd else [] )]:
         text = path.read_text(encoding="utf-8")
         for col in DROPPED:
             if col in live:
@@ -642,60 +694,63 @@ def main() -> int:
     else:
         print("   ok   no identifier contains a diacritic or a non-ASCII char")
 
-    # -- 4b. The identifier-count sentence in ERD_REVIEW.md --
-    #
-    # Section 4 above only MEASURES and prints; it does not compare against the
-    # number written in the document. That gap let a wrong sentence sit
-    # undisturbed: ERD_REVIEW.md said "161 định danh phân biệt — 22 tên bảng
-    # cộng 139 tên cột phân biệt, trên tổng 216 vị trí cột" while the database
-    # measured 160 / 138 / 213. Wrong from the start, and caught by no check
-    # because nobody compared the two sides.
-    #
-    # The same kind of defect as "two places state the scale and only one was
-    # updated" in section 1 — so it is cured the same way: read the number out
-    # of the sentence and compare it with the measurement.
-    print("\n4b. The identifier counts written in ERD_REVIEW.md")
-    review = REVIEW.read_text(encoding="utf-8")
-    sentence = re.search(
-        r"\*\*(\d+) định danh phân biệt\*\*\s*—\s*(\d+) tên bảng cộng\s+"
-        r"(\d+) tên cột phân biệt,\s+trên tổng (\d+) vị trí cột",
-        review,
-    )
-    if not sentence:
-        print("   BAD  sentence not found — has the search pattern gone stale?")
-        problems.append(
-            "ERD_REVIEW.md: the identifier-count sentence was not found"
+    if have_review:
+        # -- 4b. The identifier-count sentence in ERD_REVIEW.md --
+        #
+        # Section 4 above only MEASURES and prints; it does not compare against the
+        # number written in the document. That gap let a wrong sentence sit
+        # undisturbed: ERD_REVIEW.md said "161 định danh phân biệt — 22 tên bảng
+        # cộng 139 tên cột phân biệt, trên tổng 216 vị trí cột" while the database
+        # measured 160 / 138 / 213. Wrong from the start, and caught by no check
+        # because nobody compared the two sides.
+        #
+        # The same kind of defect as "two places state the scale and only one was
+        # updated" in section 1 — so it is cured the same way: read the number out
+        # of the sentence and compare it with the measurement.
+        print("\n4b. The identifier counts written in ERD_REVIEW.md")
+        review = REVIEW.read_text(encoding="utf-8")
+        sentence = re.search(
+            r"\*\*(\d+) định danh phân biệt\*\*\s*—\s*(\d+) tên bảng cộng\s+"
+            r"(\d+) tên cột phân biệt,\s+trên tổng (\d+) vị trí cột",
+            review,
         )
-    else:
-        stated_counts = [int(g) for g in sentence.groups()]
-        measured = [
-            len(distinct), n_tables, len(distinct) - n_tables, n_positions
-        ]
-        labels = (
-            "distinct identifiers", "table names", "column names",
-            "column positions",
-        )
-        line = review[: sentence.start()].count("\n") + 1
-        wrong = [
-            (label, says, got)
-            for label, says, got in zip(labels, stated_counts, measured)
-            if says != got
-        ]
-        for label, says, got in wrong:
-            print(
-                f"   BAD  ERD_REVIEW.md:{line}  {label}: says {says}, "
-                f"measured {got}"
-            )
+        if not sentence:
+            print("   BAD  sentence not found — has the search pattern gone stale?")
             problems.append(
-                f"ERD_REVIEW.md:{line} {label}: says {says}, the database has "
-                f"{got}"
+                "ERD_REVIEW.md: the identifier-count sentence was not found"
             )
-        if not wrong:
-            print(
-                f"   ok   ERD_REVIEW.md:{line}  "
-                f"{stated_counts[0]} identifiers · {stated_counts[1]} tables · "
-                f"{stated_counts[2]} columns · {stated_counts[3]} positions"
+        else:
+            stated_counts = [int(g) for g in sentence.groups()]
+            measured = [
+                len(distinct), n_tables, len(distinct) - n_tables, n_positions
+            ]
+            labels = (
+                "distinct identifiers", "table names", "column names",
+                "column positions",
             )
+            line = review[: sentence.start()].count("\n") + 1
+            wrong = [
+                (label, says, got)
+                for label, says, got in zip(labels, stated_counts, measured)
+                if says != got
+            ]
+            for label, says, got in wrong:
+                print(
+                    f"   BAD  ERD_REVIEW.md:{line}  {label}: says {says}, "
+                    f"measured {got}"
+                )
+                problems.append(
+                    f"ERD_REVIEW.md:{line} {label}: says {says}, the database has "
+                    f"{got}"
+                )
+            if not wrong:
+                print(
+                    f"   ok   ERD_REVIEW.md:{line}  "
+                    f"{stated_counts[0]} identifiers · {stated_counts[1]} tables · "
+                    f"{stated_counts[2]} columns · {stated_counts[3]} positions"
+                )
+    else:
+        print("\n4b  [skip] the review is not in this checkout")
 
     # -- Conclusion --
     print("\n" + "=" * 72)
@@ -704,7 +759,12 @@ def main() -> int:
         for p in problems:
             print(f"  BAD  {p}")
     else:
-        print("EVERYTHING MATCHES — five sources describe one schema.")
+        print(
+            f"EVERYTHING MATCHES — {5 - len(skipped)} sources "
+            f"describe one schema."
+            + (f" {len(skipped)} were not in this checkout." if skipped
+               else "")
+        )
     print("=" * 72)
     return 1 if problems else 0
 
