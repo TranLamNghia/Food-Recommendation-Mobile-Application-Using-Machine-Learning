@@ -71,6 +71,18 @@ public static class ErrorCode
     public const string ResetTokenInvalid = "RESET_TOKEN_INVALID";
     public const string FoodAlreadyExists = "FOOD_ALREADY_EXISTS";
     public const string RuleTooRestrictive = "RULE_TOO_RESTRICTIVE";
+
+    /// <summary>
+    /// An administrator tried to lock their own account.
+    ///
+    /// <para><b>Not in §4's catalogue.</b> §7.11.4 asks for <c>409</c> there
+    /// without naming a code, and no existing one fits: this is not a
+    /// duplicate, not a missing prerequisite, not a frozen row. It needs its
+    /// own string because the admin page's handling is specific — keep the
+    /// switch where it is and say who else can do it — and <c>error.code</c>
+    /// is what a client branches on.</para>
+    /// </summary>
+    public const string SelfLockForbidden = "SELF_LOCK_FORBIDDEN";
     public const string RateLimited = "RATE_LIMITED";
     public const string InternalError = "INTERNAL_ERROR";
 

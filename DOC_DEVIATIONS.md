@@ -5,6 +5,8 @@ Viết ngày 2026-11-22, sau ba nhánh `feature/survey-and-plan-api`,
 (commit `c657133`..`47c0df5`). Cập nhật 2026-11-28 cho nhánh
 `feature/app-catalogue-and-survey` (..`c04f364`) — mục 2, mục 5 và
 §7.7.5 có thêm dòng.
+Cập nhật 2026-12-06 cho nhánh `feat/admin-endpoints` (`5ddc1b7`..`1293b10`) —
+mục 1, mục 2, mục 3 và mục 10.
 
 `docs/` là tài liệu báo cáo và **không bị mã nguồn sửa**. File này gom lại mọi
 chỗ mã đã đi khác đặc tả, kèm lý do, để sửa tài liệu một lần thay vì sửa rải
@@ -18,13 +20,14 @@ Mỗi dòng đều đã kiểm chứng trên mã đang chạy, không phải d�
 
 | | Tài liệu | Thực tế |
 |---|---|---|
-| Công khai | 43 | **37 đã xây**, trong đó **2 không có trong bảng §6** → 35/43 của bảng đã xong |
-| Nội bộ (ML) | 4 | **9** |
+| Công khai | 43 | **47 đã xây**, trong đó **4 không có trong bảng §6** → 43/43 của bảng đã xong |
+| Nội bộ (ML) | 4 | **10** |
 
-Còn thiếu của bảng §6: bốn màn quản trị (8 endpoint). Quên / đặt lại / đổi
-mật khẩu (§7.1.5 – §7.1.7) xong ở `feature/password-flows`; thống kê (§7.9.1)
-và ghi cân nặng (§7.10.1) xong ở `feature/statistics-and-weight`; thêm món
-riêng (§7.5.3) xong ở `feature/custom-dish`.
+**Bảng §6 không còn thiếu endpoint nào.** Quên / đặt lại / đổi mật khẩu
+(§7.1.5 – §7.1.7) xong ở `feature/password-flows`; thống kê (§7.9.1) và ghi
+cân nặng (§7.10.1) xong ở `feature/statistics-and-weight`; thêm món riêng
+(§7.5.3) xong ở `feature/custom-dish`; bốn màn quản trị (8 endpoint, §7.11)
+xong ở `feat/admin-endpoints`.
 
 ---
 
@@ -37,7 +40,7 @@ riêng (§7.5.3) xong ở `feature/custom-dish`.
 | `PUT /auth/me` | §7.1 | Đổi tên hiển thị. Đặc tả không có endpoint nào sửa thông tin tài khoản, mà app có một màn làm việc đó. Trường `phone` đã **bỏ** — hai app mẫu không hỏi số điện thoại. |
 | `PUT /foods/{id}/mark` | §7.5 | Dấu trang món, và "không gợi ý món này nữa". §7.8.1 **cố ý** từ chối đánh giá món chưa từng có trong thực đơn **và** chưa từng ăn, nên không bảng nào trong đặc tả nhận được **ý kiến về món chưa ăn**. Đổi `kind` sang `null` là cách tắt cả hai. |
 
-Năm endpoint nội bộ thêm so với I1–I4 của §6:
+Sáu endpoint nội bộ thêm so với I1–I4 của §6:
 
 | Endpoint | Việc |
 |---|---|
@@ -45,6 +48,7 @@ Năm endpoint nội bộ thêm so với I1–I4 của §6:
 | `POST /survey-deck` | Chọn bộ 30 thẻ cho khảo sát khẩu vị |
 | `POST /candidates/count` | Đếm món còn lại cho màn lọc dần |
 | `POST /foods/safety` | Kết luận an toàn + lý do loại, cho §7.5.1 và §7.5.2 |
+| `POST /condition-rules/preview` | Thử một quy tắc bệnh lý **chưa lưu**: áp nó vào danh mục trong một transaction rồi `ROLLBACK`, trả về số món còn lại theo từng vai trò và những vai trò bắt buộc đã cạn. Có vì `PUT /admin/condition-rules/{id}` (§7.11.8) phải đo trước khi lưu, và phép đo đó là ba câu SQL đọc `condition_rules` — đúng bộ lọc F1. Viết lại bằng C# sẽ là bản thứ hai của bộ lọc an toàn, bản không có gì đối chiếu, nên phép thử chạy bằng chính bộ lọc thật |
 | `POST /daily-limits` | Ngưỡng **theo ngày** của một người trong một ngày, kèm đã dùng bao nhiêu. Có để backend **không** thành nơi thứ tư đọc `condition_rules`: `severity_min`, ranh giới cứng/mềm và luật thiếu số liệu đều đã cài trong `ml/daily_limits.py`, bản thứ hai bằng C# sẽ là bản không có gì đối chiếu. Nó **không lọc và không từ chối gì** — ngưỡng theo ngày không loại được món nào, một món mặn vẫn được nếu cả ngày vẫn dưới vạch |
 
 ---
@@ -53,13 +57,18 @@ Năm endpoint nội bộ thêm so với I1–I4 của §6:
 
 | Mã | Tình trạng | Dùng ở đâu |
 |---|---|---|
-| `ML_UNAVAILABLE` | **Chưa có trong §4** | `503` ở §7.5.1 · §7.5.2 khi ML service không trả lời. §7.6.2 thì vẫn suy giảm mềm sang `rule_based` như tài liệu nói, không đổi. |
+| `ML_UNAVAILABLE` | **Đã thêm vào §4** (`503`) | `503` ở §7.5.1 · §7.5.2 khi ML service không trả lời. §7.6.2 thì vẫn suy giảm mềm sang `rule_based` như tài liệu nói, không đổi. |
 | `VALIDATION_FAILED` ở mã `409` | §4 không có mã riêng cho bốn tình huống này | §7.6.2b bữa đã có món ăn rồi · §7.7.2 trùng `(ngày, bữa, món)` · §7.7.3 và §7.7.4 dòng đã bị khóa. Đều là **request đúng cú pháp, bị trạng thái tài nguyên từ chối**, nên `409` chứ không phải `400`, và có `details` nêu tên trường. |
+| `SELF_LOCK_FORBIDDEN` | **Đã thêm vào §4** (`409`) | `409` ở `PATCH /admin/users/{id}` khi quản trị viên tự khóa tài khoản đang dùng. §7.11.4 đòi `409` nhưng không đặt tên mã, và không mã nào sẵn có vừa: đây không phải trùng lặp, không phải thiếu điều kiện tiên quyết, không phải dòng đã khóa. Cần mã riêng vì cách trang quản trị xử lý là riêng — giữ nguyên công tắc và nói ai khác làm được việc đó. |
 | `BLOCK_WOULD_EMPTY_MEAL` | **Chưa có trong §4** — tính năng cũng chưa có | `409` ở `PUT /foods/{id}/mark` khi món bị chặn là món **cuối cùng** của một vai trò mà bữa nào đó bắt buộc phải có. Mã riêng chứ không dùng `RULE_TOO_RESTRICTIVE`: cùng một ngõ cụt nhưng cách gỡ khác nhau — cái này chọn món khác để chặn, cái kia khai báo lại bệnh lý. |
 
 `NO_FEASIBLE_PLAN`, `FEEDBACK_NOT_ALLOWED`, `MEAL_PLAN_EXISTS`,
 `RULE_TOO_RESTRICTIVE`, `ONBOARDING_INSUFFICIENT` đều đúng như §4 — không cần
 sửa.
+
+Còn lại trong mục này: `VALIDATION_FAILED` ở mã `409` (bốn tình huống trạng
+thái tài nguyên) và `BLOCK_WOULD_EMPTY_MEAL` (tính năng chưa có, nên chưa
+thêm vào §4).
 
 ---
 
@@ -642,13 +651,13 @@ và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 g
 
 | Công cụ | Phủ cái gì |
 |---|---|
-| `tools/smoke_backend.py` | 575 phép kiểm · 39 endpoint, chạy thật trên CSDL. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
-| `tools/smoke_ml_api.py` | 213 phép kiểm · 9 endpoint nội bộ |
-| `tools/check_ml.py` | 276 phép kiểm hàm thuần, gồm mục 12 phân loại lý do F1 |
+| `tools/smoke_backend.py` | 700 phép kiểm · 47 endpoint, chạy thật trên CSDL. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
+| `tools/smoke_ml_api.py` | 227 phép kiểm · 10 endpoint nội bộ |
+| `tools/check_ml.py` | 279 phép kiểm hàm thuần, gồm mục 12 phân loại lý do F1 |
 | `tools/check_ml_e2e.py` | 205 phép kiểm trên CSDL nháp, gồm mục 7 đối chiếu `allowed_foods` với `exclusion_reasons` |
-| `tools/check_step4.py` | 161 phép kiểm Bước 4, gồm mục 15 soát bản sao C# của `MEAL_STRUCTURE`, cả phần **bắt buộc** tách riêng |
+| `tools/check_step4.py` | 178 phép kiểm Bước 4, gồm mục 16 soát bản sao C# của `MEAL_STRUCTURE`, cả phần **bắt buộc** tách riêng |
 | `tools/check_energy_cohort.py` | Đo cam kết ±10 % năng lượng trên **toàn cohort** qua `POST /plan`, nhiều lượt rút mỗi người. Ba cổng trên chỉ kiểm trên vài thực đơn chúng tự dựng; đây là phép đo trên cả 50 người |
-| `backend/Api.Tests` | 255 test, gồm câu cảnh báo F1, bảng vi chất và vai trò bắt buộc của từng bữa |
+| `backend/Api.Tests` | 267 test, gồm câu cảnh báo F1, bảng vi chất và vai trò bắt buộc của từng bữa |
 | `mobile/tool/smoke_api.dart` | 117 phép kiểm, chạy chính tầng API của app qua socket thật |
 | `mobile/test` | 309 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
 | `tools/gen_entities.py` | Đối chiếu entity C# với `db/schema.sql`, cả hai chiều |

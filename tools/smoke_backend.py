@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""End-to-end test of the 39 public endpoints built so far, against the real
+"""End-to-end test of the 47 public endpoints built so far, against the real
 database.
 
 This is an INTEGRATION test, not a unit test: it makes real HTTP calls, writes
@@ -49,7 +49,7 @@ _checks = 0
 #: Sections this run did not test, so the conclusion cannot claim a
 #: coverage it did not have. Skipping is deliberate — see §7.4.1 — but a
 #: `[skip]` line scrolls away while the last line gets read and quoted,
-#: and "575/575, 39 endpoints" over a run that tested 245 checks is the
+#: and "701/701, 47 endpoints" over a run that tested 245 checks is the
 #: sort of green that hides a regression.
 _skipped: list[str] = []
 
@@ -165,7 +165,8 @@ def cleanup(email: str, *, keep: bool, crashed: bool = False) -> None:
     # for an unknown address still answers 202, and it was left behind by
     # every run until this line.
     delete_accounts(email, f"fits-{email}", f"long-{email}",
-                    f"other-{email}", f"nobody-{email}")
+                    f"other-{email}", f"nobody-{email}",
+                    f"locked-{email}")
     if crashed:
         print(f"\nThe run did not finish — but the test accounts were "
               f"deleted ({email} and its four variants).")
@@ -3003,6 +3004,571 @@ def run(args: argparse.Namespace, email: str) -> int:
     for f in mails_to(email):
         f.unlink()
 
+    # -- 7.11.1 / 7.11.2 the admin catalogue -----------------------------
+    #
+    # The role gate is unit-tested in `AdminOnlyTests`, but only a real
+    # request proves the `role` claim survives the JwtBearer layer: with
+    # claim mapping left on, `User.FindFirst("role")` returns null at
+    # runtime while every unit test still passes, and the gate then refuses
+    # the administrator it was built for.
+    print("\n\u00a77.11.1  GET /admin/foods")
+
+    status, body = call("GET", "/admin/foods")
+    equals("401 without a token", status, 401)
+
+    status, body = call("GET", "/admin/foods", token=token)
+    equals("403 for a signed-in ordinary user", status, 403)
+    equals("and the code the admin page branches on",
+           error_code(body), "ADMIN_REQUIRED")
+
+    # Promote, then log in AGAIN. The role travels in the access token, so
+    # the token obtained before the promotion still says `user` — which is
+    # the documented behaviour (§7.11: the role is read from the signed
+    # token, not re-queried), and worth asserting rather than assuming.
+    sql("UPDATE users SET role = 'admin' WHERE id = %s", (uid,))
+    status, body = call("GET", "/admin/foods", token=token)
+    equals("the OLD token still says user, so still 403", status, 403)
+
+    status, body = call("POST", "/auth/login",
+                        {"email": email, "password": password})
+    equals("200 logging in again", status, 200)
+    admin_token = (body or {}).get("accessToken")
+    check("a token was issued", bool(admin_token))
+
+    status, page = call("GET", "/admin/foods?pageSize=5", token=admin_token)
+    equals("200 for an admin", status, 200)
+    page = page or {}
+    equals("pageSize is honoured", len(page.get("items") or []), 5)
+    equals("page 1", page.get("page"), 1)
+    total_sql = sql("SELECT COUNT(*) FROM foods")[0][0]
+    equals("totalItems counts every food, retired ones included",
+           page.get("totalItems"), total_sql)
+
+    status, body = call("GET", "/admin/foods?dishRole=khong-co-vai-tro",
+                        token=admin_token)
+    equals("400 for a dishRole outside the enum", status, 400)
+    equals("VALIDATION_FAILED", error_code(body), "VALIDATION_FAILED")
+
+    # `hasMissingNutrition` is the filter the screen is built around, so
+    # both directions are checked against the rows themselves rather than
+    # against a count.
+    status, page = call(
+        "GET", "/admin/foods?hasMissingNutrition=true&pageSize=20",
+        token=admin_token)
+    equals("200", status, 200)
+    rows = (page or {}).get("items") or []
+    check("every row really is missing something",
+          rows and all(r.get("missingNutrients") for r in rows),
+          f"{[r.get('missingNutrients') for r in rows[:3]]}")
+
+    status, page = call(
+        "GET", "/admin/foods?hasMissingNutrition=false&pageSize=20",
+        token=admin_token)
+    equals("200", status, 200)
+    complete = (page or {}).get("items") or []
+    check("and every row of the complement is complete",
+          all(not r.get("missingNutrients") for r in complete),
+          f"{[r.get('missingNutrients') for r in complete[:3]]}")
+
+    print("\n\u00a77.11.2  PUT /admin/foods/{id}")
+    # Edited on the caller's OWN dish from §7.5.3, never on a catalogue
+    # row: this suite runs against the real database, and `cleanup` only
+    # removes what CASCADE reaches from the account.
+    base_dish = {
+        "name": dish_name,
+        "categoryId": category_id,
+        "dishRole": "main",
+        "servingSizeG": 450,
+        "spiceLevel": 1,
+        "isActive": True,
+        "nutrition": {"calories": 480, "proteinG": 24.0, "carbsG": 58.0,
+                      "fatG": 16.0, "fiberG": None, "sugarG": None,
+                      "sodiumMg": None, "purineMg": None},
+        "tagIds": [],
+    }
+
+    status, body = call("PUT", f"/admin/foods/{dish_id}", base_dish,
+                        token=token)
+    equals("403 for a non-admin", status, 403)
+
+    status, body = call("PUT", "/admin/foods/khong-ton-tai", base_dish,
+                        token=admin_token)
+    equals("404 for an unknown id", status, 404)
+
+    # Rename only: no dimension reads the name, so the vector is untouched.
+    renamed = {**base_dish, "name": f"{dish_name} (sua ten)"}
+    status, body = call("PUT", f"/admin/foods/{dish_id}", renamed,
+                        token=admin_token)
+    equals("200", status, 200)
+    body = body or {}
+    equals("renaming leaves the feature vector alone",
+           body.get("featureVectorStale"), False)
+    equals("and names nothing as changed",
+           body.get("changedVectorInputs"), [])
+    equals("the tag set was replaced, so it is now empty",
+           sql("SELECT COUNT(*) FROM food_tags WHERE food_id = %s",
+               (dish_id,))[0][0], 0)
+
+    # Sodium, on the other hand, IS the salty dimension.
+    salted = {**renamed,
+              "nutrition": {**base_dish["nutrition"], "sodiumMg": 900.0}}
+    status, body = call("PUT", f"/admin/foods/{dish_id}", salted,
+                        token=admin_token)
+    equals("200", status, 200)
+    body = body or {}
+    equals("editing sodium makes the vector stale",
+           body.get("featureVectorStale"), True)
+    check("and says which column did it",
+          "sodium_mg" in (body.get("changedVectorInputs") or []),
+          f"{body.get('changedVectorInputs')}")
+    equals("sodium is no longer listed as missing",
+           "sodium_mg" in ((body.get("food") or {}).get("missingNutrients") or []),
+           False)
+    equals("the figure reached the database",
+           sql("SELECT sodium_mg FROM food_nutrition WHERE food_id = %s",
+               (dish_id,))[0][0], 900.000)
+
+    # Serving size is the denominator of the sweetness dimension, so it
+    # moves the vector even with every gram figure unchanged.
+    resized = {**salted, "servingSizeG": 500}
+    status, body = call("PUT", f"/admin/foods/{dish_id}", resized,
+                        token=admin_token)
+    equals("200", status, 200)
+    check("serving size alone makes the vector stale",
+          "serving_size_g" in ((body or {}).get("changedVectorInputs") or []),
+          f"{(body or {}).get('changedVectorInputs')}")
+
+    # Retiring is the catalogue's soft delete, and the row stays.
+    retired = {**resized, "isActive": False}
+    status, body = call("PUT", f"/admin/foods/{dish_id}", retired,
+                        token=admin_token)
+    equals("200", status, 200)
+    equals("isActive is now false", ((body or {}).get("food") or {}).get("isActive"),
+           False)
+    equals("but the row is still there",
+           sql("SELECT COUNT(*) FROM foods WHERE id = %s", (dish_id,))[0][0], 1)
+
+    # Put the account back to `user`. It is deleted moments later anyway,
+    # but a suite that leaves an admin behind on a crash has handed out a
+    # role, which is the one piece of litter worth never leaving.
+    sql("UPDATE users SET role = 'user' WHERE id = %s", (uid,))
+    equals("the test account is an ordinary user again",
+           sql("SELECT role FROM users WHERE id = %s", (uid,))[0][0], "user")
+
+    print("\n\u00a77.11.3  GET /admin/users")
+
+    status, body = call("GET", "/admin/users")
+    equals("401 without a token", status, 401)
+
+    status, body = call("GET", "/admin/users", token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, page = call("GET", "/admin/users?pageSize=5", token=admin_token)
+    equals("200 for an admin", status, 200)
+    page = page or {}
+    users_total = sql("SELECT COUNT(*) FROM users")[0][0]
+    equals("totalItems counts every account", page.get("totalItems"),
+           users_total)
+    rows = page.get("items") or []
+    check("at most pageSize rows", len(rows) <= 5, f"{len(rows)}")
+
+    # The field list is the specification's privacy promise, so it is
+    # checked as a SET rather than by picking out a few keys: a field added
+    # later to make a screen handier is exactly what this has to catch.
+    if rows:
+        equals("no body measurement or condition field is returned",
+               sorted(rows[0]),
+               sorted(["id", "email", "displayName", "role", "isActive",
+                       "onboardingCompletedAt", "stage", "nSignals",
+                       "createdAt"]))
+
+    # `q` matches a SUBSTRING of the email, per §7.11.3, and by now this
+    # suite has created several accounts sharing this one's stem
+    # (`fits-`, `other-`, `nobody-`). So the assertion is that the account
+    # is found, not that it is alone.
+    status, page = call("GET", f"/admin/users?q={email}", token=admin_token)
+    equals("200", status, 200)
+    found = (page or {}).get("items") or []
+    check("searching by email finds the account",
+          email in [r.get("email") for r in found],
+          f"{[r.get('email') for r in found]}")
+    status, page = call("GET", "/admin/users?q=khong-ai-co-email-nhu-the",
+                        token=admin_token)
+    equals("and finds nothing for an email nobody has",
+           ((page or {}).get("items") or []), [])
+
+    status, body = call("GET", "/admin/users?stage=khong-co", token=admin_token)
+    equals("400 for a stage outside the enum", status, 400)
+    status, body = call("GET", "/admin/users?role=superuser", token=admin_token)
+    equals("400 for a role outside the enum", status, 400)
+
+    # This account swiped during \u00a77.4, so it has a profile row. A brand new
+    # account has none, and `stage` must then be null rather than "cold" —
+    # nothing computed is a different state from computed and empty.
+    has_profile = sql("SELECT COUNT(*) FROM user_preference_profiles "
+                      "WHERE user_id = %s", (uid,))[0][0]
+    status, page = call("GET", f"/admin/users?q={email}", token=admin_token)
+    row = next((r for r in ((page or {}).get("items") or [])
+                if r.get("email") == email), {})
+    if has_profile:
+        check("stage is reported for an account that has a profile",
+              row.get("stage") in ("cold", "content", "hybrid", "ml"),
+              f"{row.get('stage')}")
+    else:
+        equals("stage is null when no profile row exists",
+               row.get("stage"), None)
+        equals("and so is nSignals", row.get("nSignals"), None)
+
+    print("\n\u00a77.11.4  PATCH /admin/users/{id}")
+
+    status, body = call("PATCH", f"/admin/users/{uid}",
+                        {"isActive": False, "reason": "thu"}, token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, body = call("PATCH", "/admin/users/khong-ton-tai",
+                        {"isActive": False, "reason": "thu"},
+                        token=admin_token)
+    equals("404 for an unknown account", status, 404)
+
+    # A second account to lock, so the caller keeps its own access.
+    # Registered through the API rather than inserted, so it has a real
+    # refresh token to revoke. The `locked-` prefix is this section's own —
+    # `other-`, `fits-` and `nobody-` are already taken by earlier
+    # sections, and reusing one answers 409 EMAIL_ALREADY_EXISTS.
+    victim_email = f"locked-{email}"
+    status, body = call("POST", "/auth/register",
+                        {"email": victim_email, "password": password,
+                         "displayName": "Tai khoan bi khoa"})
+    equals("201 registering the second account", status, 201)
+    victim = (body or {}).get("user") or {}
+    victim_id = victim.get("id") or sql(
+        "SELECT id FROM users WHERE email = %s", (victim_email,))[0][0]
+
+    # Checked against the SECOND account, not the caller: the self-lock
+    # refusal is decided first, so aiming this at `uid` would test the
+    # wrong rule and still look green.
+    status, body = call("PATCH", f"/admin/users/{victim_id}",
+                        {"isActive": False}, token=admin_token)
+    equals("400 when locking with no reason", status, 400)
+    equals("VALIDATION_FAILED", error_code(body), "VALIDATION_FAILED")
+    equals("and nothing was locked",
+           sql("SELECT is_active FROM users WHERE id = %s",
+               (victim_id,))[0][0], 1)
+
+    # Locking yourself is the one that has to be refused: it revokes the
+    # caller's own sessions in the same request, so the next call fails and
+    # there may be no other administrator left to undo it.
+    status, body = call("PATCH", f"/admin/users/{uid}",
+                        {"isActive": False, "reason": "tu khoa"},
+                        token=admin_token)
+    equals("409 locking your own account", status, 409)
+    equals("SELF_LOCK_FORBIDDEN", error_code(body), "SELF_LOCK_FORBIDDEN")
+    equals("and the account is untouched",
+           sql("SELECT is_active FROM users WHERE id = %s", (uid,))[0][0], 1)
+    live_before = sql("SELECT COUNT(*) FROM refresh_tokens WHERE user_id = %s "
+                      "AND revoked_at IS NULL", (victim_id,))[0][0]
+    check("it has a live refresh token to revoke", live_before >= 1,
+          f"{live_before}")
+
+    status, body = call("PATCH", f"/admin/users/{victim_id}",
+                        {"isActive": False, "reason": "vi pham"},
+                        token=admin_token)
+    equals("200 locking another account", status, 200)
+    body = body or {}
+    equals("isActive is false in the response",
+           (body.get("user") or {}).get("isActive"), False)
+    equals("sessionsRevoked counts what was live",
+           body.get("sessionsRevoked"), live_before)
+    equals("is_active reached the database",
+           sql("SELECT is_active FROM users WHERE id = %s",
+               (victim_id,))[0][0], 0)
+    equals("every refresh token is revoked",
+           sql("SELECT COUNT(*) FROM refresh_tokens WHERE user_id = %s "
+               "AND revoked_at IS NULL", (victim_id,))[0][0], 0)
+    equals("the row is still there — this is a SOFT delete",
+           sql("SELECT COUNT(*) FROM users WHERE id = %s",
+               (victim_id,))[0][0], 1)
+
+    status, body = call("POST", "/auth/login",
+                        {"email": victim_email, "password": password})
+    equals("a locked account cannot sign in", status, 403)
+    equals("ACCOUNT_DISABLED", error_code(body), "ACCOUNT_DISABLED")
+
+    # Locking twice is not an error. Two administrators pressing the same
+    # button is not a conflict, and the second still wants the sessions gone.
+    status, body = call("PATCH", f"/admin/users/{victim_id}",
+                        {"isActive": False, "reason": "lan hai"},
+                        token=admin_token)
+    equals("200 locking an already-locked account", status, 200)
+
+    status, body = call("PATCH", f"/admin/users/{victim_id}",
+                        {"isActive": True}, token=admin_token)
+    equals("200 unlocking, with no reason needed", status, 200)
+    equals("nothing is revoked on the way back in",
+           (body or {}).get("sessionsRevoked"), 0)
+    status, body = call("POST", "/auth/login",
+                        {"email": victim_email, "password": password})
+    equals("and the account can sign in again", status, 200)
+
+    print("\n§7.11.5  GET /admin/stats/users")
+
+    status, body = call("GET", "/admin/stats/users")
+    equals("401 without a token", status, 401)
+    status, body = call("GET", "/admin/stats/users", token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, stats = call("GET", "/admin/stats/users", token=admin_token)
+    equals("200 for an admin", status, 200)
+    stats = stats or {}
+    equals("totalUsers matches the table",
+           stats.get("totalUsers"), sql("SELECT COUNT(*) FROM users")[0][0])
+    equals("empty is false when there are accounts", stats.get("empty"), False)
+
+    # The key sets are the specification's actual contract: §7.11.5 names
+    # the seven source values because an earlier draft invented two that are
+    # not in the ENUM, and a page reading those shows zeros with no error.
+    equals("bySignalSource carries all seven ENUM keys",
+           sorted(stats.get("bySignalSource") or {}),
+           sorted(["feedback", "swipe", "diary", "plan_kept", "plan_replaced",
+                   "plan_skipped", "random_neg"]))
+    equals("byStage carries all four ENUM keys",
+           sorted(stats.get("byStage") or {}),
+           sorted(["cold", "content", "hybrid", "ml"]))
+
+    # Signals are counted from ONE dataset_version. Several have been built,
+    # and summing across them reports a single swipe once per version.
+    version = sql("SELECT dataset_version FROM ml_models WHERE is_active = 1")
+    version = version[0][0] if version else sql(
+        "SELECT dataset_version FROM ml_training_samples "
+        "ORDER BY created_at DESC LIMIT 1")[0][0]
+    swipes_sql = sql("SELECT COUNT(*) FROM ml_training_samples "
+                     "WHERE dataset_version = %s AND source = 'swipe'",
+                     (version,))[0][0]
+    equals("the swipe count is one version's, not every version summed",
+           (stats.get("bySignalSource") or {}).get("swipe"), swipes_sql)
+
+    weeks = stats.get("signalsByWeek") or []
+    check("signalsByWeek is sorted oldest first",
+          [w["week"] for w in weeks] == sorted(w["week"] for w in weeks),
+          f"{[w['week'] for w in weeks][:5]}")
+    check("and every label is an ISO week",
+          all(len(w["week"]) == 8 and w["week"][4:6] == "-W" for w in weeks),
+          f"{[w['week'] for w in weeks][:3]}")
+
+    stage_sum = sum((stats.get("byStage") or {}).values())
+    equals("byStage plus noProfile accounts for everybody",
+           stage_sum + (stats.get("noProfile") or 0), stats.get("totalUsers"))
+
+    pct = stats.get("onboardingCompletionPct")
+    check("onboardingCompletionPct is a percentage",
+          isinstance(pct, (int, float)) and 0 <= pct <= 100, f"{pct}")
+
+    status, body = call("GET", "/admin/stats/users?from=2026-12-31&to=2026-01-01",
+                        token=admin_token)
+    equals("400 when from is after to", status, 400)
+
+    # A window before this project existed has nobody in it, and that has to
+    # come back as `empty: true` rather than as zeros the page would chart.
+    status, body = call("GET", "/admin/stats/users?from=2000-01-01&to=2000-12-31",
+                        token=admin_token)
+    equals("200 for an empty window", status, 200)
+    equals("totalUsers is 0", (body or {}).get("totalUsers"), 0)
+    equals("empty says so", (body or {}).get("empty"), True)
+    equals("and the keys are still all there, at 0",
+           sorted((body or {}).get("byStage") or {}),
+           sorted(["cold", "content", "hybrid", "ml"]))
+
+    print("\n§7.11.6  GET /admin/stats/foods")
+
+    status, body = call("GET", "/admin/stats/foods", token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, fstats = call("GET", "/admin/stats/foods", token=admin_token)
+    equals("200 for an admin", status, 200)
+    fstats = fstats or {}
+
+    # Measured, not quoted: the specification's example block says 318 foods
+    # and 24 spicy ones, which was the catalogue of the day it was written.
+    public_total = sql("SELECT COUNT(*) FROM foods WHERE owner_id IS NULL")[0][0]
+    equals("totalFoods counts the shared catalogue",
+           fstats.get("totalFoods"), public_total)
+    equals("activeFoods is counted apart from the total",
+           fstats.get("activeFoods"),
+           sql("SELECT COUNT(*) FROM foods WHERE owner_id IS NULL "
+               "AND is_active = 1")[0][0])
+    equals("byDishRole carries all seven ENUM keys",
+           sorted(fstats.get("byDishRole") or {}),
+           sorted(["main", "side_protein", "side_veg", "soup", "snack",
+                   "dessert", "drink"]))
+    equals("the roles add up to the total",
+           sum((fstats.get("byDishRole") or {}).values()),
+           fstats.get("totalFoods"))
+    equals("the categories add up to the total",
+           sum(c["count"] for c in fstats.get("byCategory") or []),
+           fstats.get("totalFoods"))
+
+    equals("spiceCoverage is measured",
+           (fstats.get("spiceCoverage") or {}).get("nonZero"),
+           sql("SELECT COUNT(*) FROM foods WHERE owner_id IS NULL "
+               "AND spice_level > 0")[0][0])
+    equals("missingNutrition counts purine against the catalogue",
+           (fstats.get("missingNutrition") or {}).get("purine_mg"),
+           sql("SELECT COUNT(*) FROM foods f LEFT JOIN food_nutrition n "
+               "ON n.food_id = f.id WHERE f.owner_id IS NULL "
+               "AND n.purine_mg IS NULL")[0][0])
+
+    scored = sql("SELECT COUNT(*) FROM foods WHERE owner_id IS NULL "
+                 "AND popularity_score > 0")[0][0]
+    equals("popularityCoverage is measured",
+           (fstats.get("popularityCoverage") or {}).get("nonZero"), scored)
+    # A conclusion, not an empty cell: with the column non-zero on only the
+    # surveyed dishes, ranking by it sorts by "was this dish asked about".
+    usable = fstats.get("popularityUsable")
+    check("popularityUsable is a bool", isinstance(usable, bool), f"{usable}")
+    if usable is False:
+        check("and it explains itself rather than leaving a blank",
+              bool(fstats.get("popularityNote")), f"{fstats.get('popularityNote')}")
+    else:
+        equals("no note is needed when it IS usable",
+               fstats.get("popularityNote"), None)
+
+    print("\n§7.11.7  GET /admin/conditions")
+
+    status, body = call("GET", "/admin/conditions")
+    equals("401 without a token", status, 401)
+    status, body = call("GET", "/admin/conditions", token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, conditions = call("GET", "/admin/conditions", token=admin_token)
+    equals("200 for an admin", status, 200)
+    conditions = conditions or []
+    equals("every condition is returned",
+           len(conditions), sql("SELECT COUNT(*) FROM conditions")[0][0])
+    rule_total = sum(len(c.get("rules") or []) for c in conditions)
+    equals("and every rule, attached to its condition",
+           rule_total, sql("SELECT COUNT(*) FROM condition_rules")[0][0])
+
+    # `evidenceLevel` is not decoration: only a `published` rule can cite a
+    # source in the report, and the schema ties the level to the rule type.
+    all_rules = [r for c in conditions for r in c.get("rules") or []]
+    check("every rule carries an evidence level",
+          all(r.get("evidenceLevel") in
+              ("definitional", "published", "derived", "unsupported")
+              for r in all_rules),
+          f"{[r.get('evidenceLevel') for r in all_rules[:5]]}")
+    check("a tag rule is definitional, a numeric one never is",
+          all((r["evidenceLevel"] == "definitional")
+              == (r["ruleType"] in ("exclude_tag", "require_tag"))
+              for r in all_rules),
+          f"{[(r['ruleType'], r['evidenceLevel']) for r in all_rules[:5]]}")
+    check("a tag rule resolves its tag name",
+          all(r.get("tagName") for r in all_rules
+              if r["ruleType"] in ("exclude_tag", "require_tag")),
+          f"{[(r['ruleType'], r.get('tagName')) for r in all_rules[:5]]}")
+
+    hyper = next((c for c in conditions if c.get("code") == "hypertension"),
+                 None)
+    check("conditions are keyed by a stable code, not only a name",
+          hyper is not None, f"{[c.get('code') for c in conditions][:6]}")
+    if hyper:
+        equals("affectedUsers is counted from user_conditions",
+               hyper.get("affectedUsers"),
+               sql("SELECT COUNT(*) FROM user_conditions WHERE condition_id = %s",
+                   (hyper["id"],))[0][0])
+
+    print("\n§7.11.8  PUT /admin/condition-rules/{id}")
+
+    cond_id = hyper["id"] if hyper else sql(
+        "SELECT id FROM conditions LIMIT 1")[0][0]
+    new_rule_id = str(uuid.uuid4())
+    sane = {
+        "conditionId": cond_id,
+        "ruleType": "nutrient_limit",
+        "nutrient": "sodium_mg",
+        "comparator": "lte",
+        "threshold": 2000,
+        "scope": "per_serving",
+        "severityMin": "severe",
+        "isHard": True,
+        "evidenceLevel": "derived",
+        "note": "Kiem thu smoke, se xoa",
+    }
+
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}", sane,
+                        token=token)
+    equals("403 for an ordinary user", status, 403)
+
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}",
+                        {**sane, "conditionId": 999999}, token=admin_token)
+    equals("400 for an unknown condition", status, 400)
+
+    # A malformed rule is a 400, not a 422: the schema's CHECK refuses it,
+    # and the fix is a different one from "workable but too strict".
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}",
+                        {**sane, "tagId": 1}, token=admin_token)
+    equals("400 for a nutrient_limit carrying a tagId", status, 400)
+    equals("VALIDATION_FAILED", error_code(body), "VALIDATION_FAILED")
+    equals("and nothing was stored",
+           sql("SELECT COUNT(*) FROM condition_rules WHERE id = %s",
+               (new_rule_id,))[0][0], 0)
+
+    # The one this endpoint exists for. A 1 mg sodium limit leaves nothing
+    # in four required roles, so Step 4 could not assemble a day at all —
+    # and storing it would surface as NO_FEASIBLE_PLAN the next morning,
+    # per affected user, with nothing linking the two events.
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}",
+                        {**sane, "threshold": 1}, token=admin_token)
+    equals("422 for a rule that empties a required role", status, 422)
+    equals("RULE_TOO_RESTRICTIVE", error_code(body), "RULE_TOO_RESTRICTIVE")
+    equals("and it was NOT stored",
+           sql("SELECT COUNT(*) FROM condition_rules WHERE id = %s",
+               (new_rule_id,))[0][0], 0)
+
+    rules_before = sql("SELECT COUNT(*) FROM condition_rules")[0][0]
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}", sane,
+                        token=admin_token)
+    equals("200 for a workable rule", status, 200)
+    body = body or {}
+    equals("it was stored",
+           sql("SELECT COUNT(*) FROM condition_rules WHERE id = %s",
+               (new_rule_id,))[0][0], 1)
+    equals("as one new row, not two",
+           sql("SELECT COUNT(*) FROM condition_rules")[0][0],
+           rules_before + 1)
+
+    impact = body.get("impact") or {}
+    check("the impact names the dishes left per role",
+          bool(impact.get("foodsRemaining")), f"{impact}")
+    equals("no required role is empty, which is why it saved",
+           impact.get("emptyRequiredRoles"), [])
+    equals("affectedUsers is reported",
+           impact.get("affectedUsers"),
+           sql("SELECT COUNT(*) FROM user_conditions WHERE condition_id = %s",
+               (cond_id,))[0][0])
+    check("plansToRegenerate is a count",
+          isinstance(impact.get("plansToRegenerate"), int),
+          f"{impact.get('plansToRegenerate')}")
+    equals("the saved rule is echoed back",
+           (body.get("rule") or {}).get("threshold"), 2000.0)
+
+    # Editing it sends the ruleId, so the preview measures the RESULT of the
+    # edit rather than the old rule and the new one applying at once.
+    status, body = call("PUT", f"/admin/condition-rules/{new_rule_id}",
+                        {**sane, "threshold": 1800}, token=admin_token)
+    equals("200 editing the same rule", status, 200)
+    equals("still one row", sql("SELECT COUNT(*) FROM condition_rules")[0][0],
+           rules_before + 1)
+    equals("the new threshold reached the database",
+           float(sql("SELECT threshold FROM condition_rules WHERE id = %s",
+                     (new_rule_id,))[0][0]), 1800.0)
+
+    # The preview must leave nothing behind. It applies the rule inside a
+    # transaction it always rolls back, and a leak here would be a live
+    # medical rule nobody asked for.
+    sql("DELETE FROM condition_rules WHERE id = %s", (new_rule_id,))
+    equals("the smoke rule is removed, so the table is as it was",
+           sql("SELECT COUNT(*) FROM condition_rules")[0][0], rules_before)
+
     # -- Clean up ---------------------------------------------------------
     print()
     cleanup(email, keep=args.keep)
@@ -3018,10 +3584,10 @@ def run(args: argparse.Namespace, email: str) -> int:
               f"the full suite — {len(_skipped)} section(s) were skipped:")
         for name in _skipped:
             print("  -", name)
-        print("So this is not a sign-off on the 39 endpoints. Fix the "
+        print("So this is not a sign-off on the 47 endpoints. Fix the "
               "skips and run it again.")
         return 0
-    print(f"{_checks}/{_checks} checks passed — 39 endpoints behave per the "
+    print(f"{_checks}/{_checks} checks passed — 47 endpoints behave per the "
           f"specification against the real database.")
     return 0
 

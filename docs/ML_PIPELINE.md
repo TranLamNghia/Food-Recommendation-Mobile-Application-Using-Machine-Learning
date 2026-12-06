@@ -1533,10 +1533,10 @@ tools/import_simulation.py nạp 50 hồ sơ + lượt vuốt vào CSDL — §11
 Và tầng HTTP, thứ biến `ml/` từ một thư viện thành một **dịch vụ**:
 
 ```
-ml/api.py                4 endpoint nội bộ — đặc tả mục 8
+ml/api.py               10 endpoint nội bộ — đặc tả mục 8
 ml/time_vn.py            một đồng hồ duy nhất cho Python: Asia/Ho_Chi_Minh
 tools/run_ml_service.py  nối .env, sinh ML_INTERNAL_KEY, chạy uvicorn
-tools/smoke_ml_api.py    52 phép kiểm qua HTTP thật trên CSDL thật
+tools/smoke_ml_api.py   227 phép kiểm qua HTTP thật trên CSDL thật
 ```
 
 Trước `ml/api.py`, `ml/serve.py` chạy được từ dòng lệnh nhưng Backend viết
@@ -1550,17 +1550,17 @@ thuộc ở đâu cả.
 ### 12.0 Hai bộ kiểm, và vì sao cần cả hai
 
 ```
-tools/check_ml.py       276 mục · hàm thuần   · KHÔNG cần CSDL
+tools/check_ml.py       279 mục · hàm thuần   · KHÔNG cần CSDL
 tools/check_ml_e2e.py   205 mục · cả đường ống · tự dựng CSDL riêng rồi tự xóa
 tools/check_step4.py    178 mục · 6 pha dựng thực đơn · KHÔNG cần CSDL
 tools/check_contrast.py  20 cặp · tương phản bảng màu theo WCAG 2.1 AA
 tools/check_flowchart.py  4 phép · sơ đồ ↔ đặc tả API ↔ lược đồ CSDL
 tools/gen_entities.py          · 25 bảng · 231 cột, C# ↔ db/schema.sql
 tools/check_be_parity.py       · Bước 1: Python ↔ C# ↔ Dart (gọi hai bộ dưới)
-tools/smoke_ml_api.py   213 mục · 9 endpoint nội bộ của ML Service
-tools/smoke_backend.py  575 mục · 39 endpoint trên MySQL thật
+tools/smoke_ml_api.py   227 mục · 10 endpoint nội bộ của ML Service
+tools/smoke_backend.py  700 mục · 47 endpoint trên MySQL thật
 tools/check_energy_cohort.py   · cam kết ±10 % trên 50 người × 10 lượt rút
-cd backend && dotnet test 255 mục, Bước 1 phía C#, KHÔNG cần CSDL
+cd backend && dotnet test 267 mục, Bước 1 phía C#, KHÔNG cần CSDL
 cd mobile && flutter test 309 mục, gồm 6 mục đối chiếu vector Dart ↔ Python
                                   và 5 mục đối chiếu Bước 4 Dart ↔ Python
                                   (3 mục bị bỏ qua: `Gender` của Dart không có

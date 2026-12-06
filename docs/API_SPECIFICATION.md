@@ -186,6 +186,8 @@ Danh sách ngắn và cố định (danh mục món, từ điển bệnh lý) tr
 | `RESET_TOKEN_INVALID` | 400 | Mã đặt lại mật khẩu sai, hết hạn hoặc đã dùng | Mời gửi lại yêu cầu quên mật khẩu |
 | `FOOD_ALREADY_EXISTS` | 409 | Người dùng đã có món riêng trùng tên | Gợi ý dùng lại món đã có |
 | `RULE_TOO_RESTRICTIVE` | 422 | Quy tắc mới làm tập ứng viên không đủ để ghép bữa | Xem mục 7.11.8 |
+| `SELF_LOCK_FORBIDDEN` | 409 | Quản trị viên tự khóa tài khoản đang đăng nhập | Giữ nguyên công tắc, nói rõ phải nhờ quản trị viên khác |
+| `ML_UNAVAILABLE` | 503 | ML Service không trả lời, và việc đang làm **không được** đoán thay | Mời thử lại; không hiện kết quả tạm |
 | `RATE_LIMITED` | 429 | Gọi quá nhanh | Chờ theo header `Retry-After` |
 | `INTERNAL_ERROR` | 500 | Lỗi máy chủ | Báo lỗi chung, cho thử lại |
 
@@ -264,7 +266,7 @@ Hệ số nhân TDEE tương ứng `activityLevel`: `1.200` · `1.375` · `1.550
 
 ## 6. Bảng tổng hợp toàn bộ endpoint
 
-**43 endpoint công khai + 4 endpoint nội bộ.**
+**43 endpoint công khai + 10 endpoint nội bộ.**
 
 Mười ba endpoint được bổ sung sau khi vẽ flowchart cho cả mười tám use case
 (`BAOCAO/Diagram.mdj`, nhánh `Flowchart`). Trước đó đặc tả chỉ phủ mười use
@@ -373,7 +375,7 @@ Toàn bộ nhóm này đòi `role = "admin"`; thiếu thì trả `403 ADMIN_REQU
 | 42 | Bệnh lý kèm quy tắc | `GET` | `/admin/conditions` | 🛡️ |
 | 43 | Thêm hoặc sửa quy tắc | `PUT` | `/admin/condition-rules/{id}` | 🛡️ |
 
-### ML Service nội bộ — 4
+### ML Service nội bộ — 10
 
 | # | Tên | Method | Đường dẫn | Quyền |
 |---|---|---|---|---|
@@ -381,6 +383,18 @@ Toàn bộ nhóm này đòi `role = "admin"`; thiếu thì trả `403 ADMIN_REQU
 | I2 | Dựng lại hồ sơ sở thích | `POST` | `/profiles/{userId}/rebuild` | ⚙️ |
 | I3 | Huấn luyện lại mô hình | `POST` | `/train` | ⚙️ |
 | I4 | Kiểm tra sống | `GET` | `/health` | ⚙️ |
+| I5 | Sinh thực đơn một ngày | `POST` | `/plan` | ⚙️ |
+| I6 | Kết luận an toàn của món | `POST` | `/foods/safety` | ⚙️ |
+| I7 | Đếm món còn lại | `POST` | `/candidates/count` | ⚙️ |
+| I8 | Chọn bộ thẻ khảo sát | `POST` | `/survey-deck` | ⚙️ |
+| I9 | Ngưỡng dinh dưỡng theo ngày | `POST` | `/daily-limits` | ⚙️ |
+| I10 | Thử quy tắc bệnh lý chưa lưu | `POST` | `/condition-rules/preview` | ⚙️ |
+
+> **Sáu endpoint I5–I10 phát sinh khi xây, không có trong bản đặc tả đầu.**
+> Tất cả đều cùng một lý do: thuật toán bốn bước, bộ lọc F1 và bảng
+> `condition_rules` đã cài trong `ml/`, nên mỗi phép đọc chúng viết thêm bằng
+> C# sẽ là **bản thứ hai không có gì đối chiếu**. Backend gọi sang thay vì cài
+> lại. Chi tiết từng cái ở 8.5–8.10.
 
 ---
 
@@ -2232,7 +2246,7 @@ thêm `missingNutrients` liệt kê những cột đang `NULL`.
 **Body:** `{ "isActive": false, "reason": "..." }`
 
 **Status codes:** `200` · `400 VALIDATION_FAILED` · `403 ADMIN_REQUIRED` ·
-`404 NOT_FOUND` · `409` khi tự khóa chính mình
+`404 NOT_FOUND` · `409 SELF_LOCK_FORBIDDEN` khi tự khóa chính mình
 
 > **Đây là XÓA MỀM, và cố ý không có endpoint xóa cứng.** Mười một bảng tham
 > chiếu `users` đều `ON DELETE CASCADE`, trong đó có `ml_training_samples`. Một
@@ -2320,6 +2334,7 @@ thêm `missingNutrients` liệt kê những cột đang `NULL`.
 | `400` | `VALIDATION_FAILED` | Vi phạm `chk_rule_shape` hoặc `chk_rule_evidence` |
 | `403` | `ADMIN_REQUIRED` | Thiếu vai trò |
 | `422` | `RULE_TOO_RESTRICTIVE` | Quy tắc mới làm tập ứng viên không đủ ghép bữa |
+| `503` | `ML_UNAVAILABLE` | Không thử được quy tắc trên danh mục, nên **không lưu** |
 
 **Response `200 OK`** kèm kết quả thử trước khi lưu:
 
@@ -2341,6 +2356,10 @@ thêm `missingNutrients` liệt kê những cột đang `NULL`.
 > trên 318 món thật: ngưỡng natri 600 mg mỗi suất loại 58/60 món `main`, Bước 4
 > không dựng nổi bữa ăn. Nên `422 RULE_TOO_RESTRICTIVE` chặn ngay, và
 > `foodsRemaining` nói rõ vai trò món nào đã cạn.
+
+> **ML Service không trả lời thì không lưu.** Lưu một quy tắc chưa đo được
+> chính là thứ endpoint này tồn tại để ngăn, nên `503 ML_UNAVAILABLE` và quy
+> tắc nằm nguyên tại chỗ — không có chế độ "lưu tạm rồi đo sau".
 
 > **`evidenceLevel` không phải trường tùy chọn.** Chỉ quy tắc `published` mới
 > dẫn được nguồn trong báo cáo. Ràng buộc `chk_rule_evidence` buộc quy tắc có
@@ -2494,6 +2513,152 @@ Khi chưa có mô hình nào hoạt động:
 ```
 
 **Status codes:** `200` · `503`
+
+---
+
+### 8.5 Sinh thực đơn một ngày — `POST /plan`
+
+| | |
+|---|---|
+| **Tên** | Toàn bộ thuật toán Bước 1 → Bước 4 |
+| **Loại** | ⚙️ Internal |
+| **Method** | `POST /plan` |
+
+**Body:** `userId` · `planDate` · `excludeFoodIds` · `explorationRatio`
+(0 – 0.5, mặc định 0.3) · `seed` · `mealTypes`
+
+**Response `200 OK`** — bốn bữa kèm từng món (`meals`), và bên cạnh đó là **hồ
+sơ của chính lần sinh này**: `targetCaloriesKcal` → `actualCaloriesKcal` ·
+`calorieDeviationPct` · `withinTolerance` · `nFoodsBeforeF1` →
+`nFoodsAfterF1` · `stage` · `alpha` · `generationSource` · `modelVersion` ·
+`nutrientViolations` · `unenforceableTargets` · `warnings` · `elapsedMs`.
+
+**Status codes:** `200` · `400 VALIDATION_FAILED` (tên bữa không thuộc bốn
+bữa) · `404 USER_NOT_FOUND` · `422 PROFILE_REQUIRED` · `422
+ONBOARDING_REQUIRED` · `422 MEAL_PLAN_REQUIRED` · `422
+NO_SCOREABLE_CANDIDATE` (F1 không để lại món nào)
+
+> **Phân biệt `400` và `422` ở đây là có chủ ý.** `400` là request sai;
+> `422` là request đúng nhưng **dữ liệu của người đó chưa đủ** — chưa có hồ sơ
+> sức khỏe, hoặc F1 đã lọc sạch danh mục. Hai tình huống khác nhau: một cái
+> sửa ở app, một cái sửa ở dữ liệu.
+
+> `unenforceableTargets` là danh sách chất mà **không món nào trong danh mục
+> có số liệu**, nên Bước 4 không thể kiểm. Trả ra chứ không im lặng: một ngưỡng
+> không kiểm được mà báo "đã thỏa" là con số sai duy nhất không ai phát hiện.
+
+### 8.6 Kết luận an toàn của món — `POST /foods/safety`
+
+| | |
+|---|---|
+| **Tên** | F1 cho một danh sách món, kèm lý do loại |
+| **Loại** | ⚙️ Internal |
+| **Method** | `POST /foods/safety` |
+
+**Body:** `userId` · `foodIds` (bỏ trống = cả danh mục)
+
+**Response `200 OK`** — `safeFoodIds` · `unsafe` (mỗi phần tử kèm lý do loại:
+quy tắc nào, nhãn nào, chất nào vượt bao nhiêu) · `nFoodsBeforeF1` →
+`nFoodsAfterF1` · `unknownFoodIds` · `elapsedMs`.
+
+**Status codes:** `200` · `404 USER_NOT_FOUND`
+
+> Phục vụ 7.5.1 và 7.5.2. Backend **không** tự kết luận an toàn: `severity_min`,
+> ranh giới cứng/mềm và luật thiếu số liệu đều nằm trong `ml/f1_filter.py`.
+
+### 8.7 Đếm món còn lại — `POST /candidates/count`
+
+| | |
+|---|---|
+| **Tên** | Số món còn lại sau mỗi câu trả lời của màn lọc dần |
+| **Loại** | ⚙️ Internal |
+| **Method** | `POST /candidates/count` |
+
+**Body:** `userId` *hoặc* `conditions` (mảng `{conditionId, severity}` của một
+hồ sơ **chưa lưu**)
+
+**Response `200 OK`** — `nFoodsTotal` → `nFoods` · `byRole` ·
+`emptyRequiredRoles` · `enoughForDeck` · `deckSize` · `warnings` ·
+`elapsedMs`.
+
+**Status codes:** `200` · `400 VALIDATION_FAILED` · `404 USER_NOT_FOUND` ·
+`404 CONDITION_NOT_FOUND`
+
+> Nhận được `conditions` **chưa lưu** là điểm chính: màn lọc dần phải đếm khi
+> người dùng còn đang khai, trước khi có bản ghi nào trong `user_conditions`.
+
+### 8.8 Chọn bộ thẻ khảo sát — `POST /survey-deck`
+
+| | |
+|---|---|
+| **Tên** | Bộ 30 thẻ cho khảo sát khẩu vị |
+| **Loại** | ⚙️ Internal |
+| **Method** | `POST /survey-deck` |
+
+**Body:** `userId` · `size`
+
+**Response `200 OK`** — `foodIds` · `totalItems` · `minRequired` ·
+`nFoodsBeforeF1` → `nFoodsAfterF1` · `nCategories` / `nCategoriesTotal` ·
+`warnings` · `elapsedMs`.
+
+**Status codes:** `200` · `404 USER_NOT_FOUND` · `422 NO_SCOREABLE_CANDIDATE`
+
+> Bộ thẻ đi qua F1 trước, nên 30 thẻ đều là món người đó **ăn được** — hỏi về
+> một món bị dị ứng rồi ghi nhận "thích" là tự tạo ra tín hiệu sai.
+> `nCategories` trả ra để thấy bộ thẻ có phủ đủ nhóm món hay không.
+
+### 8.9 Ngưỡng dinh dưỡng theo ngày — `POST /daily-limits`
+
+| | |
+|---|---|
+| **Tên** | Ngưỡng theo ngày của một người, kèm đã dùng bao nhiêu |
+| **Loại** | ⚙️ Internal |
+| **Method** | `POST /daily-limits` |
+
+**Body:** `userId` · `date`
+
+**Response `200 OK`** — `limits` (từng chất: ngưỡng, cứng hay mềm, quy tắc nào
+sinh ra nó) · `eaten` · `planned` · `elapsedMs`.
+
+**Status codes:** `200` · `400 VALIDATION_FAILED` · `404 USER_NOT_FOUND`
+
+> **Không lọc và không từ chối gì.** Ngưỡng theo ngày không loại được món nào:
+> một món mặn vẫn được phép nếu cả ngày vẫn dưới vạch. Endpoint này trả số để
+> 7.2.3 hiện lên, còn quyết định thuộc Bước 4.
+
+### 8.10 Thử quy tắc bệnh lý chưa lưu — `POST /condition-rules/preview`
+
+| | |
+|---|---|
+| **Tên** | Phép thử trước khi lưu của 7.11.8 |
+| **Loại** | ⚙️ Internal |
+| **Method** | `POST /condition-rules/preview` |
+
+**Body:** đúng các cột của `condition_rules` — `conditionId` · `ruleId` (bỏ
+trống = quy tắc mới) · `ruleType` · `tagId` · `nutrient` · `comparator` ·
+`threshold` · `scope` · `severityMin` · `isHard` · `penalty` ·
+`evidenceLevel` · `note`
+
+**Response `200 OK`** — `nFoodsTotal` → `nFoods` · `byRole` ·
+`emptyRequiredRoles` · `affectedUsers` · `warnings` · `elapsedMs`.
+
+**Status codes:** `200` · `400 VALIDATION_FAILED` (vi phạm `chk_rule_shape`,
+`chk_rule_penalty` hoặc `chk_rule_evidence`) · `404 CONDITION_NOT_FOUND`
+
+> **Nó ghi quy tắc thật, đếm, rồi `ROLLBACK`.** Không có bản mô phỏng nào bằng
+> Python: hình dạng hợp lệ của một quy tắc chỉ được phát biểu ở ba ràng buộc
+> `CHECK` trong lược đồ, nên phép thử để chính chúng từ chối. `ml/db.connect`
+> mở kết nối với `autocommit=False`, và `finally` luôn `rollback()` — một quy
+> tắc y tế lọt ra là danh mục của người thật bị thu hẹp mà không ai yêu cầu.
+> `tools/smoke_ml_api.py` §8.10 đếm số dòng `condition_rules` trước và sau sáu
+> lần gọi để chốt điều đó.
+
+> `ruleId` có vì khi **sửa** một quy tắc, nếu không gửi nó thì phép thử đo
+> "quy tắc cũ và quy tắc mới áp cùng lúc" — chặt hơn hẳn thứ đang sửa.
+
+> Một quy tắc làm cạn vai trò món không trả lỗi ở đây: `emptyRequiredRoles`
+> không rỗng là một **câu trả lời hợp lệ**, và Backend mới là nơi biến nó thành
+> `422 RULE_TOO_RESTRICTIVE` của 7.11.8.
 
 ---
 
