@@ -7,6 +7,8 @@ Viết ngày 2026-11-22, sau ba nhánh `feature/survey-and-plan-api`,
 §7.7.5 có thêm dòng.
 Cập nhật 2026-12-06 cho nhánh `feat/admin-endpoints` (`5ddc1b7`..`1293b10`) —
 mục 1, mục 2, mục 3 và mục 10.
+Cập nhật 2026-12-07 cho nhánh `fix/feature-scale-and-app-metrics` —
+§7.6 đã đóng, §7 có thêm mục 10, mục 10 đổi số đo.
 
 `docs/` là tài liệu báo cáo và **không bị mã nguồn sửa**. File này gom lại mọi
 chỗ mã đã đi khác đặc tả, kèm lý do, để sửa tài liệu một lần thay vì sửa rải
@@ -481,7 +483,9 @@ Ba khoảng hở **dữ liệu**, không phải mã:
    (giai đoạn nguội), nhưng nếu báo cáo nói "±10 % với mô hình" thì con số
    phải là 410, không phải 500.
 6. **Thang chuẩn hóa đặc trưng đã lệch âm thầm khi danh mục lên 771 món —
-   đây là lý do BẮT BUỘC phải huấn luyện lại, không phải để tăng điểm.**
+   ĐÃ ĐÓNG ở `fix/feature-scale-and-app-metrics` (2026-12-07).** Phần
+   chẩn đoán dưới đây giữ nguyên vì nó là lý do BẮT BUỘC phải huấn luyện
+   lại hồi 2026-12-01; cách sửa ghi ở cuối mục.
    `FeatureSpace` có tám tham số min-max; chúng là **trạng thái của không
    gian**, không phải của một món. So mốc cũ với mốc mới:
 
@@ -521,6 +525,39 @@ Ba khoảng hở **dữ liệu**, không phải mã:
    ngày, nhưng đó là tính chất của món, không phải sai số. Điều cần nhớ là
    một món đơn lẻ vẫn đang đặt thang đo cho cả 771 món, dù món đó đúng hay
    sai.
+
+   **Đã sửa thế nào.** `ServingModel` nay mang theo `space` — không gian nó
+   được huấn luyện trong, nạp lại từ khối `feature_space` của chính tệp
+   artifact. `recommend` mã hóa mỗi món **hai lần**, có chủ ý:
+
+   | điểm | không gian | vì sao |
+   |---|---|---|
+   | hàng đầu vào của mô hình | đã lưu cùng mô hình | mô hình là hàm của những con số nó được khớp; đưa nó vector chuẩn hóa theo `max_sodium` khác là đổi nghĩa chiều "vị mặn" mà không báo lỗi ở đâu |
+   | cosine nội dung · điểm quy tắc | danh mục sống | `user_preference_profiles` là vector dựng từ danh mục sống, nên hai vế của cosine phải cùng không gian |
+
+   Khi hai thang lệch nhau, `recommend` **nói ra** trong `warnings`: tên
+   tham số, hai giá trị, hướng dịch và câu "Retrain". Món vượt khỏi thang đã
+   lưu bị kẹp về [0, 1] — đúng hành vi mà `from_foods` đã mô tả cho món
+   riêng của người dùng. `FeatureSpace.scale_drift` là phép so, 8 chốt mới
+   trong `check_ml.py` và 8 chốt mới trong `check_ml_e2e.py` (mục 2b và mục
+   5) canh nó.
+
+   **Một việc phát sinh, phải nói rõ: mô hình `gb-v6-1` sinh ra từ mã chưa
+   commit.** Nó được huấn luyện 2026-12-04 12:25, mười một phút **trước**
+   commit `62b17f2` tách hai hằng số phiên bản, bằng một cây làm việc đang
+   đặt `FEATURE_VERSION = "v3"` — bản bump đó không bao giờ được commit. Nên
+   không gian lưu trong artifact của nó mang thẻ `v3`, thứ không một revision
+   nào trong git sinh ra được, và chốt mới từ chối nạp nó. Cách xử lý là
+   **huấn luyện lại tập `v6` bằng mã đã commit**: `gb-v6-2` (2026-12-06),
+   cùng dữ liệu cùng seed nên mọi số đo trùng khít bản cũ — mae 0,282 ·
+   nDCG@10 0,823 · `popularity` 0,688 · `rule_based` 0,666. Ba dòng `-v6-1`
+   vẫn còn trong `ml_models` ở trạng thái không kích hoạt, làm sử liệu.
+
+   Còn **một phần chưa đóng**: khối trọng số hồ sơ bên trong hàng đầu vào
+   của mô hình đọc từ `user_preference_profiles`, tức ở không gian sống, và
+   không quy đổi được sang không gian đã lưu. Đây là khoảng hở nhỏ hơn hẳn
+   (một khối trong hàng, không phải cả vector món), nhưng vẫn là một khoảng
+   hở.
 
 7. **Món mới không ở trạng thái "chưa biết" mà bị học thành "bị chối" —
    khởi động lạnh đang phản tác dụng.** Đếm trên tập `v3`:
@@ -599,6 +636,42 @@ Ba khoảng hở **dữ liệu**, không phải mã:
    **đúng 1 món** ở đỉnh thang (giờ là `Chè hạt sen` thay vì `Nước ép lựu`),
    nên kết luận "chuyển mẫu số sang `serving_size_g` khiến chiều vị ngọt học
    được" không bị lung lay. Chỉ các giá trị ví dụ là sẽ đổi.
+
+10. **Hai con số app tự tính theo định nghĩa khác máy chủ — đã đóng ở
+    `fix/feature-scale-and-app-metrics` (2026-12-07).**
+
+    `adherenceRate` chia số suất đã ăn **hôm nay** cho số suất gợi ý hôm
+    nay, còn §7.9.1 trả `avgCompliancePct` = `100 × Σ hit / Σ suggested`
+    gộp **cả khoảng**. Màn Tiến trình hiện cả hai dưới cùng một cái tên.
+    Nay thẻ đọc thẳng số của báo cáo (online lấy từ máy chủ, offline lấy từ
+    `_progressOffline`, bản sao duy nhất của công thức ở phía Dart), và nhãn
+    ghi rõ khoảng: *"Tuân thủ thực đơn · 7 ngày"*. `adherenceRate` đã **xóa
+    khỏi** `session.dart` thay vì sửa, để không còn định nghĩa thứ ba. Khi
+    báo cáo chưa về thì hiện `—`, không hiện `0 %` — `0 %` đọc ra thành
+    "không ăn gì".
+
+    `mlBlendFactor` cài lại công thức α với ngưỡng 30/100 ghim cứng, kèm chú
+    thích "bản mô phỏng chưa có mô hình" — câu đó sai từ khi dịch vụ ML lên.
+    Nay: **giai đoạn hiển thị lấy từ `meal_plans.generation_source`** mà
+    §7.6 vẫn trả về và app trước đây không đọc; α cục bộ còn lại chỉ là
+    *ước lượng* và được dán nhãn đúng như vậy trên màn hình, vì API không
+    mang α. Hai ngưỡng thành `AppSession.alphaSignalsMin/Max` để đọc đối
+    chiếu với `ml/rocchio.py`.
+
+    **Không nâng α thật lên API.** Thêm `alpha` vào response của §7.6 là
+    đổi đặc tả; nếu muốn app hiện đúng α của máy chủ thì đó là việc cần
+    quyết riêng.
+
+11. **`check_docs_sync` không chạy được trên bản clone mới — đã đóng ở
+    `fix/feature-scale-and-app-metrics` (2026-12-07).** Hai trong năm nguồn
+    (`docs/database_erd.html`, `docs/ERD_REVIEW.md`) nằm trong
+    `.gitignore` — là tài liệu nội bộ, cố ý không công bố. Cổng kiểm đọc
+    chúng vô điều kiện nên trên máy khác nó chết ở `read_text` đầu tiên.
+    Nay thiếu tệp là **`[skip]` có tên**, dòng kết luận nói đã so bao nhiêu
+    nguồn (*"3 sources describe one schema. 2 were not in this checkout."*),
+    và mã thoát vẫn chỉ phản ánh lệch thật. **Không** gỡ hai tệp khỏi
+    `.gitignore`: đó là quyết định công bố tài liệu, thuộc về tác giả.
+
 ---
 
 ## 8. Phần đã quyết và **không** lệch tài liệu
@@ -651,14 +724,14 @@ và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 g
 
 | Công cụ | Phủ cái gì |
 |---|---|
-| `tools/smoke_backend.py` | 700 phép kiểm · 47 endpoint, chạy thật trên CSDL. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
+| `tools/smoke_backend.py` | 702 phép kiểm · 47 endpoint, chạy thật trên CSDL. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
 | `tools/smoke_ml_api.py` | 227 phép kiểm · 10 endpoint nội bộ |
-| `tools/check_ml.py` | 279 phép kiểm hàm thuần, gồm mục 12 phân loại lý do F1 |
-| `tools/check_ml_e2e.py` | 205 phép kiểm trên CSDL nháp, gồm mục 7 đối chiếu `allowed_foods` với `exclusion_reasons` |
+| `tools/check_ml.py` | 287 phép kiểm hàm thuần, gồm mục 12 phân loại lý do F1 |
+| `tools/check_ml_e2e.py` | 213 phép kiểm trên CSDL nháp, gồm mục 7 đối chiếu `allowed_foods` với `exclusion_reasons` |
 | `tools/check_step4.py` | 178 phép kiểm Bước 4, gồm mục 16 soát bản sao C# của `MEAL_STRUCTURE`, cả phần **bắt buộc** tách riêng |
 | `tools/check_energy_cohort.py` | Đo cam kết ±10 % năng lượng trên **toàn cohort** qua `POST /plan`, nhiều lượt rút mỗi người. Ba cổng trên chỉ kiểm trên vài thực đơn chúng tự dựng; đây là phép đo trên cả 50 người |
 | `backend/Api.Tests` | 267 test, gồm câu cảnh báo F1, bảng vi chất và vai trò bắt buộc của từng bữa |
 | `mobile/tool/smoke_api.dart` | 117 phép kiểm, chạy chính tầng API của app qua socket thật |
-| `mobile/test` | 309 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
+| `mobile/test` | 311 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
 | `tools/gen_entities.py` | Đối chiếu entity C# với `db/schema.sql`, cả hai chiều |
 | `tools/test_schema_build.py` | Dựng lại `db/schema.sql` trên CSDL nháp và chốt số bảng / cột |

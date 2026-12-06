@@ -522,6 +522,16 @@ dữ liệu đã chuẩn hóa thì khi suy luận phải chuẩn hóa **bằng �
 Tính lại min–max trên dữ liệu mới là một lỗi âm thầm làm điểm số lệch dần theo
 thời gian.
 
+Lưu là một việc, **nạp lại** là việc khác, và trong một thời gian chỉ việc đầu
+được làm: `ServingModel` dựng vector từ danh mục **sống**, nên khi danh mục lên
+771 món thì `max_sodium` nhân 2,9 lần mà không chốt nào bật — danh sách nhóm
+món không đổi nên tên đặc trưng vẫn khớp. Từ 2026-12-07, mô hình mang theo
+không gian đã lưu (`ServingModel.space`) và `ml/serve.py` mã hóa mỗi món hai
+lần: hàng đầu vào của mô hình theo thang **đã lưu**, còn cosine nội dung theo
+thang **sống** — vì vector sở thích của người dùng cũng ở thang sống, và hai vế
+của một cosine phải cùng không gian. Thang lệch thì `warnings` nói ra tên tham
+số, hai giá trị và hướng dịch.
+
 ### 6.3 Chuyển tiếp mượt giữa hai giai đoạn
 
 Không chuyển đột ngột, vì người dùng sẽ thấy thực đơn đổi bất thường ngay khi
@@ -1550,18 +1560,18 @@ thuộc ở đâu cả.
 ### 12.0 Hai bộ kiểm, và vì sao cần cả hai
 
 ```
-tools/check_ml.py       279 mục · hàm thuần   · KHÔNG cần CSDL
-tools/check_ml_e2e.py   205 mục · cả đường ống · tự dựng CSDL riêng rồi tự xóa
+tools/check_ml.py       287 mục · hàm thuần   · KHÔNG cần CSDL
+tools/check_ml_e2e.py   213 mục · cả đường ống · tự dựng CSDL riêng rồi tự xóa
 tools/check_step4.py    178 mục · 6 pha dựng thực đơn · KHÔNG cần CSDL
 tools/check_contrast.py  20 cặp · tương phản bảng màu theo WCAG 2.1 AA
 tools/check_flowchart.py  4 phép · sơ đồ ↔ đặc tả API ↔ lược đồ CSDL
 tools/gen_entities.py          · 25 bảng · 231 cột, C# ↔ db/schema.sql
 tools/check_be_parity.py       · Bước 1: Python ↔ C# ↔ Dart (gọi hai bộ dưới)
 tools/smoke_ml_api.py   227 mục · 10 endpoint nội bộ của ML Service
-tools/smoke_backend.py  700 mục · 47 endpoint trên MySQL thật
+tools/smoke_backend.py  702 mục · 47 endpoint trên MySQL thật
 tools/check_energy_cohort.py   · cam kết ±10 % trên 50 người × 10 lượt rút
 cd backend && dotnet test 267 mục, Bước 1 phía C#, KHÔNG cần CSDL
-cd mobile && flutter test 309 mục, gồm 6 mục đối chiếu vector Dart ↔ Python
+cd mobile && flutter test 311 mục, gồm 6 mục đối chiếu vector Dart ↔ Python
                                   và 5 mục đối chiếu Bước 4 Dart ↔ Python
                                   (3 mục bị bỏ qua: `Gender` của Dart không có
                                   `other`, bản C# xử lý bằng trung điểm hai
