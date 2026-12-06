@@ -1917,30 +1917,32 @@ class AppSession extends ChangeNotifier {
   double consumedKcalOn(DateTime day) =>
       entriesOn(day).fold(0, (sum, e) => sum + e.kcal);
 
-  /// The plan adherence rate: what share of the suggested servings were
-  /// actually eaten.
+  // There is deliberately no `adherenceRate` here any more.
+  //
+  // It used to count today's eaten servings over today's suggested ones,
+  // while the server's `avgCompliancePct` (§7.9.1) pools the whole range:
+  // `100 * Σ hit / Σ suggested`. Two definitions of one number — and that
+  // number is one of the project's acceptance figures, so the screen now
+  // reads it from the progress report instead, online or offline. The
+  // offline mirror of the server's formula is in `_progressOffline`, which
+  // leaves exactly one implementation per side.
+
+  /// The signals **this device knows about**, which is not the same count
+  /// the server works from.
   ///
-  /// This is one of the project's key acceptance figures — however good the
-  /// recommendations are, they mean nothing if the user does not eat them.
-  double get adherenceRate {
-    final plan = todayPlan;
-    if (plan == null || plan.allItems.isEmpty) return 0;
-
-    final eaten = plan.allItems
-        .where((i) => i.status == MealItemStatus.eaten)
-        .length;
-    return eaten / plan.allItems.length;
-  }
-
-  /// The total number of signals accumulated, used for the blending factor α
-  /// between the two stages.
+  /// The server counts rows in `ml_training_samples` for the active
+  /// `dataset_version`; this adds up the swipes in the local profile, the
+  /// diary lines and the ratings. They diverge for ordinary reasons: a
+  /// signal is only a training sample once a dataset is built, and a diary
+  /// line written offline has not reached the server at all. So this feeds
+  /// the "how much does it know about me" progress figure and nothing that
+  /// has to agree with the server.
   int get signalCount =>
       preference.signalCount +
       activeDiary.length +
       activeDiary.where((e) => e.rating != null).length;
 
-  /// The blending factor α between the machine learning score and the content
-  /// similarity score.
+  /// An **estimate** of the blending factor α, from [signalCount].
   ///
   /// ```text
   ///       ⎧ 0                                if n < n_min
@@ -1948,16 +1950,29 @@ class AppSession extends ChangeNotifier {
   ///       ⎩ 1                                if n > n_max
   /// ```
   ///
-  /// The mock has no machine learning model yet, so α is only used to show
-  /// the user a progress figure for "how well the system understands you".
+  /// The thresholds mirror `ml/rocchio.py`'s `alpha(n, 30, 100)`, and the
+  /// server's answer is the one that decides what a plan is built from —
+  /// §7.6 returns `generationSource` for exactly that reason, and
+  /// [DailyPlan.generationSource] is what the interface shows as the stage.
+  /// This stays an estimate because the API does not carry α itself; raising
+  /// that would mean adding a field to §7.6's response.
+  ///
+  /// It is shown to the user as a sense of progress, labelled as an
+  /// estimate. An earlier note here said "the mock has no machine learning
+  /// model yet" — untrue since the service went up.
   double get mlBlendFactor {
-    const nMin = 30;
-    const nMax = 100;
     final n = signalCount;
-    if (n < nMin) return 0;
-    if (n > nMax) return 1;
-    return (n - nMin) / (nMax - nMin);
+    if (n < alphaSignalsMin) return 0;
+    if (n > alphaSignalsMax) return 1;
+    return (n - alphaSignalsMin) / (alphaSignalsMax - alphaSignalsMin);
   }
+
+  /// Below this many signals the model gets no weight at all; above
+  /// [alphaSignalsMax] it gets all of it. Named rather than inline so the
+  /// pair can be read against `ml/rocchio.py`, which is where the real ones
+  /// live.
+  static const int alphaSignalsMin = 30;
+  static const int alphaSignalsMax = 100;
 }
 
 /// Supplies [AppSession] to the whole widget tree and rebuilds the dependent

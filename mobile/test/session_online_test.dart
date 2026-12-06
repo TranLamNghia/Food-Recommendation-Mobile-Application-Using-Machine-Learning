@@ -1318,6 +1318,11 @@ void main() {
       // no separate flag.
       expect(loaded.allItems[2].isExploration, isTrue);
       expect(loaded.allItems.first.isExploration, isFalse);
+      // Which stage built the day. Read from the answer rather than guessed
+      // from the signals this device knows about: the two disagree whenever
+      // a signal has not reached the server, and the progress screen names
+      // the stage from this field.
+      expect(loaded.generationSource, 'hybrid');
     });
 
     /// Every serving arrives without its whole dish, and the things that

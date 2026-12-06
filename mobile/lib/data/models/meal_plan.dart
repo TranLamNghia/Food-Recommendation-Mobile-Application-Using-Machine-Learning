@@ -198,6 +198,7 @@ class DailyPlan {
     required this.slots,
     required this.explorationRatio,
     this.nutrientTargets = const [],
+    this.generationSource,
   });
 
   /// `meal_plans.id`, for §7.6.3 and for rebuilding one meal. `null` on an
@@ -225,6 +226,16 @@ class DailyPlan {
   /// instead. Kept apart from the summed ones rather than merged, because
   /// only one of the two can be reproduced from the inputs on this side.
   MacroTotals? serverActuals;
+
+  /// `meal_plans.generation_source` — which stage actually built this day:
+  /// `rule_based` · `content_based` · `hybrid` · `ml`.
+  ///
+  /// **The only statement about the stage this app can trust.** Everything
+  /// else on this side is a guess from the signals this device happens to
+  /// know about, while the stage is decided server-side from
+  /// `ml_training_samples` for the active dataset version. `null` on an
+  /// offline plan, where no server said anything.
+  final String? generationSource;
 
   /// The day-level micronutrient constraints this plan was built under.
   ///
@@ -432,6 +443,7 @@ DailyPlan planFromJson(Map<String, dynamic> json) {
         _slotFromJson(meal as Map<String, dynamic>),
     ],
     explorationRatio: (json['explorationRatio'] as num?)?.toDouble() ?? 0,
+    generationSource: json['generationSource'] as String?,
   )..serverActuals = switch (actuals) {
     final Map<String, dynamic> m => MacroTotals.fromJson(m),
     // `null` on a plan whose step 4 has not finished. The schema has no
