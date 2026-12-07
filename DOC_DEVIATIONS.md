@@ -10,7 +10,7 @@ mục 1, mục 2, mục 3 và mục 10.
 Cập nhật 2026-12-07 cho nhánh `fix/feature-scale-and-app-metrics` —
 §7.6 đã đóng, §7 có thêm mục 10, mục 10 đổi số đo.
 Cập nhật 2026-12-07 cho nhánh `test/app-server-plan-and-diary` —
-§7 có thêm mục 12 → 14, mục 10 thêm hai dòng.
+§7 có thêm mục 12 → 14, mục 10 thêm ba dòng, §8 thêm một dòng.
 
 `docs/` là tài liệu báo cáo và **không bị mã nguồn sửa**. File này gom lại mọi
 chỗ mã đã đi khác đặc tả, kèm lý do, để sửa tài liệu một lần thay vì sửa rải
@@ -775,6 +775,13 @@ Ghi lại để không sửa nhầm khi soát:
 - §7.8.2 là `GET /feedbacks` như §6, không phải `/feedbacks/me`.
 - Vi chất trả `null` khi chưa có số liệu, đúng như ghi chú §7.5.2 — `null`
   không bao giờ bị thay bằng `0`.
+- **`ApiClient` chỉ làm mới token khi gặp `TOKEN_EXPIRED`**, không phải
+  với mọi `401`. Đây là ranh giới đúng, ghi lại vì cách đọc ngược rất dễ
+  nghĩ ra: coi "401 là phải làm mới" sẽ biến một phiên **đã bị thu hồi**
+  thành một vòng thử lại vô nghĩa với máy chủ. Token rác hoặc token đã thu
+  hồi trả `TOKEN_INVALID` và **không** được thử lại. Chốt bằng một phép
+  kiểm thật trong `live_account_test.dart` (đã thử viết phép kiểm ngược lại
+  trước, và nó sai — chính nó phơi ra ranh giới này).
 - **App không còn chức năng "Xóa tài khoản"** (bỏ 2026-12-07). Đặc tả chưa bao
   giờ có endpoint xóa tài khoản, và §7.11.4 nói rõ **cố ý** chỉ có xóa mềm; app
   thì có một hàng "Xóa tài khoản" hứa xóa sạch hồ sơ, khẩu vị, thực đơn và nhật
@@ -830,6 +837,7 @@ và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 g
 | `mobile/tool/smoke_api.dart` | 117 phép kiểm, chạy chính tầng API của app qua socket thật. Chạy trên **Dart thuần**, nên chỉ phủ tới §7.5.2 — xem mục 12 |
 | `mobile/test/live_plan_test.dart` | 11 phép kiểm §7.6 qua máy chủ thật. Bỏ qua khi không có `API_BASE_URL`, nên `flutter test` cả thư mục vẫn chạy offline |
 | `mobile/test/live_diary_test.dart` | 11 phép kiểm §7.7 + §7.8 qua máy chủ thật, cùng cách bỏ qua |
+| `mobile/test/live_account_test.dart` | 8 phép kiểm §7.1.3 · §7.1.5–7.1.7 · §7.2.4 · §7.5.3 · §7.9.1 · §7.10.1. Đọc mã đặt lại ra từ `.mail-outbox` đúng như `smoke_backend.py` |
 | `mobile/test` | 311 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
 | `tools/gen_entities.py` | Đối chiếu entity C# với `db/schema.sql`, cả hai chiều |
 | `tools/test_schema_build.py` | Dựng lại `db/schema.sql` trên CSDL nháp và chốt số bảng / cột |
