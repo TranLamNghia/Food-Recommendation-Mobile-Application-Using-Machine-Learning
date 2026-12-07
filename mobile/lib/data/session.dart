@@ -162,6 +162,75 @@ class AppSession extends ChangeNotifier {
     return loaded;
   }
 
+  /// Guards [loadWeek] against running twice at once.
+  bool _buildingWeek = false;
+
+  /// Builds the whole week in one go, [days] days from [from] (today by
+  /// default), and keeps them in the cache.
+  ///
+  /// **Why the week and not the day the user is looking at.** The screen
+  /// used to fetch one day at a time, the first time each was opened, so
+  /// tapping across the strip committed one plan per tap — a second apart,
+  /// each a real row in `meal_plans`. A week is one decision now rather than
+  /// seven decisions spread over whenever the user happened to tap.
+  ///
+  /// **Today goes first, and the screen is told about it before the rest.**
+  /// Seven round trips take a second or two together; waiting for all of
+  /// them before drawing anything would hold the screen on a spinner for
+  /// the whole time. So today is fetched, listeners are notified, and the
+  /// remaining days fill in behind it — the strip's dots appear one by one
+  /// and the day on screen is already there.
+  ///
+  /// Sequential, not `Future.wait`: seven plans at once is seven runs of
+  /// step 4 on one ML service, and `uq_user_date` means two requests racing
+  /// for the same day would have one of them lose.
+  ///
+  /// Re-entrant calls return immediately. The plan screen calls this on
+  /// every visit, and a second pass while the first is still going would
+  /// double the requests for no new plans.
+  Future<void> loadWeek({int days = 7, DateTime? from}) async {
+    if (_buildingWeek) return;
+    final start = _dateOnly(from ?? DateTime.now());
+
+    // Let the frame in progress finish first. The plan screen calls this
+    // from `didChangeDependencies`, and on a day already in the cache there
+    // is no `await` before it — so without this the first
+    // `notifyListeners()` lands inside the build and Flutter throws
+    // `setState() called during build`.
+    await Future<void>.delayed(Duration.zero);
+
+    final api = _mealPlans;
+    if (api == null) {
+      // OFFLINE: the Dart builder needs no round trip, so the whole week is
+      // built at once and drawn in one frame.
+      plansForNext(days);
+      notifyListeners();
+      return;
+    }
+
+    _buildingWeek = true;
+    try {
+      for (var i = 0; i < days; i++) {
+        final day = start.add(Duration(days: i));
+        if (_plans.containsKey(_dayKey(day))) continue;
+        try {
+          final loaded = await api.forDate(day);
+          if (loaded != null) _plans[_dayKey(day)] = loaded;
+        } on ApiFailure {
+          // One day failing does not cost the others. The day the user is
+          // looking at reports its own failure through [loadPlan]; a day
+          // further down the strip simply has no dot, and tapping it tries
+          // again.
+          continue;
+        }
+        notifyListeners();
+      }
+    } finally {
+      _buildingWeek = false;
+      notifyListeners();
+    }
+  }
+
   /// Plans for [days] consecutive days starting today, building the missing
   /// ones.
   ///

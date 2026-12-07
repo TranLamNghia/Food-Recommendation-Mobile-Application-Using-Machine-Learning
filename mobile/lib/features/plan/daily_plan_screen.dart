@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
@@ -64,6 +66,7 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
         _error = null;
       });
       try {
+        // Today first, so the screen can draw as soon as it lands.
         await session.loadPlan();
       } on ApiFailure catch (failure) {
         if (mounted) setState(() => _error = failure);
@@ -71,6 +74,12 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
         if (mounted) setState(() => _loading = false);
       }
     }
+    // Then the rest of the week, behind the day already on screen. NOT
+    // awaited: the six remaining days take a second or two together, and
+    // holding the screen for them would undo the point of fetching today
+    // first. They arrive into the cache and the strip's dots appear as they
+    // land.
+    unawaited(session.loadWeek());
     await _loadSummary();
   }
 

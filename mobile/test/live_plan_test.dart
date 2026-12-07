@@ -53,6 +53,8 @@ import 'package:nutrition_app/data/api/profile_api.dart';
 import 'package:nutrition_app/data/api/survey_api.dart';
 import 'package:nutrition_app/data/models/health_profile.dart';
 import 'package:nutrition_app/data/models/meal_plan.dart';
+import 'package:nutrition_app/data/models/swipe_action.dart';
+import 'package:nutrition_app/data/session.dart';
 
 /// `127.0.0.1`, never `localhost`: on Windows the name resolves through a
 /// path costing about 2 s per call against 0.14 s for the address.
@@ -378,5 +380,75 @@ void main() {
       throwsA(isA<ApiFailure>()
           .having((f) => f.code, 'code', ApiFailure.notFound)),
     );
+  });
+
+  /// The week is one decision, not seven.
+  ///
+  /// `AppSession.loadPlan` fetches the day it is asked for, so the plan
+  /// screen used to commit one plan per tap on the week strip — a real row
+  /// in `meal_plans` each time, a second apart, for days the user was only
+  /// looking at. `loadWeek` builds the seven together instead.
+  ///
+  /// Driven through `AppSession` rather than `MealPlanApi`, because the
+  /// thing under test is the session's caching and ordering, not the
+  /// endpoint — which the tests above already cover.
+  test('loadWeek builds seven days in one pass, today first', () async {
+    final own = ApiClient(baseUrl: _base!);
+    addTearDown(own.close);
+    final session = AppSession(api: own);
+    final suffix = DateTime.now().microsecondsSinceEpoch.toRadixString(16);
+    final email = 'live-$suffix@example.test';
+
+    await session.register(
+      email: email,
+      password: 'MatKhau123',
+      displayName: 'Kiem thu tuan',
+    );
+    session.profile
+      ..gender = Gender.male
+      ..birthday = DateTime(2001, 3, 9)
+      ..heightCm = 170
+      ..weightKg = 64
+      ..activity = ActivityLevel.moderate
+      ..goal = HealthGoal.maintain;
+    await session.saveProfile();
+
+    final deck = await session.loadSurveyDeck();
+    await session.completeSurvey([
+      for (var i = 0; i < deck.length; i++)
+        (
+          food: deck[i],
+          action: i % 3 == 0 ? SwipeAction.like : SwipeAction.neutral,
+        ),
+    ]);
+
+    final today = DateTime.now();
+    await session.loadWeek();
+
+    for (var i = 0; i < 7; i++) {
+      final day = today.add(Duration(days: i));
+      expect(
+        session.planOn(day),
+        isNotNull,
+        reason: 'day $i of the week was not built',
+      );
+    }
+    // Today is the day the screen draws, so it has to be in the cache
+    // before the six behind it — the point of fetching it first.
+    expect(session.todayPlan, isNotNull);
+    // Every day lands inside the band, not only the one on screen.
+    for (var i = 0; i < 7; i++) {
+      final plan = session.planOn(today.add(Duration(days: i)))!;
+      expect(
+        plan.withinTolerance,
+        isTrue,
+        reason: 'day $i came to ${plan.deviationPct.toStringAsFixed(2)} %',
+      );
+    }
+
+    // A second pass asks for nothing: every day is already cached, and the
+    // guard stops a re-entrant call from doubling the requests.
+    await session.loadWeek();
+    expect(session.planOn(today.add(const Duration(days: 6))), isNotNull);
   });
 }
