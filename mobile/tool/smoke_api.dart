@@ -27,7 +27,15 @@ import 'package:nutrition_app/data/api/profile_api.dart';
 import 'package:nutrition_app/data/api/survey_api.dart';
 import 'package:nutrition_app/data/models/health_profile.dart';
 
-const base = 'http://localhost:5055/api/v1';
+/// Where the backend is. Overridden by `--base <url>` or by
+/// `API_BASE_URL`, because port 5055 is free on exactly one machine on
+/// exactly one day — both Python smoke suites already take a `--base` for
+/// the same reason.
+///
+/// `127.0.0.1` rather than `localhost`: on Windows the name resolves
+/// through a path costing about 2 s per call against 0.14 s for the
+/// address, and this suite makes a few hundred of them.
+var base = 'http://127.0.0.1:5055/api/v1';
 
 int checks = 0;
 final failures = <String>[];
@@ -42,7 +50,16 @@ void check(String label, bool ok, [String detail = '']) {
   }
 }
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
+  final flag = args.indexOf('--base');
+  if (flag >= 0 && flag + 1 < args.length) {
+    base = args[flag + 1];
+  } else {
+    final fromEnv = Platform.environment['API_BASE_URL'];
+    if (fromEnv != null && fromEnv.isNotEmpty) base = fromEnv;
+  }
+  print('backend: $base');
+
   final client = ApiClient(baseUrl: base);
   final auth = AuthApi(client);
   final profiles = ProfileApi(client);
