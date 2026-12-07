@@ -11,6 +11,7 @@ Cập nhật 2026-12-07 cho nhánh `fix/feature-scale-and-app-metrics` —
 §7.6 đã đóng, §7 có thêm mục 10, mục 10 đổi số đo.
 Cập nhật 2026-12-07 cho nhánh `test/app-server-plan-and-diary` —
 §7 có thêm mục 12 → 14, mục 10 thêm ba dòng, §8 thêm một dòng.
+Cập nhật 2026-12-07 (tiếp) — §7 có thêm mục 15 và 16.
 
 `docs/` là tài liệu báo cáo và **không bị mã nguồn sửa**. File này gom lại mọi
 chỗ mã đã đi khác đặc tả, kèm lý do, để sửa tài liệu một lần thay vì sửa rải
@@ -756,6 +757,58 @@ Ba khoảng hở **dữ liệu**, không phải mã:
     không gọi lại — `smoke_backend.py` cũng gặp. Bộ kiểm thật gọi lại một
     lần cho các phép **đọc**, đúng như mọi màn hình đang làm qua
     `ApiFailure.isRetryable`; không gọi lại cho `POST`, vì ghi hai lần.
+
+
+15. **App dựng cả tuần một lượt, không phải từng ngày khi bấm — đổi
+    2026-12-07 theo quyết định của tác giả.**
+
+    Trước: màn thực đơn gọi `GET /meal-plans?date=…` với `autoGenerate`
+    bật, cho **ngày nào đang xem**. Nên bấm qua thanh tuần là **cam kết
+    một thực đơn mỗi lần bấm** — đo trên máy thật: 7 dòng `meal_plans`,
+    sáu dòng cách nhau đúng một giây, đúng nhịp ngón tay.
+
+    Đáng nói là chính `meal_plan_api.dart` đã viết sẵn lối thoát:
+    *"`false` trả `404` — đó là thứ một màn hình nhìn tới trước cần: hỏi
+    về thứ Sáu tuần sau không nên cam kết một thực đơn cho nó."* Màn hình
+    để nguyên mặc định `true` và không dùng công tắc đó.
+
+    Nay `AppSession.loadWeek()` dựng 7 ngày trong một lượt: hôm nay trước
+    để màn hình vẽ được ngay, sáu ngày sau chạy nền; tuần tự chứ không
+    song song (bảy lượt Bước 4 cùng lúc trên một ML service, và
+    `uq_user_date` khiến hai request tranh một ngày thì một cái thua); có
+    khóa chống gọi chồng.
+
+    **Hai hệ quả vẫn còn, và là lựa chọn có ý thức:**
+
+    - Cả bảy ngày **đóng băng theo hôm nay** — cùng một mục tiêu năng
+      lượng, cùng một vector khẩu vị. Thực đơn cho sáu ngày sau được dựng
+      trước cả tuần tín hiệu mà hệ thống sắp học.
+    - Cả bảy sẽ vào **mẫu số của tỷ lệ tuân thủ** khi chúng thành quá khứ.
+      Chương 3 phải nói rõ con số tuân thủ tính trên thực đơn **sinh sẵn
+      cả tuần**, không phải thực đơn người dùng xin từng ngày.
+
+    Còn một việc chưa làm: online, các ngày trong tuần **có thể trùng món
+    nhau**. Bản offline tránh được vì truyền "món hôm qua" vào bộ dựng;
+    `GET /meal-plans` không có tham số đó, mở ra là đổi đặc tả.
+
+16. **CORS — thêm mới, và CHỈ cho môi trường Development.**
+
+    App điện thoại không cần CORS: nó không phải một web origin, không
+    trình duyệt nào soát request của nó. Bản **web** của Flutter thì cần
+    — nó chạy từ `http://localhost:<cổng>` còn API trả lời ở cổng khác,
+    nên mọi lệnh gọi là cross-origin và trình duyệt chặn trước khi máy chủ
+    kịp thấy.
+
+    Chính sách nêu **tên từng origin** chứ không `AllowAnyOrigin()`, và
+    chỉ được gắn vào trong nhánh `app.Environment.IsDevelopment()` — một
+    API đã triển khai **không mang CORS nào** cho tới khi có người quyết
+    định nó được cho phép những đâu. Đặt **trước** `UseAuthentication`:
+    một preflight `OPTIONS` không mang token, trả `401` cho nó là bảo
+    trình duyệt hủy luôn request thật.
+
+    Đã kiểm trên máy chạy thật: origin `http://localhost:8088` nhận đủ ba
+    dòng `Access-Control-*`; origin lạ nhận `204` **không kèm dòng nào**,
+    tức bị từ chối.
 
 ---
 
