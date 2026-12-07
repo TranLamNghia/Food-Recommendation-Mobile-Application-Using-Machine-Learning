@@ -9,6 +9,8 @@ Cập nhật 2026-12-06 cho nhánh `feat/admin-endpoints` (`5ddc1b7`..`1293b10`)
 mục 1, mục 2, mục 3 và mục 10.
 Cập nhật 2026-12-07 cho nhánh `fix/feature-scale-and-app-metrics` —
 §7.6 đã đóng, §7 có thêm mục 10, mục 10 đổi số đo.
+Cập nhật 2026-12-07 cho nhánh `test/app-server-plan-and-diary` —
+§7 có thêm mục 12, mục 10 thêm một dòng.
 
 `docs/` là tài liệu báo cáo và **không bị mã nguồn sửa**. File này gom lại mọi
 chỗ mã đã đi khác đặc tả, kèm lý do, để sửa tài liệu một lần thay vì sửa rải
@@ -672,6 +674,53 @@ Ba khoảng hở **dữ liệu**, không phải mã:
     và mã thoát vẫn chỉ phản ánh lệch thật. **Không** gỡ hai tệp khỏi
     `.gitignore`: đó là quyết định công bố tài liệu, thuộc về tác giả.
 
+12. **Suất bị thay thế vẫn được tính năng lượng trong app — tìm thấy
+    2026-12-07 bằng phép chạy thật, đã sửa.**
+
+    §7.6.5 **cố ý** giữ lại dòng của suất vừa bị đổi (`status = 'replaced'`)
+    chứ không xóa: chính dòng đó là tín hiệu huấn luyện `plan_replaced`,
+    trọng số 0,150. Nên câu trả lời của nó mang **cả hai** món — món đi và
+    món đến.
+
+    Phía app, `MealSlot.actualKcal` cộng **mọi** suất trong bữa, và
+    `onPlateKcal` chỉ loại `skipped`. Hệ quả: mỗi lần người dùng đổi một
+    món, ngày đó bị tính thừa đúng một suất, và `withinTolerance` — **con số
+    cam kết ±10 % dựa vào** — báo sai. Đo được: một lần đổi món làm ngày
+    lệch **14,37 %** trong khi thực tế vẫn trong dải.
+
+    Không bản kiểm nào bắt được vì `session_online_test.dart` dùng
+    `MockClient` với JSON do chính repo này viết, mà JSON viết ở đây thì
+    không thể lệch khỏi parser viết ở đây. Chỉ một máy chủ thật trả về dòng
+    `replaced` mới phơi ra.
+
+    Đã sửa ở `_slotFromJson`: **bỏ hẳn suất `replaced` khi đọc** thay vì lọc
+    ở từng chỗ dùng, vì phía app không có việc gì cần nó — tín hiệu ghi ở
+    máy chủ, và bản dựng offline (`session._replaceItemOffline`) vốn đã gỡ
+    suất cũ ra khỏi bữa ngay khi đánh dấu, kèm chú thích "no longer
+    displayed". Sửa như vậy là cho đường online khớp với đường offline.
+    Chốt lại bằng hai chỗ: một phép kiểm `MockClient` trong
+    `session_online_test.dart` và một phép kiểm thật trong
+    `live_plan_test.dart`.
+
+13. **`mobile/tool/smoke_api.dart` không thể phủ hết tầng API, vì một
+    trường trang trí.** Bộ đó chạy bằng `dart run`, tức **Dart thuần** —
+    đó là chủ ý, và nó dừng ở §7.5.2 không phải vì thiếu thời gian.
+    `data/api/meal_plan_api.dart` → `data/models/meal_plan.dart` →
+    `data/models/food.dart`, và tệp cuối `import 'package:flutter/material.dart'`
+    cho **đúng một trường**: `Food.gradient`, kiểu `List<Color>`. Một
+    trường trang trí đẩy toàn bộ parser thực đơn ra khỏi phần Dart thuần,
+    nên `dart run` không biên dịch nổi.
+
+    Vì vậy phần §7.6 nằm ở `mobile/test/live_plan_test.dart`, chạy bằng
+    `flutter test` (socket của nó là socket thật — `HttpOverrides` giả mà
+    `flutter_test` cài chỉ ảnh hưởng `testWidgets`).
+
+    `core/dish_look.dart` **đã** suy ra gradient từ `dish_role`, nên
+    `Food.gradient` là bản trùng của thứ tính ở nơi khác. Bỏ nó đi thì cả
+    tầng dữ liệu thành Dart thuần và hai bộ kiểm thật gộp lại thành một.
+    Chưa làm vì nó sửa mọi chỗ khởi tạo `Food`, kể cả `MockFoods` và các
+    fixture.
+
 ---
 
 ## 8. Phần đã quyết và **không** lệch tài liệu
@@ -742,7 +791,8 @@ và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 g
 | `tools/check_step4.py` | 178 phép kiểm Bước 4, gồm mục 16 soát bản sao C# của `MEAL_STRUCTURE`, cả phần **bắt buộc** tách riêng |
 | `tools/check_energy_cohort.py` | Đo cam kết ±10 % năng lượng trên **toàn cohort** qua `POST /plan`, nhiều lượt rút mỗi người. Ba cổng trên chỉ kiểm trên vài thực đơn chúng tự dựng; đây là phép đo trên cả 50 người |
 | `backend/Api.Tests` | 267 test, gồm câu cảnh báo F1, bảng vi chất và vai trò bắt buộc của từng bữa |
-| `mobile/tool/smoke_api.dart` | 117 phép kiểm, chạy chính tầng API của app qua socket thật |
+| `mobile/tool/smoke_api.dart` | 117 phép kiểm, chạy chính tầng API của app qua socket thật. Chạy trên **Dart thuần**, nên chỉ phủ tới §7.5.2 — xem mục 12 |
+| `mobile/test/live_plan_test.dart` | 11 phép kiểm §7.6 qua máy chủ thật. Bỏ qua khi không có `API_BASE_URL`, nên `flutter test` cả thư mục vẫn chạy offline |
 | `mobile/test` | 311 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
 | `tools/gen_entities.py` | Đối chiếu entity C# với `db/schema.sql`, cả hai chiều |
 | `tools/test_schema_build.py` | Dựng lại `db/schema.sql` trên CSDL nháp và chốt số bảng / cột |
