@@ -16,15 +16,32 @@ class FeedbackResult {
     this.comment,
   });
 
-  factory FeedbackResult.fromJson(Map<String, dynamic> json) => FeedbackResult(
-    id: json['id'] as String,
-    foodId: json['foodId'] as String,
-    foodName: json['foodName'] as String? ?? '',
-    rating: (json['rating'] as num).toInt(),
-    comment: json['comment'] as String?,
-    createdAt: DateTime.parse(json['createdAt'] as String),
-    profileUpdated: json['profileUpdated'] as bool? ?? false,
-  );
+  /// **§7.8.1 and §7.8.2 name the dish differently, and both are read here.**
+  ///
+  /// `POST /feedbacks` answers flat — `foodId` and `foodName` beside the
+  /// rating. `GET /feedbacks` answers with `food`, the same brief §7.6.1 and
+  /// §7.7.1 send. One class covers both because a rating is one thing to
+  /// the app whichever call produced it.
+  ///
+  /// Reading only the flat pair made [FeedbackApi.mine] throw
+  /// `UNEXPECTED_RESPONSE` on every real answer — `json['foodId'] as String`
+  /// on a body that carries no `foodId`. **No screen called `mine` yet**, so
+  /// nothing was visibly broken; it was broken in waiting, for whichever
+  /// screen reached for §7.8.2 first. Found 2026-12-07 by
+  /// `test/live_diary_test.dart`, the first thing to call it against a real
+  /// server — the mocked tests had served the flat shape to both calls.
+  factory FeedbackResult.fromJson(Map<String, dynamic> json) {
+    final brief = json['food'] as Map<String, dynamic>?;
+    return FeedbackResult(
+      id: json['id'] as String,
+      foodId: (json['foodId'] ?? brief?['id']) as String,
+      foodName: (json['foodName'] ?? brief?['name']) as String? ?? '',
+      rating: (json['rating'] as num).toInt(),
+      comment: json['comment'] as String?,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      profileUpdated: json['profileUpdated'] as bool? ?? false,
+    );
+  }
 
   final String id;
   final String foodId;
