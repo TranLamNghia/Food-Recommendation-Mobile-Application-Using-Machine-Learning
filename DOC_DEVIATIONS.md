@@ -690,6 +690,17 @@ Ghi lại để không sửa nhầm khi soát:
 - §7.8.2 là `GET /feedbacks` như §6, không phải `/feedbacks/me`.
 - Vi chất trả `null` khi chưa có số liệu, đúng như ghi chú §7.5.2 — `null`
   không bao giờ bị thay bằng `0`.
+- **App không còn chức năng "Xóa tài khoản"** (bỏ 2026-12-07). Đặc tả chưa bao
+  giờ có endpoint xóa tài khoản, và §7.11.4 nói rõ **cố ý** chỉ có xóa mềm; app
+  thì có một hàng "Xóa tài khoản" hứa xóa sạch hồ sơ, khẩu vị, thực đơn và nhật
+  ký rồi gọi một hàm đồng bộ chỉ xóa trạng thái trong bộ nhớ app — máy chủ giữ
+  nguyên mọi thứ, đăng nhập lại là thấy. Bỏ hàng đó chứ không sửa lời: một lời
+  hứa về dữ liệu sức khỏe của người khác là chỗ cuối cùng được phép nói gần
+  đúng. Xóa thật, nếu làm, phải kèm một `dataset_version` mới — 11 bảng tham
+  chiếu `users` đều `ON DELETE CASCADE`, trong đó có `ml_training_samples`, nên
+  một lệnh `DELETE` rút mẫu ra khỏi một tập đã đóng băng và làm
+  `ml_models.n_train` lệch khỏi dữ liệu mà mọi con số Chương 3 dựa vào. Còn lại
+  là `signOut` (nói đúng việc nó làm) và `PATCH /admin/users/{id}`.
 
 ---
 

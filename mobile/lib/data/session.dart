@@ -570,12 +570,24 @@ class AppSession extends ChangeNotifier {
     return true;
   }
 
-  /// Removes the account and everything stored under it.
-  void deleteAccount() {
-    _accountEmail = null;
-    _displayName = null;
-    reset();
-  }
+  // There is deliberately no `deleteAccount` here, and no screen offering
+  // one. It used to exist and it LIED: the dialog promised the account, the
+  // profile, the learned tastes, the plans and the diary were gone and not
+  // recoverable, then called a synchronous function that cleared this
+  // object's fields. The server kept everything, so logging back in showed
+  // the lie straight away.
+  //
+  // Removed rather than implemented, as a scope decision: the one
+  // `HttpDelete` in the whole backend deletes a diary line, and account
+  // deletion cannot be a plain `DELETE` here — eleven tables reference
+  // `users` with `ON DELETE CASCADE`, `ml_training_samples` among them, so
+  // one statement would pull training rows out of a FROZEN
+  // `dataset_version` and leave `ml_models.n_train` disagreeing with the
+  // data every figure in chapter 3 rests on. Doing it properly means
+  // generating a new dataset version, which is a piece of work of its own.
+  //
+  // What remains is `signOut`, which says what it does, and
+  // `PATCH /admin/users/{id}` — the soft delete an administrator can apply.
 
   // ── Saved dishes ─────────────────────────────────────────────────
   //

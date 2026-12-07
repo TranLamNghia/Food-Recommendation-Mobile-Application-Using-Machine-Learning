@@ -86,18 +86,18 @@ void main() {
       expect(session.consumedKcalOn(DateTime.now()), 0);
     });
 
-    test('starting over keeps the account; deleting it does not', () {
+    test('starting over keeps the account', () {
       final session = _readySession();
 
       session.reset();
       expect(session.plan, isNull);
       expect(session.profile.gender, isNull);
+      // `reset` clears what was learned, not who is signed in. There is no
+      // `deleteAccount` to pair this with any more: it cleared these two
+      // fields and called no endpoint, so it claimed a deletion the server
+      // never performed.
       expect(session.accountEmail, 'nghia@example.com');
       expect(session.displayName, 'Nghĩa');
-
-      session.deleteAccount();
-      expect(session.isSignedIn, isFalse);
-      expect(session.displayName, isNull);
     });
 
     test('signing out keeps what the account holds', () {
