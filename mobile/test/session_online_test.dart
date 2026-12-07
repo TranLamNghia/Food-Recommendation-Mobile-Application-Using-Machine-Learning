@@ -1719,6 +1719,59 @@ void main() {
       expect(session.plan!.allItems.single.status, MealItemStatus.kept);
     });
 
+    /// §7.6.5 keeps the serving that LEFT as a row — it is the
+    /// `plan_replaced` training signal, worth 0.150 — so the day comes back
+    /// holding both dishes. Counting both is one serving of energy too
+    /// much, and `withinTolerance` is the figure the ±10 % commitment is
+    /// claimed on. A live run reported 14.37 % off after a single swap
+    /// before `_slotFromJson` started dropping these rows.
+    test('a serving the server marks replaced never reaches the day',
+        () async {
+      final body = onePlanBody();
+      final breakfast =
+          (body['meals'] as List).first as Map<String, Object?>;
+      breakfast['items'] = [
+        ...(breakfast['items'] as List),
+        {
+          'id': 'i0',
+          'food': {
+            'id': 'f0',
+            'name': 'Cháo hến',
+            'imageUrl': null,
+            'categoryName': 'Món nước',
+            'dishRole': 'main',
+            'caloriesKcal': 380,
+          },
+          'servingSizeG': 300,
+          'predictedScore': 0.40,
+          'status': 'replaced',
+          'replacedByFood': null,
+          'explorationDelta': null,
+          'position': 1,
+        },
+      ];
+
+      final session = signedIn((request) async => _json(body));
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      final plan = (await session.loadPlan(date: DateTime(2026, 11, 25)))!;
+
+      expect(
+        plan.allItems.map((i) => i.id),
+        ['i1'],
+        reason: 'the replaced serving is on the plate',
+      );
+      expect(
+        plan.actualKcal,
+        420,
+        reason: 'its 380 kcal is being counted on top of the dish that '
+            'replaced it',
+      );
+      expect(
+        plan.allItems.any((i) => i.status == MealItemStatus.replaced),
+        isFalse,
+      );
+    });
+
     test('offline, all four still work on the plan in memory', () async {
       final session = AppSession();
       _filled(session.profile);

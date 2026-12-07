@@ -453,6 +453,24 @@ DailyPlan planFromJson(Map<String, dynamic> json) {
   };
 }
 
+/// One meal of a server plan.
+///
+/// **A serving whose status is `replaced` is dropped here.** §7.6.5 keeps the
+/// old row rather than deleting it — that row IS the `plan_replaced` training
+/// signal, worth 0.150 — so the day comes back holding both the dish that
+/// left and the dish that took its place.
+///
+/// Keeping it on this side counted its energy twice: `MealSlot.actualKcal`
+/// sums every item it holds, so one swap put the day roughly one serving over
+/// and `withinTolerance` — the figure the ±10 % commitment is claimed on —
+/// read `false` on a day that was fine. A live run through
+/// `test/live_plan_test.dart` reported 14.37 % off after a single swap.
+///
+/// Dropped rather than filtered at each use, because nothing on this side has
+/// a use for it: the signal is written server-side, and the offline builder
+/// already takes the old serving out of the slot the moment it marks it
+/// (`session._replaceItemOffline` — "no longer displayed"). This makes the
+/// online path agree with it.
 MealSlot _slotFromJson(Map<String, dynamic> json) {
   final code = json['mealType'] as String?;
   return MealSlot(
@@ -468,7 +486,9 @@ MealSlot _slotFromJson(Map<String, dynamic> json) {
     targetKcal: (json['targetCaloriesKcal'] as num?)?.toDouble() ?? 0,
     items: [
       for (final item in (json['items'] as List? ?? const []))
-        _itemFromJson(item as Map<String, dynamic>),
+        if (_statusFromCode((item as Map<String, dynamic>)['status'] as String?)
+            != MealItemStatus.replaced)
+          _itemFromJson(item),
     ],
   );
 }
