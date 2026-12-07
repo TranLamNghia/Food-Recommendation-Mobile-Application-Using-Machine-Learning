@@ -780,6 +780,41 @@ def check_pipeline(db: str, signal_counts: dict[str, int]) -> None:
         )
         model_version = models[0]["version"]
 
+        # -- 2b. The scale the model was fitted on, stored with it --
+        #
+        # The artifact must carry the eight min-max bounds, tagged with the
+        # FOOD VECTOR version. This is the check that would have caught a
+        # real defect: `gb-v6-1`, the model serving until 2026-12-06, was
+        # trained by a working tree where `FEATURE_VERSION` had been bumped
+        # to "v3" and the bump was never committed, so its stored space
+        # carried a tag no committed revision can produce — and nothing
+        # read that tag, so nobody found out.
+        with cn.cursor() as cur:
+            cur.execute(
+                "SELECT artifact_path, scaler_params FROM ml_models "
+                "WHERE version = %s", (model_version,)
+            )
+            stored_row = cur.fetchone()
+        stored_space = json.loads(stored_row["scaler_params"])["feature_space"]
+        check(
+            stored_space.get("feature_version") == FEATURE_VERSION,
+            f"the stored feature space is tagged with the food-vector "
+            f"version {FEATURE_VERSION!r} (got "
+            f"{stored_space.get('feature_version')!r})",
+        )
+        foods, _ = load_foods(cn)
+        live_space = FeatureSpace.from_foods(foods)
+        check(
+            live_space.scale_drift(FeatureSpace.from_params(stored_space)) == [],
+            "and right after training it matches the live catalogue exactly",
+        )
+        model, reason = load_active_model(cn, live_space)
+        check(
+            model is not None and model.space is not None,
+            f"the loaded model carries that space, not a rebuilt one "
+            f"({reason})",
+        )
+
         print("\n3. Evaluation")
         code = run_evaluate(
             ["--dataset", "e2e", "--model", model_version, "--db", db,
@@ -947,6 +982,67 @@ def check_serving(db: str, signal_counts: dict[str, int]) -> None:
 
         print("\n5. Announced degradation")
         uid_ml = by_stage["ml"]
+
+        # -- The catalogue's scale moves under a live model --
+        #
+        # The failure this covers has no symptom of its own: the vector
+        # keeps its length and the category list still matches, so the
+        # model loads and every score comes out of a differently-scaled
+        # vector. One dish retyped at 9000 kcal is enough to move
+        # `max_kcal` for all of them.
+        with cn.cursor() as cur:
+            cur.execute(
+                "SELECT fn.food_id, fn.calories_kcal FROM food_nutrition fn "
+                "JOIN foods f ON f.id = fn.food_id "
+                "ORDER BY fn.calories_kcal DESC LIMIT 1"
+            )
+            biggest = cur.fetchone()
+            cur.execute(
+                "UPDATE food_nutrition SET calories_kcal = 9000 "
+                "WHERE food_id = %s", (biggest["food_id"],)
+            )
+        cn.commit()
+
+        result = recommend(cn, uid_ml, limit=3)
+        check(
+            result.model_id is not None and result.stage == "ml",
+            f"a moved scale does not take the model away (stage "
+            f"{result.stage})",
+        )
+        drift_warnings = [w for w in result.warnings if "max_kcal" in w]
+        check(
+            len(drift_warnings) == 1,
+            f"it is announced instead, naming the bound that moved: "
+            f"{result.warnings}",
+        )
+        check(
+            drift_warnings and "9000" in drift_warnings[0]
+            and "Retrain" in drift_warnings[0],
+            f"with both values and what to do about it: {drift_warnings}",
+        )
+        foods_now, _ = load_foods(cn)
+        moved = FeatureSpace.from_foods(foods_now)
+        model_now, _ = load_active_model(cn, moved)
+        check(
+            model_now is not None and model_now.space.max_kcal != moved.max_kcal,
+            f"and the rows are built on the STORED scale "
+            f"({model_now.space.max_kcal if model_now else None} != "
+            f"{moved.max_kcal})",
+        )
+
+        with cn.cursor() as cur:
+            cur.execute(
+                "UPDATE food_nutrition SET calories_kcal = %s "
+                "WHERE food_id = %s",
+                (biggest["calories_kcal"], biggest["food_id"]),
+            )
+        cn.commit()
+        result = recommend(cn, uid_ml, limit=3)
+        check(
+            not [w for w in result.warnings if "scale has moved" in w],
+            f"putting the dish back silences the warning: {result.warnings}",
+        )
+
         with cn.cursor() as cur:
             cur.execute("UPDATE ml_models SET is_active = 0")
         cn.commit()

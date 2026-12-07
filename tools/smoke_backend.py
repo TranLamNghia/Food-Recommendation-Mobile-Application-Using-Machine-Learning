@@ -49,7 +49,7 @@ _checks = 0
 #: Sections this run did not test, so the conclusion cannot claim a
 #: coverage it did not have. Skipping is deliberate — see §7.4.1 — but a
 #: `[skip]` line scrolls away while the last line gets read and quoted,
-#: and "701/701, 47 endpoints" over a run that tested 245 checks is the
+#: and "702/702, 47 endpoints" over a run that tested 245 checks is the
 #: sort of green that hides a regression.
 _skipped: list[str] = []
 
@@ -3210,10 +3210,16 @@ def run(args: argparse.Namespace, email: str) -> int:
     status, page = call("GET", f"/admin/users?q={email}", token=admin_token)
     row = next((r for r in ((page or {}).get("items") or [])
                 if r.get("email") == email), {})
+    # Both branches assert the same two fields, so this run's total does not
+    # depend on whether the fresh account happens to have a profile row —
+    # the suite reported 700 or 701 for the same code depending on that, and
+    # a total that moves on its own is a total nobody can quote.
     if has_profile:
         check("stage is reported for an account that has a profile",
               row.get("stage") in ("cold", "content", "hybrid", "ml"),
               f"{row.get('stage')}")
+        check("and so is nSignals", isinstance(row.get("nSignals"), int),
+              f"{row.get('nSignals')}")
     else:
         equals("stage is null when no profile row exists",
                row.get("stage"), None)

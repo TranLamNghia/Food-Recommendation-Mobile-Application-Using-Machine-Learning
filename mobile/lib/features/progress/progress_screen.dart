@@ -119,7 +119,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 },
               ),
               const SizedBox(height: 14),
-              _LearningCard(session: session),
+              _LearningCard(
+                session: session,
+                report: _report,
+                days: _days,
+              ),
               const SizedBox(height: 14),
               _TasteCard(session: session),
             ],
@@ -258,20 +262,45 @@ class _BodyCard extends StatelessWidget {
 
 /// Data maturity — which stage the system is in.
 class _LearningCard extends StatelessWidget {
-  const _LearningCard({required this.session});
+  const _LearningCard({
+    required this.session,
+    required this.report,
+    required this.days,
+  });
 
   final AppSession session;
+
+  /// §7.9.1's answer, for the adherence figure. The card used to compute
+  /// its own from today's plan, which is a different number from the one
+  /// the server reports under the same name.
+  final ProgressReport? report;
+
+  /// How many days the report covers, so the adherence line can say so
+  /// instead of leaving the reader to assume it means today.
+  final int days;
 
   @override
   Widget build(BuildContext context) {
     final alpha = session.mlBlendFactor;
     final signals = session.signalCount;
 
-    final stage = switch (alpha) {
-      0 => 'Giai đoạn 1 — chấm điểm theo độ tương đồng nội dung',
-      1 => 'Giai đoạn 2 — mô hình học máy có giám sát',
-      _ => 'Đang chuyển tiếp giữa hai giai đoạn',
+    // The stage the SERVER used, when there is a plan from it. `alpha` on
+    // this side is an estimate from the signals this device knows about —
+    // good enough for a progress bar, not good enough to name the stage.
+    final stage = switch (session.todayPlan?.generationSource) {
+      'rule_based' => 'Giai đoạn 0 — chấm điểm theo quy tắc dinh dưỡng',
+      'content_based' => 'Giai đoạn 1 — chấm điểm theo độ tương đồng nội dung',
+      'hybrid' => 'Đang chuyển tiếp giữa hai giai đoạn',
+      'ml' => 'Giai đoạn 2 — mô hình học máy có giám sát',
+      // No plan from the server yet: fall back to the local estimate, and
+      // the line below says it is one.
+      _ => switch (alpha) {
+        0 => 'Giai đoạn 1 — chấm điểm theo độ tương đồng nội dung',
+        1 => 'Giai đoạn 2 — mô hình học máy có giám sát',
+        _ => 'Đang chuyển tiếp giữa hai giai đoạn',
+      },
     };
+    final stageFromServer = session.todayPlan?.generationSource != null;
 
     return _Card(
       title: 'Hệ thống đã hiểu bạn tới đâu',
@@ -299,7 +328,12 @@ class _LearningCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Hệ số trộn α = ${alpha.toStringAsFixed(2)} · đã thu $signals tín hiệu',
+            stageFromServer
+                ? 'Hệ số trộn α ≈ ${alpha.toStringAsFixed(2)} (ước lượng trên '
+                      'máy này) · đã thu $signals tín hiệu'
+                : 'Hệ số trộn α ≈ ${alpha.toStringAsFixed(2)} · đã thu '
+                      '$signals tín hiệu · giai đoạn ước lượng, chưa có thực '
+                      'đơn nào từ máy chủ',
             style: const TextStyle(
               fontSize: 12.5,
               color: AppColors.textSecondary,
@@ -318,9 +352,16 @@ class _LearningCard extends StatelessWidget {
             ),
           ),
           const Divider(height: 26),
+          // §7.9.1's `avgCompliancePct`, not a figure computed here: the
+          // same number under the same name has to mean the same thing on
+          // both sides. `—` while the report is still loading, rather than
+          // a 0 % that reads as "ate nothing".
           _Row(
-            label: 'Tuân thủ thực đơn',
-            value: '${(session.adherenceRate * 100).round()}%',
+            label: 'Tuân thủ thực đơn · $days ngày',
+            value: switch (report?.summary.avgCompliancePct) {
+              final double pct => '${pct.round()}%',
+              _ => '—',
+            },
           ),
           const SizedBox(height: 10),
           _Row(

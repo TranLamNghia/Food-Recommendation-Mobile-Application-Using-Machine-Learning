@@ -7,6 +7,11 @@ Viết ngày 2026-11-22, sau ba nhánh `feature/survey-and-plan-api`,
 §7.7.5 có thêm dòng.
 Cập nhật 2026-12-06 cho nhánh `feat/admin-endpoints` (`5ddc1b7`..`1293b10`) —
 mục 1, mục 2, mục 3 và mục 10.
+Cập nhật 2026-12-07 cho nhánh `fix/feature-scale-and-app-metrics` —
+§7.6 đã đóng, §7 có thêm mục 10, mục 10 đổi số đo.
+Cập nhật 2026-12-07 cho nhánh `test/app-server-plan-and-diary` —
+§7 có thêm mục 12 → 14, mục 10 thêm ba dòng, §8 thêm một dòng.
+Cập nhật 2026-12-07 (tiếp) — §7 có thêm mục 15 và 16.
 
 `docs/` là tài liệu báo cáo và **không bị mã nguồn sửa**. File này gom lại mọi
 chỗ mã đã đi khác đặc tả, kèm lý do, để sửa tài liệu một lần thay vì sửa rải
@@ -481,7 +486,9 @@ Ba khoảng hở **dữ liệu**, không phải mã:
    (giai đoạn nguội), nhưng nếu báo cáo nói "±10 % với mô hình" thì con số
    phải là 410, không phải 500.
 6. **Thang chuẩn hóa đặc trưng đã lệch âm thầm khi danh mục lên 771 món —
-   đây là lý do BẮT BUỘC phải huấn luyện lại, không phải để tăng điểm.**
+   ĐÃ ĐÓNG ở `fix/feature-scale-and-app-metrics` (2026-12-07).** Phần
+   chẩn đoán dưới đây giữ nguyên vì nó là lý do BẮT BUỘC phải huấn luyện
+   lại hồi 2026-12-01; cách sửa ghi ở cuối mục.
    `FeatureSpace` có tám tham số min-max; chúng là **trạng thái của không
    gian**, không phải của một món. So mốc cũ với mốc mới:
 
@@ -521,6 +528,39 @@ Ba khoảng hở **dữ liệu**, không phải mã:
    ngày, nhưng đó là tính chất của món, không phải sai số. Điều cần nhớ là
    một món đơn lẻ vẫn đang đặt thang đo cho cả 771 món, dù món đó đúng hay
    sai.
+
+   **Đã sửa thế nào.** `ServingModel` nay mang theo `space` — không gian nó
+   được huấn luyện trong, nạp lại từ khối `feature_space` của chính tệp
+   artifact. `recommend` mã hóa mỗi món **hai lần**, có chủ ý:
+
+   | điểm | không gian | vì sao |
+   |---|---|---|
+   | hàng đầu vào của mô hình | đã lưu cùng mô hình | mô hình là hàm của những con số nó được khớp; đưa nó vector chuẩn hóa theo `max_sodium` khác là đổi nghĩa chiều "vị mặn" mà không báo lỗi ở đâu |
+   | cosine nội dung · điểm quy tắc | danh mục sống | `user_preference_profiles` là vector dựng từ danh mục sống, nên hai vế của cosine phải cùng không gian |
+
+   Khi hai thang lệch nhau, `recommend` **nói ra** trong `warnings`: tên
+   tham số, hai giá trị, hướng dịch và câu "Retrain". Món vượt khỏi thang đã
+   lưu bị kẹp về [0, 1] — đúng hành vi mà `from_foods` đã mô tả cho món
+   riêng của người dùng. `FeatureSpace.scale_drift` là phép so, 8 chốt mới
+   trong `check_ml.py` và 8 chốt mới trong `check_ml_e2e.py` (mục 2b và mục
+   5) canh nó.
+
+   **Một việc phát sinh, phải nói rõ: mô hình `gb-v6-1` sinh ra từ mã chưa
+   commit.** Nó được huấn luyện 2026-12-04 12:25, mười một phút **trước**
+   commit `62b17f2` tách hai hằng số phiên bản, bằng một cây làm việc đang
+   đặt `FEATURE_VERSION = "v3"` — bản bump đó không bao giờ được commit. Nên
+   không gian lưu trong artifact của nó mang thẻ `v3`, thứ không một revision
+   nào trong git sinh ra được, và chốt mới từ chối nạp nó. Cách xử lý là
+   **huấn luyện lại tập `v6` bằng mã đã commit**: `gb-v6-2` (2026-12-06),
+   cùng dữ liệu cùng seed nên mọi số đo trùng khít bản cũ — mae 0,282 ·
+   nDCG@10 0,823 · `popularity` 0,688 · `rule_based` 0,666. Ba dòng `-v6-1`
+   vẫn còn trong `ml_models` ở trạng thái không kích hoạt, làm sử liệu.
+
+   Còn **một phần chưa đóng**: khối trọng số hồ sơ bên trong hàng đầu vào
+   của mô hình đọc từ `user_preference_profiles`, tức ở không gian sống, và
+   không quy đổi được sang không gian đã lưu. Đây là khoảng hở nhỏ hơn hẳn
+   (một khối trong hàng, không phải cả vector món), nhưng vẫn là một khoảng
+   hở.
 
 7. **Món mới không ở trạng thái "chưa biết" mà bị học thành "bị chối" —
    khởi động lạnh đang phản tác dụng.** Đếm trên tập `v3`:
@@ -599,6 +639,177 @@ Ba khoảng hở **dữ liệu**, không phải mã:
    **đúng 1 món** ở đỉnh thang (giờ là `Chè hạt sen` thay vì `Nước ép lựu`),
    nên kết luận "chuyển mẫu số sang `serving_size_g` khiến chiều vị ngọt học
    được" không bị lung lay. Chỉ các giá trị ví dụ là sẽ đổi.
+
+10. **Hai con số app tự tính theo định nghĩa khác máy chủ — đã đóng ở
+    `fix/feature-scale-and-app-metrics` (2026-12-07).**
+
+    `adherenceRate` chia số suất đã ăn **hôm nay** cho số suất gợi ý hôm
+    nay, còn §7.9.1 trả `avgCompliancePct` = `100 × Σ hit / Σ suggested`
+    gộp **cả khoảng**. Màn Tiến trình hiện cả hai dưới cùng một cái tên.
+    Nay thẻ đọc thẳng số của báo cáo (online lấy từ máy chủ, offline lấy từ
+    `_progressOffline`, bản sao duy nhất của công thức ở phía Dart), và nhãn
+    ghi rõ khoảng: *"Tuân thủ thực đơn · 7 ngày"*. `adherenceRate` đã **xóa
+    khỏi** `session.dart` thay vì sửa, để không còn định nghĩa thứ ba. Khi
+    báo cáo chưa về thì hiện `—`, không hiện `0 %` — `0 %` đọc ra thành
+    "không ăn gì".
+
+    `mlBlendFactor` cài lại công thức α với ngưỡng 30/100 ghim cứng, kèm chú
+    thích "bản mô phỏng chưa có mô hình" — câu đó sai từ khi dịch vụ ML lên.
+    Nay: **giai đoạn hiển thị lấy từ `meal_plans.generation_source`** mà
+    §7.6 vẫn trả về và app trước đây không đọc; α cục bộ còn lại chỉ là
+    *ước lượng* và được dán nhãn đúng như vậy trên màn hình, vì API không
+    mang α. Hai ngưỡng thành `AppSession.alphaSignalsMin/Max` để đọc đối
+    chiếu với `ml/rocchio.py`.
+
+    **Không nâng α thật lên API.** Thêm `alpha` vào response của §7.6 là
+    đổi đặc tả; nếu muốn app hiện đúng α của máy chủ thì đó là việc cần
+    quyết riêng.
+
+11. **`check_docs_sync` không chạy được trên bản clone mới — đã đóng ở
+    `fix/feature-scale-and-app-metrics` (2026-12-07).** Hai trong năm nguồn
+    (`docs/database_erd.html`, `docs/ERD_REVIEW.md`) nằm trong
+    `.gitignore` — là tài liệu nội bộ, cố ý không công bố. Cổng kiểm đọc
+    chúng vô điều kiện nên trên máy khác nó chết ở `read_text` đầu tiên.
+    Nay thiếu tệp là **`[skip]` có tên**, dòng kết luận nói đã so bao nhiêu
+    nguồn (*"3 sources describe one schema. 2 were not in this checkout."*),
+    và mã thoát vẫn chỉ phản ánh lệch thật. **Không** gỡ hai tệp khỏi
+    `.gitignore`: đó là quyết định công bố tài liệu, thuộc về tác giả.
+
+12. **Suất bị thay thế vẫn được tính năng lượng trong app — tìm thấy
+    2026-12-07 bằng phép chạy thật, đã sửa.**
+
+    §7.6.5 **cố ý** giữ lại dòng của suất vừa bị đổi (`status = 'replaced'`)
+    chứ không xóa: chính dòng đó là tín hiệu huấn luyện `plan_replaced`,
+    trọng số 0,150. Nên câu trả lời của nó mang **cả hai** món — món đi và
+    món đến.
+
+    Phía app, `MealSlot.actualKcal` cộng **mọi** suất trong bữa, và
+    `onPlateKcal` chỉ loại `skipped`. Hệ quả: mỗi lần người dùng đổi một
+    món, ngày đó bị tính thừa đúng một suất, và `withinTolerance` — **con số
+    cam kết ±10 % dựa vào** — báo sai. Đo được: một lần đổi món làm ngày
+    lệch **14,37 %** trong khi thực tế vẫn trong dải.
+
+    Không bản kiểm nào bắt được vì `session_online_test.dart` dùng
+    `MockClient` với JSON do chính repo này viết, mà JSON viết ở đây thì
+    không thể lệch khỏi parser viết ở đây. Chỉ một máy chủ thật trả về dòng
+    `replaced` mới phơi ra.
+
+    Đã sửa ở `_slotFromJson`: **bỏ hẳn suất `replaced` khi đọc** thay vì lọc
+    ở từng chỗ dùng, vì phía app không có việc gì cần nó — tín hiệu ghi ở
+    máy chủ, và bản dựng offline (`session._replaceItemOffline`) vốn đã gỡ
+    suất cũ ra khỏi bữa ngay khi đánh dấu, kèm chú thích "no longer
+    displayed". Sửa như vậy là cho đường online khớp với đường offline.
+    Chốt lại bằng hai chỗ: một phép kiểm `MockClient` trong
+    `session_online_test.dart` và một phép kiểm thật trong
+    `live_plan_test.dart`.
+
+13. **`mobile/tool/smoke_api.dart` không thể phủ hết tầng API, vì một
+    trường trang trí.** Bộ đó chạy bằng `dart run`, tức **Dart thuần** —
+    đó là chủ ý, và nó dừng ở §7.5.2 không phải vì thiếu thời gian.
+    `data/api/meal_plan_api.dart` → `data/models/meal_plan.dart` →
+    `data/models/food.dart`, và tệp cuối `import 'package:flutter/material.dart'`
+    cho **đúng một trường**: `Food.gradient`, kiểu `List<Color>`. Một
+    trường trang trí đẩy toàn bộ parser thực đơn ra khỏi phần Dart thuần,
+    nên `dart run` không biên dịch nổi.
+
+    Vì vậy phần §7.6 nằm ở `mobile/test/live_plan_test.dart`, chạy bằng
+    `flutter test` (socket của nó là socket thật — `HttpOverrides` giả mà
+    `flutter_test` cài chỉ ảnh hưởng `testWidgets`).
+
+    `core/dish_look.dart` **đã** suy ra gradient từ `dish_role`, nên
+    `Food.gradient` là bản trùng của thứ tính ở nơi khác. Bỏ nó đi thì cả
+    tầng dữ liệu thành Dart thuần và hai bộ kiểm thật gộp lại thành một.
+    Chưa làm vì nó sửa mọi chỗ khởi tạo `Food`, kể cả `MockFoods` và các
+    fixture.
+
+14. **Hai chỗ app đọc sai tên trường của máy chủ — tìm thấy 2026-12-07
+    bằng phép chạy thật, đã sửa.** Cùng một loại lỗi với mục 12, và cùng
+    một lý do không ai bắt được: `session_online_test.dart` dựng JSON giả
+    **theo parser**, nên hai bên khớp với nhau mà không khớp với máy chủ.
+
+    **a. `planCompliance` — lệch im lặng.** §7.7.5 gửi `suggestedItems` và
+    `eatenItems`; `PlanCompliance.fromJson` đọc `plannedDishes` và
+    `eatenFromPlan`. Cả hai rơi vào `?? 0`. Đo trên máy chủ thật: nó đang
+    gửi `suggestedItems: 8, eatenItems: 1, compliancePct: 12.5`, app đọc ra
+    `0, 0, 12.5`.
+
+    Chỉ `compliancePct` trùng tên, mà đó đúng là trường duy nhất hiện có
+    màn hình dùng — nên **chưa màn nào hiện sai**. Màn tiếp theo dùng tới
+    hai con số kia sẽ vẽ "0 / 0" mà không có lỗi nào để nhận ra. Đây là
+    kiểu lỗi `?? 0` che đi: không có ngoại lệ, không có log, chỉ có số 0
+    trông như một câu trả lời.
+
+    **b. `GET /feedbacks` — lệch ồn ào.** §7.8.1 trả phẳng (`foodId`,
+    `foodName`), còn §7.8.2 trả `food` là một **brief** — đúng brief mà
+    §7.6.1 và §7.7.1 vẫn gửi. `FeedbackResult.fromJson` chỉ đọc cặp phẳng,
+    nên `json['foodId'] as String` ném lỗi trên **mọi** câu trả lời thật và
+    `FeedbackApi.mine()` trả về `UNEXPECTED_RESPONSE`.
+
+    Chưa màn nào gọi `mine()`, nên cũng chưa ai thấy — nó **hỏng sẵn** cho
+    màn đầu tiên với tới §7.8.2. Đã sửa: một parser đọc cả hai dạng, vì với
+    app thì một đánh giá là một thứ, bất kể lệnh gọi nào sinh ra nó.
+
+    Cả hai đều chốt lại ở hai nơi: một phép kiểm `MockClient` dùng **tên
+    thật của máy chủ**, và một phép kiểm thật trong `live_diary_test.dart`.
+
+    **Một việc nhỏ đi kèm:** lần gọi đầu sau một khoảng nghỉ đôi khi trượt
+    vào socket keep-alive mà Kestrel đã đóng, và `package:http` báo lỗi chứ
+    không gọi lại — `smoke_backend.py` cũng gặp. Bộ kiểm thật gọi lại một
+    lần cho các phép **đọc**, đúng như mọi màn hình đang làm qua
+    `ApiFailure.isRetryable`; không gọi lại cho `POST`, vì ghi hai lần.
+
+
+15. **App dựng cả tuần một lượt, không phải từng ngày khi bấm — đổi
+    2026-12-07 theo quyết định của tác giả.**
+
+    Trước: màn thực đơn gọi `GET /meal-plans?date=…` với `autoGenerate`
+    bật, cho **ngày nào đang xem**. Nên bấm qua thanh tuần là **cam kết
+    một thực đơn mỗi lần bấm** — đo trên máy thật: 7 dòng `meal_plans`,
+    sáu dòng cách nhau đúng một giây, đúng nhịp ngón tay.
+
+    Đáng nói là chính `meal_plan_api.dart` đã viết sẵn lối thoát:
+    *"`false` trả `404` — đó là thứ một màn hình nhìn tới trước cần: hỏi
+    về thứ Sáu tuần sau không nên cam kết một thực đơn cho nó."* Màn hình
+    để nguyên mặc định `true` và không dùng công tắc đó.
+
+    Nay `AppSession.loadWeek()` dựng 7 ngày trong một lượt: hôm nay trước
+    để màn hình vẽ được ngay, sáu ngày sau chạy nền; tuần tự chứ không
+    song song (bảy lượt Bước 4 cùng lúc trên một ML service, và
+    `uq_user_date` khiến hai request tranh một ngày thì một cái thua); có
+    khóa chống gọi chồng.
+
+    **Hai hệ quả vẫn còn, và là lựa chọn có ý thức:**
+
+    - Cả bảy ngày **đóng băng theo hôm nay** — cùng một mục tiêu năng
+      lượng, cùng một vector khẩu vị. Thực đơn cho sáu ngày sau được dựng
+      trước cả tuần tín hiệu mà hệ thống sắp học.
+    - Cả bảy sẽ vào **mẫu số của tỷ lệ tuân thủ** khi chúng thành quá khứ.
+      Chương 3 phải nói rõ con số tuân thủ tính trên thực đơn **sinh sẵn
+      cả tuần**, không phải thực đơn người dùng xin từng ngày.
+
+    Còn một việc chưa làm: online, các ngày trong tuần **có thể trùng món
+    nhau**. Bản offline tránh được vì truyền "món hôm qua" vào bộ dựng;
+    `GET /meal-plans` không có tham số đó, mở ra là đổi đặc tả.
+
+16. **CORS — thêm mới, và CHỈ cho môi trường Development.**
+
+    App điện thoại không cần CORS: nó không phải một web origin, không
+    trình duyệt nào soát request của nó. Bản **web** của Flutter thì cần
+    — nó chạy từ `http://localhost:<cổng>` còn API trả lời ở cổng khác,
+    nên mọi lệnh gọi là cross-origin và trình duyệt chặn trước khi máy chủ
+    kịp thấy.
+
+    Chính sách nêu **tên từng origin** chứ không `AllowAnyOrigin()`, và
+    chỉ được gắn vào trong nhánh `app.Environment.IsDevelopment()` — một
+    API đã triển khai **không mang CORS nào** cho tới khi có người quyết
+    định nó được cho phép những đâu. Đặt **trước** `UseAuthentication`:
+    một preflight `OPTIONS` không mang token, trả `401` cho nó là bảo
+    trình duyệt hủy luôn request thật.
+
+    Đã kiểm trên máy chạy thật: origin `http://localhost:8088` nhận đủ ba
+    dòng `Access-Control-*`; origin lạ nhận `204` **không kèm dòng nào**,
+    tức bị từ chối.
+
 ---
 
 ## 8. Phần đã quyết và **không** lệch tài liệu
@@ -617,6 +828,24 @@ Ghi lại để không sửa nhầm khi soát:
 - §7.8.2 là `GET /feedbacks` như §6, không phải `/feedbacks/me`.
 - Vi chất trả `null` khi chưa có số liệu, đúng như ghi chú §7.5.2 — `null`
   không bao giờ bị thay bằng `0`.
+- **`ApiClient` chỉ làm mới token khi gặp `TOKEN_EXPIRED`**, không phải
+  với mọi `401`. Đây là ranh giới đúng, ghi lại vì cách đọc ngược rất dễ
+  nghĩ ra: coi "401 là phải làm mới" sẽ biến một phiên **đã bị thu hồi**
+  thành một vòng thử lại vô nghĩa với máy chủ. Token rác hoặc token đã thu
+  hồi trả `TOKEN_INVALID` và **không** được thử lại. Chốt bằng một phép
+  kiểm thật trong `live_account_test.dart` (đã thử viết phép kiểm ngược lại
+  trước, và nó sai — chính nó phơi ra ranh giới này).
+- **App không còn chức năng "Xóa tài khoản"** (bỏ 2026-12-07). Đặc tả chưa bao
+  giờ có endpoint xóa tài khoản, và §7.11.4 nói rõ **cố ý** chỉ có xóa mềm; app
+  thì có một hàng "Xóa tài khoản" hứa xóa sạch hồ sơ, khẩu vị, thực đơn và nhật
+  ký rồi gọi một hàm đồng bộ chỉ xóa trạng thái trong bộ nhớ app — máy chủ giữ
+  nguyên mọi thứ, đăng nhập lại là thấy. Bỏ hàng đó chứ không sửa lời: một lời
+  hứa về dữ liệu sức khỏe của người khác là chỗ cuối cùng được phép nói gần
+  đúng. Xóa thật, nếu làm, phải kèm một `dataset_version` mới — 11 bảng tham
+  chiếu `users` đều `ON DELETE CASCADE`, trong đó có `ml_training_samples`, nên
+  một lệnh `DELETE` rút mẫu ra khỏi một tập đã đóng băng và làm
+  `ml_models.n_train` lệch khỏi dữ liệu mà mọi con số Chương 3 dựa vào. Còn lại
+  là `signOut` (nói đúng việc nó làm) và `PATCH /admin/users/{id}`.
 
 ---
 
@@ -651,14 +880,17 @@ và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 g
 
 | Công cụ | Phủ cái gì |
 |---|---|
-| `tools/smoke_backend.py` | 700 phép kiểm · 47 endpoint, chạy thật trên CSDL. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
+| `tools/smoke_backend.py` | 702 phép kiểm · 47 endpoint, chạy thật trên CSDL. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
 | `tools/smoke_ml_api.py` | 227 phép kiểm · 10 endpoint nội bộ |
-| `tools/check_ml.py` | 279 phép kiểm hàm thuần, gồm mục 12 phân loại lý do F1 |
-| `tools/check_ml_e2e.py` | 205 phép kiểm trên CSDL nháp, gồm mục 7 đối chiếu `allowed_foods` với `exclusion_reasons` |
+| `tools/check_ml.py` | 287 phép kiểm hàm thuần, gồm mục 12 phân loại lý do F1 |
+| `tools/check_ml_e2e.py` | 213 phép kiểm trên CSDL nháp, gồm mục 7 đối chiếu `allowed_foods` với `exclusion_reasons` |
 | `tools/check_step4.py` | 178 phép kiểm Bước 4, gồm mục 16 soát bản sao C# của `MEAL_STRUCTURE`, cả phần **bắt buộc** tách riêng |
 | `tools/check_energy_cohort.py` | Đo cam kết ±10 % năng lượng trên **toàn cohort** qua `POST /plan`, nhiều lượt rút mỗi người. Ba cổng trên chỉ kiểm trên vài thực đơn chúng tự dựng; đây là phép đo trên cả 50 người |
 | `backend/Api.Tests` | 267 test, gồm câu cảnh báo F1, bảng vi chất và vai trò bắt buộc của từng bữa |
-| `mobile/tool/smoke_api.dart` | 117 phép kiểm, chạy chính tầng API của app qua socket thật |
-| `mobile/test` | 309 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
+| `mobile/tool/smoke_api.dart` | 117 phép kiểm, chạy chính tầng API của app qua socket thật. Chạy trên **Dart thuần**, nên chỉ phủ tới §7.5.2 — xem mục 12 |
+| `mobile/test/live_plan_test.dart` | 11 phép kiểm §7.6 qua máy chủ thật. Bỏ qua khi không có `API_BASE_URL`, nên `flutter test` cả thư mục vẫn chạy offline |
+| `mobile/test/live_diary_test.dart` | 11 phép kiểm §7.7 + §7.8 qua máy chủ thật, cùng cách bỏ qua |
+| `mobile/test/live_account_test.dart` | 8 phép kiểm §7.1.3 · §7.1.5–7.1.7 · §7.2.4 · §7.5.3 · §7.9.1 · §7.10.1. Đọc mã đặt lại ra từ `.mail-outbox` đúng như `smoke_backend.py` |
+| `mobile/test` | 311 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
 | `tools/gen_entities.py` | Đối chiếu entity C# với `db/schema.sql`, cả hai chiều |
 | `tools/test_schema_build.py` | Dựng lại `db/schema.sql` trên CSDL nháp và chốt số bảng / cột |

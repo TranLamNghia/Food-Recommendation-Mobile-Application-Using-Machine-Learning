@@ -345,11 +345,37 @@ class PlanCompliance {
     required this.compliancePct,
   });
 
+  /// `suggestedItems` and `eatenItems` are what §7.7.5 actually sends.
+  ///
+  /// This read `plannedDishes` and `eatenFromPlan`, and both fell through to
+  /// the `?? 0` on every real answer while the server was sending
+  /// `suggestedItems: 8, eatenItems: 1, compliancePct: 12.5`. Only
+  /// `compliancePct` happened to match, and that is the one field a screen
+  /// shows today — so **nothing was visibly wrong**, and the next screen to
+  /// use the two counts would have drawn "0 of 0" with no error to notice.
+  ///
+  /// Found 2026-12-07 by `test/live_diary_test.dart`, the first thing to
+  /// read these off a real server. The mocked fixture had been written to
+  /// match the parser, so the two agreed with each other and with nothing
+  /// else.
+  ///
+  /// The old names are still accepted, because a `?? 0` is what hid the
+  /// problem and a second source of truth is not worth adding — but they
+  /// are tried second, so the real one wins.
   factory PlanCompliance.fromJson(Map<String, dynamic> json) => PlanCompliance(
-    plannedDishes: (json['plannedDishes'] as num?)?.toInt() ?? 0,
-    eatenFromPlan: (json['eatenFromPlan'] as num?)?.toInt() ?? 0,
+    plannedDishes: _int(json, const ['suggestedItems', 'plannedDishes']),
+    eatenFromPlan: _int(json, const ['eatenItems', 'eatenFromPlan']),
     compliancePct: (json['compliancePct'] as num?)?.toDouble() ?? 0,
   );
+
+  /// The first of [keys] the answer actually carries, as an int.
+  static int _int(Map<String, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      final value = json[key];
+      if (value is num) return value.toInt();
+    }
+    return 0;
+  }
 
   /// Every dish in the day's plan, **including** the ones that were
   /// replaced: §8.4 counts them and reports the replacement rate separately,

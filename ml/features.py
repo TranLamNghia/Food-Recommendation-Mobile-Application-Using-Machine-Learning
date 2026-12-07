@@ -521,6 +521,52 @@ class FeatureSpace:
             max_fiber=d["max_fiber"],
         )
 
+    #: The eight min-max bounds, in the order the sentences below report
+    #: them. `categories` is deliberately absent: a category added or
+    #: removed changes the vector's LENGTH, which `serve.load_active_model`
+    #: already refuses on by comparing feature names. What this list covers
+    #: is the drift that changes nothing about the shape.
+    SCALE_BOUNDS = (
+        "min_kcal", "max_kcal", "min_sugar", "max_sugar",
+        "min_sodium", "max_sodium", "min_fiber", "max_fiber",
+    )
+
+    def scale_drift(self, other: "FeatureSpace") -> list[str]:
+        """Which bounds differ from `other`, worst first, as sentences.
+
+        An empty list means the two spaces normalise identically.
+
+        **Why this exists.** The eight bounds are stored with the model
+        (`ml_models.scaler_params["feature_space"]`) precisely so inference
+        can reuse them, but nothing compared them for a long time, and a
+        mismatch has no symptom: the vector keeps its length, the category
+        list still matches, so `load_active_model` accepts the model and
+        every score comes out of a differently-scaled vector. Measured on
+        the move from 339 to 771 dishes, `max_sodium` went up 2.9x and
+        `max_sugar` 2.8x while nothing said a word.
+
+        Sorted by the size of the relative move, because one bound usually
+        moved far more than the rest and that one is the sentence worth
+        reading.
+        """
+        moved: list[tuple[float, str]] = []
+        for name in self.SCALE_BOUNDS:
+            mine = float(getattr(self, name))
+            theirs = float(getattr(other, name))
+            if mine == theirs:
+                continue
+            # Relative to the larger magnitude, so a bound moving away from
+            # 0 does not divide by 0, and so the ordering is not dominated
+            # by whichever of the two happens to be the smaller number.
+            scale = max(abs(mine), abs(theirs))
+            rel = (mine - theirs) / scale if scale else 0.0
+            moved.append((
+                abs(rel),
+                f"{name} {theirs:.4g} -> {mine:.4g} ({rel * 100:+.0f} %)",
+            ))
+        moved.sort(key=lambda t: -t[0])
+        return [text for _, text in moved]
+
     # ── description ──
     @property
     def length(self) -> int:

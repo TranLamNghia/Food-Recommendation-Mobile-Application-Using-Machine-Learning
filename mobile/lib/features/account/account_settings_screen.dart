@@ -143,25 +143,15 @@ class AccountSettingsScreen extends StatelessWidget {
                       }
                     },
                   ),
-                  AppRow(
-                    icon: Icons.delete_outline_rounded,
-                    label: 'Xóa tài khoản',
-                    destructive: true,
-                    onTap: () async {
-                      final ok = await confirmDestructive(
-                        context,
-                        title: 'Xóa tài khoản?',
-                        body:
-                            'Tài khoản cùng toàn bộ hồ sơ, khẩu vị đã học, '
-                            'thực đơn và nhật ký sẽ bị xóa. Không hoàn tác '
-                            'được.',
-                        action: 'Xóa tài khoản',
-                      );
-                      if (ok && context.mounted) {
-                        _leave(context, session.deleteAccount);
-                      }
-                    },
-                  ),
+                  // There was a "Xóa tài khoản" row here, and it promised
+                  // something the app could not do: the handler cleared
+                  // this side's fields and called no endpoint, so the
+                  // server kept every row and logging back in showed it.
+                  // A promise about someone's health data is the last place
+                  // to be approximately right, so the row is gone rather
+                  // than reworded. Account removal, when it exists, has to
+                  // come with a new `dataset_version` — see
+                  // `AppSession`'s note where `deleteAccount` used to be.
                 ],
               ),
             ),

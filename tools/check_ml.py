@@ -325,6 +325,67 @@ def check_feature_vector() -> None:
         "a profile carries the food-vector version, not the model-input one",
     )
 
+    # ── The eight bounds, and noticing when they move ──
+    #
+    # Storing them was never the gap: `scaler_params["feature_space"]` has
+    # held them since the first model. The gap was that nothing COMPARED
+    # them, so a catalogue change rescaled every vector while the category
+    # list — and therefore the feature names `load_active_model` checks —
+    # stayed identical. Going from 339 to 771 dishes multiplied
+    # `max_sodium` by 2.9 without a word.
+    check(
+        space.scale_drift(FeatureSpace.from_params(space.params())) == [],
+        "a space has no drift against its own stored parameters",
+    )
+    attrs = {
+        name
+        for name in vars(space)
+        if name.startswith(("min_", "max_"))
+    }
+    check(
+        set(FeatureSpace.SCALE_BOUNDS) == attrs,
+        f"SCALE_BOUNDS covers every min/max the space holds "
+        f"({sorted(attrs - set(FeatureSpace.SCALE_BOUNDS))} missing)",
+    )
+
+    salty = FeatureSpace.from_params({**space.params(), "max_sodium": 4578.1})
+    drift = salty.scale_drift(space)
+    check(len(drift) == 1, f"one moved bound gives one sentence: {drift}")
+    check(
+        drift and drift[0].startswith("max_sodium 600 -> 4578"),
+        f"and it names the bound, both values and the direction: {drift}",
+    )
+    check(
+        drift and "+87 %" in drift[0],
+        f"the move is relative to the larger of the two, so it reads as "
+        f"+87 %, not +663 %: {drift}",
+    )
+
+    # Worst first: one bound usually moved far more than the rest, and that
+    # is the sentence that gets read.
+    wide = FeatureSpace.from_params({
+        **space.params(), "max_sodium": 1300.0, "max_kcal": 8000.0,
+    })
+    order = wide.scale_drift(space)
+    check(
+        [t.split()[0] for t in order] == ["max_kcal", "max_sodium"],
+        f"several moved bounds come back worst first: {order}",
+    )
+
+    # A bound moving away from 0 must not divide by zero.
+    from_zero = FeatureSpace.from_params({**space.params(), "min_fiber": 0.4})
+    check(
+        len(from_zero.scale_drift(space)) == 1
+        and "+100 %" in from_zero.scale_drift(space)[0],
+        f"a bound leaving 0 reports +100 %, not a ZeroDivisionError: "
+        f"{from_zero.scale_drift(space)}",
+    )
+    both_zero = FeatureSpace.from_params({**space.params(), "min_fiber": 0.0})
+    check(
+        both_zero.scale_drift(space) == [],
+        "two bounds that are both 0 count as no drift",
+    )
+
 
 def check_cosine() -> None:
     print("3. Cosine similarity")

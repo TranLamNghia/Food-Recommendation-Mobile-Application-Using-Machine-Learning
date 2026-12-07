@@ -82,6 +82,28 @@ builder.Services.AddHostedService<ResetMailWorker>();
 // Generous on purpose: one household or one office shares an address, and
 // `tools/smoke_backend.py` asks several times per run. Both numbers can be
 // raised or lowered through configuration.
+// ── CORS, for a browser build of the app, in DEVELOPMENT ONLY ────────
+//
+// A phone app needs none of this: it is not a web origin and no browser
+// polices its requests. A Flutter **web** build does — it is served from
+// `http://localhost:<port>` while the API answers on another port, which
+// makes every call cross-origin, and without a policy the browser refuses
+// them before the server ever sees one.
+//
+// Named origins rather than `AllowAnyOrigin()`, and `AllowCredentials()`
+// would be refused next to a wildcard anyway. The policy is only applied
+// below when `app.Environment.IsDevelopment()`, so a deployed API carries
+// no CORS at all until somebody decides what it should allow.
+const string DevCors = "dev-web";
+builder.Services.AddCors(o => o.AddPolicy(DevCors, policy => policy
+    .WithOrigins(
+        "http://localhost:8088",
+        "http://127.0.0.1:8088",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173")
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
+
 var forgotPerIp = builder.Configuration.GetValue("Auth:ForgotPerIpPerWindow", 30);
 var resetPerIp = builder.Configuration.GetValue("Auth:ResetPerIpPerWindow", 30);
 builder.Services.AddRateLimiter(o =>
@@ -340,6 +362,9 @@ app.UseExceptionHandler(branch => branch.Run(async ctx =>
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    // Before authentication: a preflight `OPTIONS` carries no token, and
+    // answering it with a 401 tells the browser to cancel the real request.
+    app.UseCors(DevCors);
 }
 
 app.UseAuthentication();

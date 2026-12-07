@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:nutrition_app/core/theme/app_theme.dart';
 import 'package:nutrition_app/data/api/api_client.dart';
 import 'package:nutrition_app/data/api/failure.dart';
+import 'package:nutrition_app/data/api/feedback_api.dart';
 import 'package:nutrition_app/data/models/food_brief.dart';
 import 'package:nutrition_app/data/api/food_api.dart';
 import 'package:nutrition_app/data/models/meal_plan.dart';
@@ -1318,6 +1319,11 @@ void main() {
       // no separate flag.
       expect(loaded.allItems[2].isExploration, isTrue);
       expect(loaded.allItems.first.isExploration, isFalse);
+      // Which stage built the day. Read from the answer rather than guessed
+      // from the signals this device knows about: the two disagree whenever
+      // a signal has not reached the server, and the progress screen names
+      // the stage from this field.
+      expect(loaded.generationSource, 'hybrid');
     });
 
     /// Every serving arrives without its whole dish, and the things that
@@ -1714,6 +1720,59 @@ void main() {
       expect(session.plan!.allItems.single.status, MealItemStatus.kept);
     });
 
+    /// §7.6.5 keeps the serving that LEFT as a row — it is the
+    /// `plan_replaced` training signal, worth 0.150 — so the day comes back
+    /// holding both dishes. Counting both is one serving of energy too
+    /// much, and `withinTolerance` is the figure the ±10 % commitment is
+    /// claimed on. A live run reported 14.37 % off after a single swap
+    /// before `_slotFromJson` started dropping these rows.
+    test('a serving the server marks replaced never reaches the day',
+        () async {
+      final body = onePlanBody();
+      final breakfast =
+          (body['meals'] as List).first as Map<String, Object?>;
+      breakfast['items'] = [
+        ...(breakfast['items'] as List),
+        {
+          'id': 'i0',
+          'food': {
+            'id': 'f0',
+            'name': 'Cháo hến',
+            'imageUrl': null,
+            'categoryName': 'Món nước',
+            'dishRole': 'main',
+            'caloriesKcal': 380,
+          },
+          'servingSizeG': 300,
+          'predictedScore': 0.40,
+          'status': 'replaced',
+          'replacedByFood': null,
+          'explorationDelta': null,
+          'position': 1,
+        },
+      ];
+
+      final session = signedIn((request) async => _json(body));
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      final plan = (await session.loadPlan(date: DateTime(2026, 11, 25)))!;
+
+      expect(
+        plan.allItems.map((i) => i.id),
+        ['i1'],
+        reason: 'the replaced serving is on the plate',
+      );
+      expect(
+        plan.actualKcal,
+        420,
+        reason: 'its 380 kcal is being counted on top of the dish that '
+            'replaced it',
+      );
+      expect(
+        plan.allItems.any((i) => i.status == MealItemStatus.replaced),
+        isFalse,
+      );
+    });
+
     test('offline, all four still work on the plan in memory', () async {
       final session = AppSession();
       _filled(session.profile);
@@ -1909,6 +1968,58 @@ void main() {
       expect(session.diary.single.editable, isTrue);
     });
 
+    /// §7.8.2 names the dish differently from §7.8.1: the list sends `food`,
+    /// the same brief §7.6.1 and §7.7.1 send, while the POST answers flat
+    /// with `foodId` and `foodName`. One parser reads both.
+    ///
+    /// It read only the flat pair until 2026-12-07, so `json['foodId'] as
+    /// String` threw on every real list answer. No screen calls `mine` yet,
+    /// so nothing was visibly broken — it was broken in waiting. Every
+    /// mocked test had served it the flat shape.
+    test('the ratings list carries the dish as a brief, and parses', () async {
+      final client = ApiClient(
+        baseUrl: 'http://localhost:5055/api/v1',
+        httpClient: MockClient((request) async {
+          if (request.url.path.endsWith('/auth/login')) return _json(_tokens);
+          return _json({
+            'items': [
+              {
+                'id': 'fb1',
+                'food': {
+                  'id': 'f1',
+                  'name': 'Phở bò',
+                  'imageUrl': null,
+                  'categoryName': 'Món nước',
+                  'dishRole': 'main',
+                  'caloriesKcal': 420,
+                  'servingSizeG': 300,
+                },
+                'rating': 5,
+                'comment': 'Ngon',
+                'createdAt': '2026-11-25T08:00:00+07:00',
+              },
+            ],
+            'page': 1,
+            'pageSize': 20,
+            'totalItems': 1,
+            'totalPages': 1,
+          });
+        }),
+      );
+      addTearDown(client.close);
+
+      final mine = await FeedbackApi(client).mine();
+
+      expect(mine, hasLength(1));
+      expect(mine.single.foodId, 'f1');
+      expect(mine.single.foodName, 'Phở bò');
+      expect(mine.single.rating, 5);
+      expect(mine.single.comment, 'Ngon');
+      // Absent from a list answer — it is a statement about the one POST
+      // that stored the rating, not about the rating.
+      expect(mine.single.profileUpdated, isFalse);
+    });
+
     test('offline, the stars go on the line and nothing is locked', () async {
       final session = AppSession();
       _filled(session.profile);
@@ -1984,9 +2095,14 @@ void main() {
                 'unit': 'mg',
               },
             ],
+            // The names §7.7.5 really sends. This fixture used to say
+            // `plannedDishes` and `eatenFromPlan`, which is what the parser
+            // read — a mock written to match the parser, so the two agreed
+            // with each other and with nothing else. Against a live server
+            // both counts came back 0.
             'planCompliance': {
-              'plannedDishes': 5,
-              'eatenFromPlan': 4,
+              'suggestedItems': 5,
+              'eatenItems': 4,
               'compliancePct': 80,
             },
           });
@@ -2009,6 +2125,12 @@ void main() {
       // not counted as zero.
       expect(summary.micronutrients.single.pct, 45);
       expect(summary.planCompliance?.compliancePct, 80);
+      expect(
+        summary.planCompliance?.plannedDishes,
+        5,
+        reason: 'the dish counts fell through to the `?? 0`',
+      );
+      expect(summary.planCompliance?.eatenFromPlan, 4);
     });
 
     test('offline there is no such answer, and none is invented', () async {

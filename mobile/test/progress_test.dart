@@ -367,6 +367,130 @@ void main() {
         findsOneWidget,
       );
     });
+
+    /// One definition of "tuân thủ thực đơn", and it is the server's.
+    ///
+    /// The card used to divide today's eaten servings by today's suggested
+    /// ones, while §7.9.1 answers `100 * Σ hit / Σ suggested` pooled over
+    /// the whole range and the screen showed both under the same name. The
+    /// window is now in the label, because a bare percentage invites the
+    /// reader to assume it means today.
+    testWidgets('adherence is the report\'s figure, over a named window', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 6000);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final session = AppSession();
+      _filled(session.profile);
+      final today = _today();
+      // Two planned days, so the two definitions give different answers:
+      // yesterday was planned and nothing was eaten from it.
+      final yesterday = (await session.loadPlan(
+        date: today.subtract(const Duration(days: 1)),
+      ))!;
+      final plan = (await session.loadPlan(date: today))!;
+      for (final slot in plan.slots) {
+        session.logMeal(food: slot.items.first.dish!, meal: slot.type);
+      }
+
+      await tester.pumpWidget(_app(session, const ProgressScreen()));
+      await tester.pumpAndSettle();
+
+      final hit = plan.slots.length;
+      final pooled =
+          100 * hit / (plan.allItems.length + yesterday.allItems.length);
+      final todayOnly = 100 * hit / plan.allItems.length;
+      expect(
+        pooled.round() == todayOnly.round(),
+        isFalse,
+        reason: 'the fixture must separate the two definitions',
+      );
+
+      expect(find.text('Tuân thủ thực đơn · 7 ngày'), findsOneWidget);
+      expect(find.text('${pooled.round()}%'), findsOneWidget);
+      expect(find.text('${todayOnly.round()}%'), findsNothing);
+
+      await tester.tap(find.text('30 ngày'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tuân thủ thực đơn · 30 ngày'), findsOneWidget);
+    });
+
+    /// The stage is the one the server used, not one derived from the
+    /// signals this device happens to know about.
+    testWidgets('the stage comes from the plan the server built', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 6000);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final seen = <_Seen>[];
+      final session = _online(seen, (request) {
+        final path = request.url.path.replaceFirst('/api/v1', '');
+        if (path == '/meal-plans') {
+          return _json({
+            'id': 'p1',
+            'planDate':
+                '${_today().year}-'
+                '${_today().month.toString().padLeft(2, '0')}-'
+                '${_today().day.toString().padLeft(2, '0')}',
+            'status': 'active',
+            // The point of the test: no signal has reached this device, so
+            // the local estimate is α = 0 and would say "Giai đoạn 1".
+            'generationSource': 'ml',
+            'targets': {
+              'caloriesKcal': 2542,
+              'proteinG': 128,
+              'carbsG': 352,
+              'fatG': 71,
+            },
+            'actuals': null,
+            'explorationRatio': 0.3,
+            'meals': <dynamic>[],
+          });
+        }
+        if (path == '/stats/progress') {
+          return _json({
+            'from': '2026-12-01',
+            'to': '2026-12-07',
+            'groupBy': 'day',
+            'series': <dynamic>[],
+            'summary': {
+              'daysLogged': 0,
+              'daysInRange': 7,
+              'avgCompliancePct': null,
+              'totalFeedbacks': 0,
+            },
+            'weightTrend': <dynamic>[],
+          });
+        }
+        return _json({'error': {'code': 'NOT_FOUND', 'message': path}}, 404);
+      });
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      _filled(session.profile);
+      await session.loadPlan(date: _today());
+
+      await tester.pumpWidget(_app(session, const ProgressScreen()));
+      await tester.pumpAndSettle();
+
+      expect(session.mlBlendFactor, 0);
+      expect(
+        find.text('Giai đoạn 2 — mô hình học máy có giám sát'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Giai đoạn 1 — chấm điểm theo độ tương đồng nội dung'),
+        findsNothing,
+      );
+      // And the local α is labelled as the estimate it is.
+      expect(
+        find.textContaining('ước lượng trên máy này'),
+        findsOneWidget,
+      );
+      // Nothing to report yet, so a dash rather than 0 %, which would read
+      // as "ate none of it".
+      expect(find.text('—'), findsWidgets);
+    });
   });
 }
 

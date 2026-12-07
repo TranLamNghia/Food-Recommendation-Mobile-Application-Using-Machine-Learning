@@ -1,4 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Declared HERE, not only in `src/debug` and `src/profile`.
+         Flutter's template puts it in those two because the tool
+         needs it for hot reload, which leaves a RELEASE build with no
+         `INTERNET` permission at all — and this app's whole online
+         mode is HTTP calls to the backend. A release APK without this
+         line installs, opens, and fails every request. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="nutrition_app"
         android:name="${applicationName}"

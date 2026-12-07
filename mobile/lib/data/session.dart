@@ -162,6 +162,75 @@ class AppSession extends ChangeNotifier {
     return loaded;
   }
 
+  /// Guards [loadWeek] against running twice at once.
+  bool _buildingWeek = false;
+
+  /// Builds the whole week in one go, [days] days from [from] (today by
+  /// default), and keeps them in the cache.
+  ///
+  /// **Why the week and not the day the user is looking at.** The screen
+  /// used to fetch one day at a time, the first time each was opened, so
+  /// tapping across the strip committed one plan per tap — a second apart,
+  /// each a real row in `meal_plans`. A week is one decision now rather than
+  /// seven decisions spread over whenever the user happened to tap.
+  ///
+  /// **Today goes first, and the screen is told about it before the rest.**
+  /// Seven round trips take a second or two together; waiting for all of
+  /// them before drawing anything would hold the screen on a spinner for
+  /// the whole time. So today is fetched, listeners are notified, and the
+  /// remaining days fill in behind it — the strip's dots appear one by one
+  /// and the day on screen is already there.
+  ///
+  /// Sequential, not `Future.wait`: seven plans at once is seven runs of
+  /// step 4 on one ML service, and `uq_user_date` means two requests racing
+  /// for the same day would have one of them lose.
+  ///
+  /// Re-entrant calls return immediately. The plan screen calls this on
+  /// every visit, and a second pass while the first is still going would
+  /// double the requests for no new plans.
+  Future<void> loadWeek({int days = 7, DateTime? from}) async {
+    if (_buildingWeek) return;
+    final start = _dateOnly(from ?? DateTime.now());
+
+    // Let the frame in progress finish first. The plan screen calls this
+    // from `didChangeDependencies`, and on a day already in the cache there
+    // is no `await` before it — so without this the first
+    // `notifyListeners()` lands inside the build and Flutter throws
+    // `setState() called during build`.
+    await Future<void>.delayed(Duration.zero);
+
+    final api = _mealPlans;
+    if (api == null) {
+      // OFFLINE: the Dart builder needs no round trip, so the whole week is
+      // built at once and drawn in one frame.
+      plansForNext(days);
+      notifyListeners();
+      return;
+    }
+
+    _buildingWeek = true;
+    try {
+      for (var i = 0; i < days; i++) {
+        final day = start.add(Duration(days: i));
+        if (_plans.containsKey(_dayKey(day))) continue;
+        try {
+          final loaded = await api.forDate(day);
+          if (loaded != null) _plans[_dayKey(day)] = loaded;
+        } on ApiFailure {
+          // One day failing does not cost the others. The day the user is
+          // looking at reports its own failure through [loadPlan]; a day
+          // further down the strip simply has no dot, and tapping it tries
+          // again.
+          continue;
+        }
+        notifyListeners();
+      }
+    } finally {
+      _buildingWeek = false;
+      notifyListeners();
+    }
+  }
+
   /// Plans for [days] consecutive days starting today, building the missing
   /// ones.
   ///
@@ -570,12 +639,24 @@ class AppSession extends ChangeNotifier {
     return true;
   }
 
-  /// Removes the account and everything stored under it.
-  void deleteAccount() {
-    _accountEmail = null;
-    _displayName = null;
-    reset();
-  }
+  // There is deliberately no `deleteAccount` here, and no screen offering
+  // one. It used to exist and it LIED: the dialog promised the account, the
+  // profile, the learned tastes, the plans and the diary were gone and not
+  // recoverable, then called a synchronous function that cleared this
+  // object's fields. The server kept everything, so logging back in showed
+  // the lie straight away.
+  //
+  // Removed rather than implemented, as a scope decision: the one
+  // `HttpDelete` in the whole backend deletes a diary line, and account
+  // deletion cannot be a plain `DELETE` here — eleven tables reference
+  // `users` with `ON DELETE CASCADE`, `ml_training_samples` among them, so
+  // one statement would pull training rows out of a FROZEN
+  // `dataset_version` and leave `ml_models.n_train` disagreeing with the
+  // data every figure in chapter 3 rests on. Doing it properly means
+  // generating a new dataset version, which is a piece of work of its own.
+  //
+  // What remains is `signOut`, which says what it does, and
+  // `PATCH /admin/users/{id}` — the soft delete an administrator can apply.
 
   // ── Saved dishes ─────────────────────────────────────────────────
   //
@@ -1917,30 +1998,32 @@ class AppSession extends ChangeNotifier {
   double consumedKcalOn(DateTime day) =>
       entriesOn(day).fold(0, (sum, e) => sum + e.kcal);
 
-  /// The plan adherence rate: what share of the suggested servings were
-  /// actually eaten.
+  // There is deliberately no `adherenceRate` here any more.
+  //
+  // It used to count today's eaten servings over today's suggested ones,
+  // while the server's `avgCompliancePct` (§7.9.1) pools the whole range:
+  // `100 * Σ hit / Σ suggested`. Two definitions of one number — and that
+  // number is one of the project's acceptance figures, so the screen now
+  // reads it from the progress report instead, online or offline. The
+  // offline mirror of the server's formula is in `_progressOffline`, which
+  // leaves exactly one implementation per side.
+
+  /// The signals **this device knows about**, which is not the same count
+  /// the server works from.
   ///
-  /// This is one of the project's key acceptance figures — however good the
-  /// recommendations are, they mean nothing if the user does not eat them.
-  double get adherenceRate {
-    final plan = todayPlan;
-    if (plan == null || plan.allItems.isEmpty) return 0;
-
-    final eaten = plan.allItems
-        .where((i) => i.status == MealItemStatus.eaten)
-        .length;
-    return eaten / plan.allItems.length;
-  }
-
-  /// The total number of signals accumulated, used for the blending factor α
-  /// between the two stages.
+  /// The server counts rows in `ml_training_samples` for the active
+  /// `dataset_version`; this adds up the swipes in the local profile, the
+  /// diary lines and the ratings. They diverge for ordinary reasons: a
+  /// signal is only a training sample once a dataset is built, and a diary
+  /// line written offline has not reached the server at all. So this feeds
+  /// the "how much does it know about me" progress figure and nothing that
+  /// has to agree with the server.
   int get signalCount =>
       preference.signalCount +
       activeDiary.length +
       activeDiary.where((e) => e.rating != null).length;
 
-  /// The blending factor α between the machine learning score and the content
-  /// similarity score.
+  /// An **estimate** of the blending factor α, from [signalCount].
   ///
   /// ```text
   ///       ⎧ 0                                if n < n_min
@@ -1948,16 +2031,29 @@ class AppSession extends ChangeNotifier {
   ///       ⎩ 1                                if n > n_max
   /// ```
   ///
-  /// The mock has no machine learning model yet, so α is only used to show
-  /// the user a progress figure for "how well the system understands you".
+  /// The thresholds mirror `ml/rocchio.py`'s `alpha(n, 30, 100)`, and the
+  /// server's answer is the one that decides what a plan is built from —
+  /// §7.6 returns `generationSource` for exactly that reason, and
+  /// [DailyPlan.generationSource] is what the interface shows as the stage.
+  /// This stays an estimate because the API does not carry α itself; raising
+  /// that would mean adding a field to §7.6's response.
+  ///
+  /// It is shown to the user as a sense of progress, labelled as an
+  /// estimate. An earlier note here said "the mock has no machine learning
+  /// model yet" — untrue since the service went up.
   double get mlBlendFactor {
-    const nMin = 30;
-    const nMax = 100;
     final n = signalCount;
-    if (n < nMin) return 0;
-    if (n > nMax) return 1;
-    return (n - nMin) / (nMax - nMin);
+    if (n < alphaSignalsMin) return 0;
+    if (n > alphaSignalsMax) return 1;
+    return (n - alphaSignalsMin) / (alphaSignalsMax - alphaSignalsMin);
   }
+
+  /// Below this many signals the model gets no weight at all; above
+  /// [alphaSignalsMax] it gets all of it. Named rather than inline so the
+  /// pair can be read against `ml/rocchio.py`, which is where the real ones
+  /// live.
+  static const int alphaSignalsMin = 30;
+  static const int alphaSignalsMax = 100;
 }
 
 /// Supplies [AppSession] to the whole widget tree and rebuilds the dependent
