@@ -20,6 +20,14 @@ mono_crash.*
 # Build results
 [Dd]ebug/
 [Dd]ebugPublic/
+# ... but `mobile/android/app/src/debug/` is SOURCE, not a build result.
+# The pattern above is Visual Studio's, and it swallowed the Android debug
+# variant: its manifest and the network security config that lets a debug
+# build reach a development server over plain HTTP. Without them a fresh
+# clone builds an app that cannot talk to localhost at all, and the reason
+# is invisible — the files are simply not there.
+!mobile/android/app/src/debug/
+!mobile/android/app/src/debug/**
 [Rr]elease/
 [Rr]eleases/
 

@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- The INTERNET permission is required for development. Specifically,
+         the Flutter tool needs it to communicate with the running application
+         to allow setting breakpoints, to provide hot reload, etc.
+    -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Lets a debug build talk to a development server over plain HTTP, and
+         only to the hosts named in that file. Android has refused cleartext
+         by default since API 28, so without this the app cannot reach
+         `http://10.0.2.2:<port>` at all — the request fails on the device
+         before it reaches the network.
+
+         `tools:replace` because the release build may set the attribute too;
+         the merger needs to be told which one wins in a debug build. -->
+    <application
+        android:networkSecurityConfig="@xml/network_security_config"
+        tools:replace="android:networkSecurityConfig"/>
+</manifest>
