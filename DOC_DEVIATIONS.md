@@ -10,7 +10,7 @@ mục 1, mục 2, mục 3 và mục 10.
 Cập nhật 2026-12-07 cho nhánh `fix/feature-scale-and-app-metrics` —
 §7.6 đã đóng, §7 có thêm mục 10, mục 10 đổi số đo.
 Cập nhật 2026-12-07 cho nhánh `test/app-server-plan-and-diary` —
-§7 có thêm mục 12, mục 10 thêm một dòng.
+§7 có thêm mục 12 → 14, mục 10 thêm hai dòng.
 
 `docs/` là tài liệu báo cáo và **không bị mã nguồn sửa**. File này gom lại mọi
 chỗ mã đã đi khác đặc tả, kèm lý do, để sửa tài liệu một lần thay vì sửa rải
@@ -721,6 +721,42 @@ Ba khoảng hở **dữ liệu**, không phải mã:
     Chưa làm vì nó sửa mọi chỗ khởi tạo `Food`, kể cả `MockFoods` và các
     fixture.
 
+14. **Hai chỗ app đọc sai tên trường của máy chủ — tìm thấy 2026-12-07
+    bằng phép chạy thật, đã sửa.** Cùng một loại lỗi với mục 12, và cùng
+    một lý do không ai bắt được: `session_online_test.dart` dựng JSON giả
+    **theo parser**, nên hai bên khớp với nhau mà không khớp với máy chủ.
+
+    **a. `planCompliance` — lệch im lặng.** §7.7.5 gửi `suggestedItems` và
+    `eatenItems`; `PlanCompliance.fromJson` đọc `plannedDishes` và
+    `eatenFromPlan`. Cả hai rơi vào `?? 0`. Đo trên máy chủ thật: nó đang
+    gửi `suggestedItems: 8, eatenItems: 1, compliancePct: 12.5`, app đọc ra
+    `0, 0, 12.5`.
+
+    Chỉ `compliancePct` trùng tên, mà đó đúng là trường duy nhất hiện có
+    màn hình dùng — nên **chưa màn nào hiện sai**. Màn tiếp theo dùng tới
+    hai con số kia sẽ vẽ "0 / 0" mà không có lỗi nào để nhận ra. Đây là
+    kiểu lỗi `?? 0` che đi: không có ngoại lệ, không có log, chỉ có số 0
+    trông như một câu trả lời.
+
+    **b. `GET /feedbacks` — lệch ồn ào.** §7.8.1 trả phẳng (`foodId`,
+    `foodName`), còn §7.8.2 trả `food` là một **brief** — đúng brief mà
+    §7.6.1 và §7.7.1 vẫn gửi. `FeedbackResult.fromJson` chỉ đọc cặp phẳng,
+    nên `json['foodId'] as String` ném lỗi trên **mọi** câu trả lời thật và
+    `FeedbackApi.mine()` trả về `UNEXPECTED_RESPONSE`.
+
+    Chưa màn nào gọi `mine()`, nên cũng chưa ai thấy — nó **hỏng sẵn** cho
+    màn đầu tiên với tới §7.8.2. Đã sửa: một parser đọc cả hai dạng, vì với
+    app thì một đánh giá là một thứ, bất kể lệnh gọi nào sinh ra nó.
+
+    Cả hai đều chốt lại ở hai nơi: một phép kiểm `MockClient` dùng **tên
+    thật của máy chủ**, và một phép kiểm thật trong `live_diary_test.dart`.
+
+    **Một việc nhỏ đi kèm:** lần gọi đầu sau một khoảng nghỉ đôi khi trượt
+    vào socket keep-alive mà Kestrel đã đóng, và `package:http` báo lỗi chứ
+    không gọi lại — `smoke_backend.py` cũng gặp. Bộ kiểm thật gọi lại một
+    lần cho các phép **đọc**, đúng như mọi màn hình đang làm qua
+    `ApiFailure.isRetryable`; không gọi lại cho `POST`, vì ghi hai lần.
+
 ---
 
 ## 8. Phần đã quyết và **không** lệch tài liệu
@@ -793,6 +829,7 @@ và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 g
 | `backend/Api.Tests` | 267 test, gồm câu cảnh báo F1, bảng vi chất và vai trò bắt buộc của từng bữa |
 | `mobile/tool/smoke_api.dart` | 117 phép kiểm, chạy chính tầng API của app qua socket thật. Chạy trên **Dart thuần**, nên chỉ phủ tới §7.5.2 — xem mục 12 |
 | `mobile/test/live_plan_test.dart` | 11 phép kiểm §7.6 qua máy chủ thật. Bỏ qua khi không có `API_BASE_URL`, nên `flutter test` cả thư mục vẫn chạy offline |
+| `mobile/test/live_diary_test.dart` | 11 phép kiểm §7.7 + §7.8 qua máy chủ thật, cùng cách bỏ qua |
 | `mobile/test` | 311 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
 | `tools/gen_entities.py` | Đối chiếu entity C# với `db/schema.sql`, cả hai chiều |
 | `tools/test_schema_build.py` | Dựng lại `db/schema.sql` trên CSDL nháp và chốt số bảng / cột |

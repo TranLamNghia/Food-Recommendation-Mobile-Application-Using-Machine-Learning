@@ -1571,7 +1571,7 @@ tools/smoke_ml_api.py   227 mục · 10 endpoint nội bộ của ML Service
 tools/smoke_backend.py  702 mục · 47 endpoint trên MySQL thật
 tools/check_energy_cohort.py   · cam kết ±10 % trên 50 người × 10 lượt rút
 cd backend && dotnet test 267 mục, Bước 1 phía C#, KHÔNG cần CSDL
-cd mobile && flutter test 312 mục, gồm 6 mục đối chiếu vector Dart ↔ Python
+cd mobile && flutter test 313 mục, gồm 6 mục đối chiếu vector Dart ↔ Python
                                   và 5 mục đối chiếu Bước 4 Dart ↔ Python
                                   (3 mục bị bỏ qua: `Gender` của Dart không có
                                   `other`, bản C# xử lý bằng trung điểm hai
