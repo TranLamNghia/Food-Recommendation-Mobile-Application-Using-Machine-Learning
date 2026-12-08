@@ -11,7 +11,9 @@ Cập nhật 2026-12-07 cho nhánh `fix/feature-scale-and-app-metrics` —
 §7.6 đã đóng, §7 có thêm mục 10, mục 10 đổi số đo.
 Cập nhật 2026-12-07 cho nhánh `test/app-server-plan-and-diary` —
 §7 có thêm mục 12 → 14, mục 10 thêm ba dòng, §8 thêm một dòng.
-Cập nhật 2026-12-07 (tiếp) — §7 có thêm mục 15 và 16.
+Cập nhật 2026-12-07 (tiếp) — §7 có thêm mục 15, 16 và 17.
+Cập nhật 2026-12-08 cho nhánh `feat/admin-screens` — mục 5 thêm `role`,
+mục 7 thêm mục 18.
 
 `docs/` là tài liệu báo cáo và **không bị mã nguồn sửa**. File này gom lại mọi
 chỗ mã đã đi khác đặc tả, kèm lý do, để sửa tài liệu một lần thay vì sửa rải
@@ -310,6 +312,7 @@ Khóa cả `PUT` chứ không chỉ `DELETE`, vì nếu chỉ chặn xóa thì c
 | §7.5.1 `items[]` · §7.5.2 | — | thêm **`mark`** (`loved` · `blocked` · `null`) | Dấu trang món, và "không gợi ý món này nữa". Một trường **một giá trị** chứ không phải hai cờ, vì `user_food_marks` chỉ có một dòng cho mỗi (người, món): "để dành thử" và "đừng gợi ý nữa" loại trừ nhau |
 | §7.5.1 `excludeUnsafe` · §7.5.2 `isSafeForUser` | "món F1 cho phép" | **"món ăn được"** — món bị người dùng chặn vẫn `true` và vẫn tìm thấy được | Bộ lọc F1 giờ trừ cả món bị chặn, nên nếu hai trường này đi theo F1 thì chặn một món sẽ làm nó **mất khỏi ô tìm kiếm** — mà màn duy nhất bỏ chặn được lại phải tìm ra nó mới vào được. Chặn là chuyện *được gợi ý*, không phải chuyện *an toàn* |
 | §7.5.2 `warnings[]` | — | **không** chứa lý do `user_blocked` | `warnings` là cảnh báo y khoa, `isHard = true`. Trộn một lựa chọn sở thích vào đó khiến màn chi tiết nói ra một lý do sức khỏe mà hệ thống không có |
+| §7.1.4 | `{id, email, displayName, avatarUrl, onboardingCompletedAt, hasHealthProfile, preferenceStage, createdAt}` | thêm **`role`** (`user` · `admin`) | Vai trò nằm trong claim của access token, mà client **không giải mã JWT**. Không có trường này thì một quản trị viên đã đăng nhập không phân biệt được với người dùng thường, và bốn màn §7.11 không có chỗ nào hiện ra. Nó **không cấp quyền gì**: mọi endpoint §7.11 đọc claim trong chính token qua `AdminOnlyAttribute`, nên app tự nhận là admin sẽ bị `403` ở request đầu. Mặc định `user` để máy chủ cũ không gửi trường này thì app chỉ đơn giản là không hiện màn quản trị |
 | §7.7.5 | — | thêm **`conditionLimits[]`** | Ngưỡng theo ngày của bệnh lý đã khai, kèm còn lại bao nhiêu. Thẻ hạn mức ở màn thực đơn trước đó **không có đối tác server nào** — nó tự cộng từ dinh dưỡng từng món, mà một suất từ §7.6 chỉ mang năng lượng, nên online nó cộng ra gần như không gì. `null` ≠ `[]` — xem §7.7.5 ở mục 4 |
 
 ---
@@ -809,6 +812,61 @@ Ba khoảng hở **dữ liệu**, không phải mã:
     Đã kiểm trên máy chạy thật: origin `http://localhost:8088` nhận đủ ba
     dòng `Access-Control-*`; origin lạ nhận `204` **không kèm dòng nào**,
     tức bị từ chối.
+
+
+17. **Màn chờ của thực đơn nay nói ra nó đang làm gì — đổi 2026-12-07.**
+
+    Trước: một `CircularProgressIndicator` trần giữa màn hình. Phía sau nó
+    chạy trọn Bước 4 — bộ lọc F1, chấm điểm cả danh mục, rồi ghép bốn bữa
+    dưới dải năng lượng và ngưỡng bệnh lý — và từ khi dựng **cả tuần một
+    lượt** thì đó là một tới hai giây, không còn là cái chớp mắt.
+
+    Một vòng tròn trơ trong ngần ấy thời gian đọc ra "đang treo" cũng dễ
+    như "đang chạy"; và nếu lệnh gọi hỏng thì người dùng rơi thẳng vào màn
+    lỗi mà chưa từng được cho biết hệ thống đang thử làm gì.
+
+    Nay có một câu nêu việc đang làm. **Không** có thanh tiến trình: các
+    bước kết thúc ở những thời điểm phía app không đoán được, và một thanh
+    nhảy giật hoặc đứng im còn tệ hơn là không có.
+
+    Đáng nói là app **đã có sẵn** một màn chờ làm tử tế — `CalculatingScreen`
+    của luồng khai hồ sơ, với năm dòng chữ luân phiên. Chỉ màn thực đơn là
+    bị bỏ quên.
+
+
+18. **Nhóm quản trị có giao diện — làm từ 2026-12-08.**
+
+    §10.2 xếp đợt 8 cuối vì "không có người dùng nào chờ", và tám endpoint
+    đã chạy từ 2026-12-06 mà không màn hình nào gọi. Nay làm giao diện,
+    lý do của tác giả: **hội đồng cần thấy hệ thống quản lý và dùng dữ
+    liệu ra sao**, không chỉ thấy nó trả JSON đúng.
+
+    Màn đầu — *Số liệu hệ thống* (§7.11.5 + §7.11.6) — dựng theo một
+    nguyên tắc: **báo chỗ trống to ngang báo tổng số**. Một màn chỉ hiện
+    "771 món" sẽ giấu đi đúng thứ quyết định được phép kết luận gì:
+
+    - `noProfile` **tách riêng** khỏi `cold`. Chưa có hồ sơ là chưa đo,
+      khác hẳn đã đo và chưa có tín hiệu nào.
+    - Khi `feedback` và `diary` đều bằng 0, màn nói thẳng rằng tập huấn
+      luyện **không có tín hiệu nào từ bữa ăn thật** — hai nguồn mang
+      trọng số 1.0 và 0.9.
+    - Món thiếu số liệu ghi rõ là bị bộ lọc an toàn **BỎ QUA**, không
+      phải coi là đạt.
+    - `popularityUsable: false` hiện thành một câu, không phải ô trống.
+
+    Bảy nhãn nguồn tín hiệu khớp **đúng ENUM** `ml_training_samples.source`,
+    có phép kiểm chốt. Bản đặc tả cũ từng viết `rating` và
+    `onboarding_swipe` — hai chuỗi không nằm trong ENUM — và màn đọc theo
+    sẽ hiện mọi ô bằng 0 mà không báo lỗi gì.
+
+    Vai trò tới từ §7.1.4 (xem mục 5) và chỉ quyết định **có vẽ dòng menu
+    hay không**. `tools/make_admin.py` nâng/hạ quyền một tài khoản **đã
+    đăng ký**; nó không tạo tài khoản và không đặt mật khẩu, vì
+    `POST /auth/register` **cố ý** bỏ qua `role` trong body — một endpoint
+    cho phép người gọi tự chọn vai trò là toàn bộ câu chuyện phân quyền
+    gói trong một dòng. Công cụ cũng từ chối hạ quyền **quản trị viên cuối
+    cùng**: làm thế thì không ai còn mở được §7.11 và lối về duy nhất lại
+    là chính tệp đó.
 
 ---
 
