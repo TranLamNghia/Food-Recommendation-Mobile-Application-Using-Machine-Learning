@@ -360,6 +360,14 @@ def run(args: argparse.Namespace, email: str) -> int:
            body and body.get("hasHealthProfile"), False)
     equals("preferenceStage is cold with no signals yet",
            body and body.get("preferenceStage"), "cold")
+    # Not in the published response of 7.1.4, and added because the app has
+    # no other way to ask: the role is a claim inside the access token,
+    # which the client does not parse. Without it a signed-in administrator
+    # is indistinguishable from anyone else and the 7.11 screens have
+    # nothing to appear on. It grants nothing -- `AdminOnlyAttribute` reads
+    # the token's own claim on every call.
+    equals("role is reported, and a fresh account is a plain user",
+           body and body.get("role"), "user")
 
     status, body = call("GET", "/auth/me")
     equals("401 without a token", status, 401)
