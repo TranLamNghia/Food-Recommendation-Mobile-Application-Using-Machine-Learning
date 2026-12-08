@@ -1,5 +1,6 @@
 // ONLINE: the session and the two screens that reach the server.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -18,6 +19,7 @@ import 'package:nutrition_app/data/mock/mock_foods.dart';
 import 'package:nutrition_app/data/models/health_profile.dart';
 import 'package:nutrition_app/data/models/swipe_action.dart';
 import 'package:nutrition_app/data/session.dart';
+import 'package:nutrition_app/features/plan/daily_plan_screen.dart';
 import 'package:nutrition_app/features/auth/auth_screen.dart';
 import 'package:nutrition_app/features/auth/welcome_screen.dart';
 import 'package:nutrition_app/features/home/home_shell.dart';
@@ -123,7 +125,55 @@ Widget _app(AppSession session, Widget home) => SessionScope(
   child: MaterialApp(theme: AppTheme.light, home: home),
 );
 
+/// The plan screen while §7.6 is still answering.
+///
+/// A bare `CircularProgressIndicator` sat here until 2026-12-07, and behind
+/// it ran the whole of step 4 — now for seven days at once, so a second or
+/// two rather than a blink. A circle alone reads as "stuck" as readily as
+/// "working". This pins the sentence, so the screen cannot quietly go back
+/// to saying nothing.
+void _buildingPlanTests() {
+  testWidgets('the plan screen says what it is doing while it waits', (
+    tester,
+  ) async {
+    // The answer about the plan is held open until the test has looked at
+    // the screen, then released so nothing is left pending at teardown.
+    final gate = Completer<void>();
+    final session = _online((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/auth/login')) return _json(_tokens);
+      if (path.endsWith('/auth/me')) {
+        return _json({..._user, 'hasHealthProfile': true});
+      }
+      if (path.endsWith('/meal-plans')) {
+        await gate.future;
+        return _envelope(404, 'NOT_FOUND', 'Chưa có thực đơn');
+      }
+      return _json(const {});
+    });
+    await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+    _filled(session.profile);
+
+    await tester.pumpWidget(_app(session, const DailyPlanScreen()));
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Đang dựng thực đơn cho bạn'), findsOneWidget);
+    expect(
+      find.textContaining('hạn mức năng lượng'),
+      findsOneWidget,
+      reason: 'the line naming the work is gone',
+    );
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Đang dựng thực đơn cho bạn'), findsNothing);
+  });
+}
+
 void main() {
+  _buildingPlanTests();
+
   group('offline is still the default and still works', () {
     test('a session with no address has no server', () {
       final session = AppSession();
