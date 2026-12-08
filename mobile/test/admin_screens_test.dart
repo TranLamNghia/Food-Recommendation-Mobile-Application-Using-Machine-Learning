@@ -12,6 +12,8 @@ import 'package:nutrition_app/data/models/health_profile.dart';
 import 'package:nutrition_app/data/session.dart';
 import 'package:nutrition_app/features/account/account_settings_screen.dart';
 import 'package:nutrition_app/features/admin/admin_foods_screen.dart';
+import 'package:nutrition_app/features/admin/admin_rules_screen.dart';
+import 'package:nutrition_app/features/admin/admin_users_screen.dart';
 import 'package:nutrition_app/features/admin/admin_stats_screen.dart';
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
@@ -118,6 +120,83 @@ final _foodsPage = {
   'totalPages': 13,
 };
 
+/// §7.11.3: one ordinary account that has never been measured, and one
+/// administrator. `stage: null` is not `cold` — nothing has been measured.
+final _usersPage = {
+  'items': [
+    {
+      'id': 'u1',
+      'email': 'nguoidung@example.com',
+      'displayName': 'Người dùng',
+      'role': 'user',
+      'isActive': true,
+      'onboardingCompletedAt': null,
+      'stage': null,
+      'nSignals': null,
+      'createdAt': '2026-11-20T07:15:30Z',
+    },
+    {
+      'id': 'u2',
+      'email': 'quantri@example.com',
+      'displayName': 'Nghia QT',
+      'role': 'admin',
+      'isActive': true,
+      'onboardingCompletedAt': '2026-11-20T08:02:11Z',
+      'stage': 'hybrid',
+      'nSignals': 37,
+      'createdAt': '2026-11-20T07:15:30Z',
+    },
+  ],
+  'page': 1,
+  'pageSize': 50,
+  'totalItems': 2,
+  'totalPages': 1,
+};
+
+/// §7.11.7: hypertension with one nutrient limit and one tag rule.
+final _conditions = [
+  {
+    'id': 1,
+    'code': 'hypertension',
+    'nameVi': 'Tăng huyết áp',
+    'conditionType': 'disease',
+    'description': null,
+    'affectedUsers': 6,
+    'rules': [
+      {
+        'id': 'r1',
+        'ruleType': 'nutrient_limit',
+        'nutrient': 'sodium_mg',
+        'comparator': 'lte',
+        'threshold': 2000.0,
+        'scope': 'per_day',
+        'isHard': true,
+        'penalty': null,
+        'severityMin': 'mild',
+        'evidenceLevel': 'published',
+        'note': null,
+        'tagId': null,
+        'tagName': null,
+      },
+      {
+        'id': 'r2',
+        'ruleType': 'exclude_tag',
+        'tagId': 3,
+        'tagName': 'Nhiều muối',
+        'nutrient': null,
+        'comparator': null,
+        'threshold': null,
+        'scope': 'per_serving',
+        'isHard': true,
+        'penalty': null,
+        'severityMin': 'severe',
+        'evidenceLevel': 'definitional',
+        'note': null,
+      },
+    ],
+  },
+];
+
 AppSession _signedIn(String role) => AppSession(
   api: ApiClient(
     baseUrl: 'http://localhost:5055/api/v1',
@@ -128,6 +207,23 @@ AppSession _signedIn(String role) => AppSession(
       if (path.endsWith('/admin/stats/users')) return _json(_userStats);
       if (path.endsWith('/admin/stats/foods')) return _json(_foodStats);
       if (path.endsWith('/admin/foods')) return _json(_foodsPage);
+      if (path.endsWith('/admin/users')) return _json(_usersPage);
+      if (path.endsWith('/admin/conditions')) return _json(_conditions);
+      if (path.contains('/admin/condition-rules/')) {
+        // §7.11.8's own answer for a rule that empties a required role:
+        // measured, refused, and NOT stored.
+        return http.Response(
+          jsonEncode({
+            'error': {
+              'code': 'RULE_TOO_RESTRICTIVE',
+              'message': 'Quy tắc này làm cạn vai trò món main, nên Bước 4 '
+                  'không dựng nổi thực đơn. Chưa lưu.',
+            },
+          }),
+          422,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
       if (path.contains('/admin/foods/')) {
         return _json({
           'food': (_foodsPage['items'] as List).first,
@@ -264,6 +360,111 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Vector đặc trưng của món đã cũ'), findsOneWidget);
       expect(find.textContaining('Bảy trong hai mươi chiều'), findsOneWidget);
+    });
+  });
+
+  group('the accounts screen', () {
+    /// §7.11.3 sends no body measurement, no condition, no diary line, and
+    /// the screen could not show them if it wanted to. What it does have to
+    /// keep apart is "never measured" from "measured and carrying nothing".
+    testWidgets('tells an unmeasured account from a cold one', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      final session = _signedIn('admin');
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+
+      await tester.pumpWidget(_app(session, const AdminUsersScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chưa có hồ sơ sở thích'), findsOneWidget);
+      expect(find.textContaining('Chuyển tiếp · 37 tín hiệu'), findsOneWidget);
+      expect(find.text('Quản trị viên'), findsOneWidget);
+    });
+
+    /// Locking asks for a reason because §7.11.4 requires one, and it is
+    /// the only record of why — no column holds it.
+    testWidgets('locking asks why, and says it is not a deletion', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      final session = _signedIn('admin');
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+
+      await tester.pumpWidget(_app(session, const AdminUsersScreen()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Khóa').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Khóa tài khoản'), findsOneWidget);
+      expect(
+        find.textContaining('đây là khóa, không phải xóa'),
+        findsOneWidget,
+      );
+      expect(find.text('Ghi vào nhật ký hệ thống'), findsOneWidget);
+    });
+  });
+
+  group('the rules screen', () {
+    /// A tag rule states what the condition MEANS and `chk_rule_evidence`
+    /// ties it to `definitional`; there is no threshold on it to move. Only
+    /// the nutrient limit opens.
+    testWidgets('only a nutrient limit is editable', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      final session = _signedIn('admin');
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+
+      await tester.pumpWidget(_app(session, const AdminRulesScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Natri (mg) ≤ 2000, cả ngày'), findsOneWidget);
+      expect(find.textContaining('Loại nhãn "Nhiều muối"'), findsOneWidget);
+      expect(find.text('6 người khai'), findsOneWidget);
+      // One chevron, on the editable rule only.
+      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    });
+
+    /// The screen exists for this answer. A threshold that empties a
+    /// required dish role is measured, refused and NOT stored — and the
+    /// refusal is shown in the server's own words rather than paraphrased.
+    testWidgets('a rule that empties a dish role is refused, not saved', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      final session = _signedIn('admin');
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+
+      await tester.pumpWidget(_app(session, const AdminRulesScreen()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.textContaining('Natri (mg) ≤ 2000'));
+      await tester.pumpAndSettle();
+
+      // The sheet says what the trial is for before anything is typed.
+      expect(
+        find.textContaining('thử trên toàn bộ danh mục TRƯỚC khi lưu'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.byType(TextField).last, '1');
+      await tester.ensureVisible(find.text('Thử rồi lưu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Thử rồi lưu'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chưa lưu'), findsOneWidget);
+      expect(find.textContaining('làm cạn vai trò món main'), findsOneWidget);
     });
   });
 
