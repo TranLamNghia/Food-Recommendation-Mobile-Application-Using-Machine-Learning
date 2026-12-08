@@ -7,6 +7,7 @@ import '../../data/api/failure.dart';
 import '../../data/session.dart';
 import '../auth/auth_screen.dart';
 import '../auth/welcome_screen.dart';
+import '../admin/admin_stats_screen.dart';
 import 'change_password_screen.dart';
 
 /// Everything about the account that has nothing to do with health: the
@@ -121,6 +122,23 @@ class AccountSettingsScreen extends StatelessWidget {
                 ),
               ),
             ),
+            // Only for an account the SERVER called an administrator —
+            // §7.1.4's `role`. It opens a screen, it does not grant
+            // anything: every §7.11 endpoint checks the token's own claim,
+            // so an app that drew this row for the wrong account would get
+            // `403 ADMIN_REQUIRED` at the first request.
+            if (session.isAdmin) ...[
+              const SizedBox(height: 14),
+              AppCard(
+                title: 'Quản trị',
+                padding: const EdgeInsets.fromLTRB(20, 18, 14, 10),
+                child: AppRow(
+                  icon: Icons.insights_outlined,
+                  label: 'Số liệu hệ thống',
+                  onTap: () => AdminStatsScreen.open(context),
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             AppCard(
               padding: const EdgeInsets.fromLTRB(20, 8, 14, 8),

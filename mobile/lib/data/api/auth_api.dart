@@ -14,6 +14,7 @@ class Account {
     this.onboardingCompletedAt,
     this.hasHealthProfile,
     this.preferenceStage,
+    this.role = 'user',
   });
 
   factory Account.fromJson(Map<String, dynamic> json) => Account(
@@ -24,6 +25,7 @@ class Account {
     onboardingCompletedAt: _parseDate(json['onboardingCompletedAt']),
     hasHealthProfile: json['hasHealthProfile'] as bool?,
     preferenceStage: json['preferenceStage'] as String?,
+    role: json['role'] as String? ?? 'user',
   );
 
   final String id;
@@ -40,6 +42,17 @@ class Account {
 
   /// `cold` · `content` · `hybrid` · `ml` — §4.5's stages.
   final String? preferenceStage;
+
+  /// `user` or `admin`, from §7.1.4.
+  ///
+  /// **It opens a menu entry and nothing else.** Every §7.11 endpoint reads
+  /// the role out of the token itself, so an app that decided it was an
+  /// administrator would be refused at the first request. Defaulting to
+  /// `user` means an older server that omits the field simply shows no
+  /// admin screens, which is the safe direction of the two.
+  final String role;
+
+  bool get isAdmin => role == 'admin';
 
   bool get hasFinishedOnboarding => onboardingCompletedAt != null;
 

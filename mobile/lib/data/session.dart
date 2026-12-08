@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'api/api_client.dart';
 import 'api/api_config.dart';
 import 'api/failure.dart';
+import 'api/admin_api.dart';
 import 'api/auth_api.dart';
 import 'api/diary_api.dart';
 import 'api/feedback_api.dart';
@@ -59,6 +60,7 @@ class AppSession extends ChangeNotifier {
       _mealPlans = MealPlanApi(client);
       _diary = DiaryApi(client);
       _feedback = FeedbackApi(client);
+      _admin = AdminApi(client);
       _progress = ProgressApi(client);
     }
   }
@@ -323,6 +325,21 @@ class AppSession extends ChangeNotifier {
   String? get displayName => _displayName;
   bool get isSignedIn => _accountEmail != null;
 
+  /// Whether this account may reach §7.11's screens.
+  ///
+  /// Read from §7.1.4, and **it opens a menu entry, nothing more.** Every
+  /// administration endpoint checks the role claim in the token itself, so
+  /// an app that set this to `true` on its own would be refused at the
+  /// first request. `false` offline, where there is no server to have a
+  /// role on.
+  bool _isAdmin = false;
+  bool get isAdmin => _isAdmin;
+
+  /// The administration endpoints — §7.11. `null` offline, and `null` for
+  /// an ordinary account: there is nothing for them to call.
+  AdminApi? get admin => _isAdmin ? _admin : null;
+  AdminApi? _admin;
+
   /// `null` until the taste survey has been accepted — §7.1.4's
   /// `onboardingCompletedAt`. It decides whether the app opens on the survey
   /// or on the plan.
@@ -400,6 +417,7 @@ class AppSession extends ChangeNotifier {
 
     final me = await auth.me();
     _onboardingCompletedAt = me.onboardingCompletedAt;
+    _isAdmin = me.isAdmin;
     // Before the `hasHealthProfile` return below: the marks belong to the
     // account, not to the profile, so a user who signed up and bookmarked a
     // dish before answering the questions still has them.
@@ -569,6 +587,7 @@ class AppSession extends ChangeNotifier {
   /// Leaves the account but keeps the profile, the plans and the diary: they
   /// belong to the account, and logging back in finds them again.
   void signOut() {
+    _isAdmin = false;
     _accountEmail = null;
     _onboardingCompletedAt = null;
     // The tokens go with the account, or the next request would still be
