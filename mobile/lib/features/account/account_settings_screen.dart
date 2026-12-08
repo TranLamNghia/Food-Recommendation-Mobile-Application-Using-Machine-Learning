@@ -8,6 +8,8 @@ import '../../data/session.dart';
 import '../auth/auth_screen.dart';
 import '../auth/welcome_screen.dart';
 import '../admin/admin_foods_screen.dart';
+import '../admin/admin_rules_screen.dart';
+import '../admin/admin_users_screen.dart';
 import '../admin/admin_stats_screen.dart';
 import 'change_password_screen.dart';
 
@@ -144,6 +146,16 @@ class AccountSettingsScreen extends StatelessWidget {
                       icon: Icons.restaurant_menu_outlined,
                       label: 'Danh mục món',
                       onTap: () => AdminFoodsScreen.open(context),
+                    ),
+                    AppRow(
+                      icon: Icons.group_outlined,
+                      label: 'Tài khoản',
+                      onTap: () => AdminUsersScreen.open(context),
+                    ),
+                    AppRow(
+                      icon: Icons.medical_information_outlined,
+                      label: 'Bệnh lý và quy tắc',
+                      onTap: () => AdminRulesScreen.open(context),
                     ),
                   ],
                 ),
