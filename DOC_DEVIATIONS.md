@@ -859,6 +859,28 @@ Ba khoảng hở **dữ liệu**, không phải mã:
     `onboarding_swipe` — hai chuỗi không nằm trong ENUM — và màn đọc theo
     sẽ hiện mọi ô bằng 0 mà không báo lỗi gì.
 
+    Ba màn còn lại, cùng một nguyên tắc — **nói ra cái giá, không chỉ
+    nói kết quả**:
+
+    - *Danh mục món* (§7.11.1 · §7.11.2) mở sẵn ở bộ lọc **thiếu số liệu**,
+      ghi rõ thiếu cột nào chứ không chỉ đếm, và ô để trống thì **giữ
+      nguyên** giá trị cũ chứ không ghi đè `null`. Lưu xong, nếu sửa trúng
+      cột mà vector đặc trưng dựa vào thì hiện cảnh báo `featureVectorStale`
+      — bảy trong hai mươi chiều lấy thẳng từ những cột đó.
+    - *Tài khoản* (§7.11.3 · §7.11.4) phân biệt **`stage == null`** ("chưa
+      có hồ sơ sở thích", tức chưa đo) với `cold` (đã đo, chưa có tín
+      hiệu). Khóa thì hỏi lý do, vì §7.11.4 đòi và vì **không cột nào lưu
+      nó** — nó đi vào nhật ký. Hộp thoại nói thẳng "đây là khóa, không
+      phải xóa", và `SELF_LOCK_FORBIDDEN` có câu riêng chỉ ra lối gỡ.
+    - *Bệnh lý và quy tắc* (§7.11.7 · §7.11.8) chỉ cho sửa **ngưỡng của
+      quy tắc số**. Quy tắc nhãn là phát biểu về **nghĩa** của bệnh lý và
+      `chk_rule_evidence` buộc nó ở mức `definitional`; không có ngưỡng nào
+      để dịch. Nút ghi "**Thử rồi lưu**", và kết quả phép thử hiện **số món
+      còn lại theo từng vai trò, vai trò ít nhất lên đầu** — tổng số giấu
+      mất điều quan trọng: 300 món còn lại mà không món `main` nào thì
+      không ghép nổi bữa trưa. `422 RULE_TOO_RESTRICTIVE` hiện **nguyên văn
+      câu của máy chủ**, không diễn giải lại.
+
     Vai trò tới từ §7.1.4 (xem mục 5) và chỉ quyết định **có vẽ dòng menu
     hay không**. `tools/make_admin.py` nâng/hạ quyền một tài khoản **đã
     đăng ký**; nó không tạo tài khoản và không đặt mật khẩu, vì
