@@ -452,6 +452,50 @@ class AdminApi {
     return parsed(() => _page(json, AdminFood.fromJson));
   }
 
+  /// §7.11.2 — edit one catalogue dish.
+  ///
+  /// Only the fields given are sent, so a form can save the one figure it
+  /// was opened to fill in without having to repeat the rest.
+  ///
+  /// **`featureVectorStale` in the answer is the part that matters.**
+  /// Seven of the twenty dimensions of a dish's feature vector come
+  /// straight off these columns, and the category decides the one-hot
+  /// block, so editing any of them leaves the stored vector describing a
+  /// dish that no longer exists. Nothing breaks and nothing is logged —
+  /// the model simply scores the dish by numbers it no longer has.
+  ///
+  /// Refuses a dish owned by a user (`403`): an administrator edits the
+  /// shared catalogue, not somebody's private data.
+  Future<({AdminFood food, bool featureVectorStale})> updateFood(
+    String id, {
+    String? name,
+    String? categoryId,
+    String? dishRole,
+    int? servingSizeG,
+    int? spiceLevel,
+    bool? isActive,
+    Map<String, double?>? nutrition,
+  }) async {
+    final json = await _client.put(
+      '/admin/foods/$id',
+      body: {
+        'name': ?name,
+        'categoryId': ?categoryId,
+        'dishRole': ?dishRole,
+        'servingSizeG': ?servingSizeG,
+        'spiceLevel': ?spiceLevel,
+        'isActive': ?isActive,
+        'nutrition': ?nutrition,
+      },
+    );
+    return parsed(
+      () => (
+        food: AdminFood.fromJson(json['food'] as Map<String, dynamic>),
+        featureVectorStale: json['featureVectorStale'] as bool? ?? false,
+      ),
+    );
+  }
+
   /// §7.11.7 — every condition with its rules.
   Future<List<AdminCondition>> conditions() async {
     final rows = await _client.getList('/admin/conditions');

@@ -7,6 +7,7 @@ import '../../data/api/failure.dart';
 import '../../data/session.dart';
 import '../auth/auth_screen.dart';
 import '../auth/welcome_screen.dart';
+import '../admin/admin_foods_screen.dart';
 import '../admin/admin_stats_screen.dart';
 import 'change_password_screen.dart';
 
@@ -132,10 +133,19 @@ class AccountSettingsScreen extends StatelessWidget {
               AppCard(
                 title: 'Quản trị',
                 padding: const EdgeInsets.fromLTRB(20, 18, 14, 10),
-                child: AppRow(
-                  icon: Icons.insights_outlined,
-                  label: 'Số liệu hệ thống',
-                  onTap: () => AdminStatsScreen.open(context),
+                child: Column(
+                  children: [
+                    AppRow(
+                      icon: Icons.insights_outlined,
+                      label: 'Số liệu hệ thống',
+                      onTap: () => AdminStatsScreen.open(context),
+                    ),
+                    AppRow(
+                      icon: Icons.restaurant_menu_outlined,
+                      label: 'Danh mục món',
+                      onTap: () => AdminFoodsScreen.open(context),
+                    ),
+                  ],
                 ),
               ),
             ],
