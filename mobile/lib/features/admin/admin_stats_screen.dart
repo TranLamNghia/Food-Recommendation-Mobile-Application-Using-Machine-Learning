@@ -63,18 +63,19 @@ const _nutrientLabels = <String, String>{
 
 String _label(Map<String, String> from, String key) => from[key] ?? key;
 
-class AdminStatsScreen extends StatefulWidget {
-  const AdminStatsScreen({super.key});
-
-  static Future<void> open(BuildContext context) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const AdminStatsScreen()),
-  );
+/// The figures view, for the console's content area — see `admin_shell`.
+///
+/// No `Scaffold` and no `AppBar` of its own: the shell owns the frame, the
+/// rail and the title, and a view that brought its own would nest one
+/// scaffold inside another.
+class AdminStatsView extends StatefulWidget {
+  const AdminStatsView({super.key});
 
   @override
-  State<AdminStatsScreen> createState() => _AdminStatsScreenState();
+  State<AdminStatsView> createState() => _AdminStatsViewState();
 }
 
-class _AdminStatsScreenState extends State<AdminStatsScreen> {
+class _AdminStatsViewState extends State<AdminStatsView> {
   AdminUserStats? _users;
   AdminFoodStats? _foods;
   ApiFailure? _error;
@@ -120,50 +121,75 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        title: const Text('Số liệu hệ thống'),
-        actions: [
-          IconButton(
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Đo lại',
-          ),
-        ],
+    return switch ((_loading, _error, _users, _foods)) {
+      (true, _, _, _) => const Center(child: CircularProgressIndicator()),
+      (_, final ApiFailure f, _, _) => _Failed(failure: f, onRetry: _load),
+      (_, _, final AdminUserStats u, final AdminFoodStats f) => _Body(
+        users: u,
+        foods: f,
+        onRefresh: _load,
       ),
-      body: SafeArea(
-        child: switch ((_loading, _error, _users, _foods)) {
-          (true, _, _, _) => const Center(child: CircularProgressIndicator()),
-          (_, final ApiFailure f, _, _) => _Failed(failure: f, onRetry: _load),
-          (_, _, final AdminUserStats u, final AdminFoodStats f) =>
-            _Body(users: u, foods: f),
-          _ => const SizedBox.shrink(),
-        },
-      ),
-    );
+      _ => const SizedBox.shrink(),
+    };
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.users, required this.foods});
+  const _Body({
+    required this.users,
+    required this.foods,
+    required this.onRefresh,
+  });
 
   final AdminUserStats users;
   final AdminFoodStats foods;
+  final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
+    // Two columns where there is room, one where there is not. The four
+    // cards are independent of each other, so they reflow without losing
+    // any meaning — which is the whole reason a console is worth a wide
+    // window in the first place.
+    final twoUp = MediaQuery.of(context).size.width >= 820;
+    final cards = <Widget>[
+      _UsersCard(stats: users),
+      _SignalsCard(stats: users),
+      _CatalogueCard(stats: foods),
+      _GapsCard(stats: foods),
+    ];
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: const EdgeInsets.fromLTRB(28, 0, 28, 32),
       children: [
-        _UsersCard(stats: users),
-        const SizedBox(height: 14),
-        _SignalsCard(stats: users),
-        const SizedBox(height: 14),
-        _CatalogueCard(stats: foods),
-        const SizedBox(height: 14),
-        _GapsCard(stats: foods),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: onRefresh,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text('Đo lại'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (!twoUp)
+          for (final card in cards) ...[card, const SizedBox(height: 14)]
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  children: [cards[0], const SizedBox(height: 14), cards[2]],
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  children: [cards[1], const SizedBox(height: 14), cards[3]],
+                ),
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -307,10 +333,9 @@ class _GapsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final missing = stats.missingNutrition.entries
-        .where((e) => e.value > 0)
-        .toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final missing =
+        stats.missingNutrition.entries.where((e) => e.value > 0).toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
 
     return AppCard(
       title: 'Chỗ trống trong dữ liệu',

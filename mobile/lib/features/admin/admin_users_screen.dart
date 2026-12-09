@@ -14,7 +14,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/widgets/app_card.dart';
 import '../../data/api/admin_api.dart';
 import '../../data/api/failure.dart';
 import '../../data/session.dart';
@@ -26,18 +25,14 @@ const _stageLabels = <String, String>{
   'ml': 'Giai đoạn 2',
 };
 
-class AdminUsersScreen extends StatefulWidget {
-  const AdminUsersScreen({super.key});
-
-  static Future<void> open(BuildContext context) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const AdminUsersScreen()),
-  );
+class AdminUsersView extends StatefulWidget {
+  const AdminUsersView({super.key});
 
   @override
-  State<AdminUsersScreen> createState() => _AdminUsersScreenState();
+  State<AdminUsersView> createState() => _AdminUsersViewState();
 }
 
-class _AdminUsersScreenState extends State<AdminUsersScreen> {
+class _AdminUsersViewState extends State<AdminUsersView> {
   final _search = TextEditingController();
   AdminPage<AdminUser>? _page;
   ApiFailure? _error;
@@ -67,10 +62,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     });
     try {
       final q = _search.text.trim();
-      final page = await api.users(
-        query: q.isEmpty ? null : q,
-        pageSize: 50,
-      );
+      final page = await api.users(query: q.isEmpty ? null : q, pageSize: 50);
       if (mounted) setState(() => _page = page);
     } on ApiFailure catch (failure) {
       if (mounted) setState(() => _error = failure);
@@ -82,207 +74,223 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   @override
   Widget build(BuildContext context) {
     final page = _page;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        title: const Text('Tài khoản'),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-              child: TextField(
-                controller: _search,
-                onSubmitted: (_) => _load(),
-                decoration: InputDecoration(
-                  hintText: 'Tìm theo email',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    onPressed: _load,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 360,
+                child: TextField(
+                  controller: _search,
+                  onSubmitted: (_) => _load(),
+                  decoration: InputDecoration(
+                    hintText: 'Tìm theo email',
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+                      onPressed: _load,
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (page != null && !_loading)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
+              const SizedBox(width: 16),
+              if (page != null && !_loading)
+                Text(
+                  '${page.totalItems} tài khoản',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: switch ((_loading, _error, page)) {
+              (true, _, _) => const Center(child: CircularProgressIndicator()),
+              (_, final ApiFailure f, _) => _Failed(failure: f, onRetry: _load),
+              (_, _, final AdminPage<AdminUser> p) when p.items.isEmpty =>
+                const Center(
                   child: Text(
-                    '${page.totalItems} tài khoản',
-                    style: const TextStyle(
-                      fontSize: 13,
+                    'Không tài khoản nào khớp.',
+                    style: TextStyle(
+                      fontSize: 14.5,
                       color: AppColors.textSecondary,
                     ),
                   ),
                 ),
+              (_, _, final AdminPage<AdminUser> p) => _UserTable(
+                users: p.items,
+                onChanged: _load,
               ),
-            Expanded(
-              child: switch ((_loading, _error, page)) {
-                (true, _, _) => const Center(
-                  child: CircularProgressIndicator(),
-                ),
-                (_, final ApiFailure f, _) => _Failed(
-                  failure: f,
-                  onRetry: _load,
-                ),
-                (_, _, final AdminPage<AdminUser> p) when p.items.isEmpty =>
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Text(
-                        'Không tài khoản nào khớp.',
+              _ => const SizedBox.shrink(),
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The accounts as a table.
+///
+/// A table and not a list of cards because every column here is the same
+/// question asked of every row — who, what role, active, how far along —
+/// and that is what a column is for: the eye runs down it and finds the
+/// odd one out. A card list makes the reader compare paragraphs.
+///
+/// Horizontally scrollable rather than squeezed: seven columns at a narrow
+/// window would either clip the email or wrap every cell to three lines.
+class _UserTable extends StatelessWidget {
+  const _UserTable({required this.users, required this.onChanged});
+
+  final List<AdminUser> users;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            headingTextStyle: const TextStyle(
+              fontSize: 12.5,
+              color: AppColors.textSecondary,
+              fontVariations: [FontVariation('wght', 700)],
+            ),
+            dataTextStyle: const TextStyle(
+              fontSize: 13.5,
+              color: AppColors.textPrimary,
+            ),
+            columnSpacing: 28,
+            columns: const [
+              DataColumn(label: Text('EMAIL')),
+              DataColumn(label: Text('TÊN')),
+              DataColumn(label: Text('VAI TRÒ')),
+              DataColumn(label: Text('TRẠNG THÁI')),
+              DataColumn(label: Text('GIAI ĐOẠN')),
+              DataColumn(label: Text('TÍN HIỆU'), numeric: true),
+              DataColumn(label: Text('')),
+            ],
+            rows: [
+              for (final user in users)
+                DataRow(
+                  cells: [
+                    DataCell(Text(user.email)),
+                    DataCell(Text(user.displayName)),
+                    DataCell(
+                      user.isAdmin
+                          ? const _Chip(text: 'Quản trị viên')
+                          : const Text('Người dùng'),
+                    ),
+                    DataCell(
+                      user.isActive
+                          ? const Text('Đang hoạt động')
+                          : const _Chip(text: 'Đã khóa', alert: true),
+                    ),
+                    // `null` is not `cold`: nothing has been measured.
+                    // Collapsing the two would read as "stage 0" for an
+                    // account that has never been near the model.
+                    DataCell(
+                      Text(
+                        switch (user.stage) {
+                          null => 'Chưa có hồ sơ sở thích',
+                          final s => _stageLabels[s] ?? s,
+                        },
                         style: TextStyle(
-                          fontSize: 14.5,
-                          color: AppColors.textSecondary,
+                          fontSize: 13.5,
+                          color: user.stage == null
+                              ? AppColors.textTertiary
+                              : AppColors.textPrimary,
                         ),
                       ),
                     ),
-                  ),
-                (_, _, final AdminPage<AdminUser> p) => ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                  itemCount: p.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (_, i) => _UserTile(
-                    user: p.items[i],
-                    onChanged: _load,
-                  ),
+                    DataCell(Text(user.nSignals?.toString() ?? '—')),
+                    DataCell(_LockButton(user: user, onChanged: onChanged)),
+                  ],
                 ),
-                _ => const SizedBox.shrink(),
-              },
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _UserTile extends StatelessWidget {
-  const _UserTile({required this.user, required this.onChanged});
+class _LockButton extends StatelessWidget {
+  const _LockButton({required this.user, required this.onChanged});
 
   final AdminUser user;
   final VoidCallback onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  user.displayName.isEmpty ? user.email : user.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 15.5,
-                    color: AppColors.textPrimary,
-                    fontVariations: [FontVariation('wght', 700)],
-                  ),
-                ),
-              ),
-              if (user.isAdmin) const _Chip(text: 'Quản trị viên'),
-              if (!user.isActive) ...[
-                const SizedBox(width: 6),
-                const _Chip(text: 'Đã khóa', alert: true),
-              ],
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            user.email,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  // `stage == null` is NOT `cold`. No profile row means
-                  // nothing has been measured; `cold` means measured and
-                  // carrying no signal, and the two deserve different words.
-                  switch (user.stage) {
-                    null => 'Chưa có hồ sơ sở thích',
-                    final s =>
-                      '${_stageLabels[s] ?? s} · ${user.nSignals ?? 0} tín hiệu',
-                  },
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textTertiary,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () => _toggle(context),
-                child: Text(user.isActive ? 'Khóa' : 'Mở khóa'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () => _toggle(context, user, onChanged),
+    child: Text(user.isActive ? 'Khóa' : 'Mở khóa'),
+  );
+}
+
+Future<void> _toggle(
+  BuildContext context,
+  AdminUser user,
+  VoidCallback onChanged,
+) async {
+  final session = SessionScope.of(context);
+  final api = session.admin;
+  if (api == null) return;
+  final messenger = ScaffoldMessenger.of(context);
+
+  String? reason;
+  if (user.isActive) {
+    reason = await _ReasonDialog.ask(context, email: user.email);
+    // Cancelled, or an empty reason: §7.11.4 requires one when locking,
+    // and it goes to the log — there is no column for it.
+    if (reason == null || reason.trim().isEmpty) return;
   }
 
-  Future<void> _toggle(BuildContext context) async {
-    final session = SessionScope.of(context);
-    final api = session.admin;
-    if (api == null) return;
-
-    final messenger = ScaffoldMessenger.of(context);
-
-    String? reason;
-    if (user.isActive) {
-      reason = await _ReasonDialog.ask(context, email: user.email);
-      // Cancelled, or an empty reason: §7.11.4 requires one when locking,
-      // and it goes to the log — there is no column for it.
-      if (reason == null || reason.trim().isEmpty) return;
-    }
-
-    try {
-      final result = await api.setActive(
-        user.id,
-        isActive: !user.isActive,
-        reason: reason,
-      );
-      onChanged();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            result.user.isActive
-                ? 'Đã mở khóa ${result.user.email}.'
-                : 'Đã khóa ${result.user.email}. '
-                      '${result.sessionsRevoked} phiên đang mở bị thu hồi ngay.',
-          ),
+  try {
+    final result = await api.setActive(
+      user.id,
+      isActive: !user.isActive,
+      reason: reason,
+    );
+    onChanged();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          result.user.isActive
+              ? 'Đã mở khóa ${result.user.email}.'
+              : 'Đã khóa ${result.user.email}. '
+                    '${result.sessionsRevoked} phiên đang mở bị thu hồi ngay.',
         ),
-      );
-    } on ApiFailure catch (failure) {
-      // The one worth its own sentence: an administrator locking the
-      // account they are signed in with. The switch stays as it was and
-      // the way out is named, rather than a generic refusal.
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            failure.code == 'SELF_LOCK_FORBIDDEN'
-                ? 'Không tự khóa tài khoản đang đăng nhập được. Nhờ một '
-                      'quản trị viên khác làm việc đó.'
-                : failure.message,
-          ),
+      ),
+    );
+  } on ApiFailure catch (failure) {
+    // The one worth its own sentence: an administrator locking the account
+    // they are signed in with. The row stays as it was and the way out is
+    // named, rather than a generic refusal.
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          failure.code == 'SELF_LOCK_FORBIDDEN'
+              ? 'Không tự khóa tài khoản đang đăng nhập được. Nhờ một quản '
+                    'trị viên khác làm việc đó.'
+              : failure.message,
         ),
-      );
-    }
+      ),
+    );
   }
 }
 

@@ -7,10 +7,6 @@ import '../../data/api/failure.dart';
 import '../../data/session.dart';
 import '../auth/auth_screen.dart';
 import '../auth/welcome_screen.dart';
-import '../admin/admin_foods_screen.dart';
-import '../admin/admin_rules_screen.dart';
-import '../admin/admin_users_screen.dart';
-import '../admin/admin_stats_screen.dart';
 import 'change_password_screen.dart';
 
 /// Everything about the account that has nothing to do with health: the
@@ -43,9 +39,8 @@ class AccountSettingsScreen extends StatelessWidget {
       if (!context.mounted) return;
       // The server refused the new name. Say so where the user is rather
       // than leaving the old one on screen with no explanation.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(failure.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failure.message)));
     }
   }
 
@@ -125,42 +120,13 @@ class AccountSettingsScreen extends StatelessWidget {
                 ),
               ),
             ),
-            // Only for an account the SERVER called an administrator —
-            // §7.1.4's `role`. It opens a screen, it does not grant
-            // anything: every §7.11 endpoint checks the token's own claim,
-            // so an app that drew this row for the wrong account would get
-            // `403 ADMIN_REQUIRED` at the first request.
-            if (session.isAdmin) ...[
-              const SizedBox(height: 14),
-              AppCard(
-                title: 'Quản trị',
-                padding: const EdgeInsets.fromLTRB(20, 18, 14, 10),
-                child: Column(
-                  children: [
-                    AppRow(
-                      icon: Icons.insights_outlined,
-                      label: 'Số liệu hệ thống',
-                      onTap: () => AdminStatsScreen.open(context),
-                    ),
-                    AppRow(
-                      icon: Icons.restaurant_menu_outlined,
-                      label: 'Danh mục món',
-                      onTap: () => AdminFoodsScreen.open(context),
-                    ),
-                    AppRow(
-                      icon: Icons.group_outlined,
-                      label: 'Tài khoản',
-                      onTap: () => AdminUsersScreen.open(context),
-                    ),
-                    AppRow(
-                      icon: Icons.medical_information_outlined,
-                      label: 'Bệnh lý và quy tắc',
-                      onTap: () => AdminRulesScreen.open(context),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            // There is deliberately NO administration entry here. The
+            // four §7.11 screens live in their own web front end —
+            // `lib/main_admin.dart`, what the specification calls the
+            // "trang quản trị" — and they were briefly built into this
+            // screen by mistake. An administrator managing the catalogue
+            // or locking accounts should not be two taps from somebody's
+            // meal plan inside the app a user carries around.
             const SizedBox(height: 14),
             AppCard(
               padding: const EdgeInsets.fromLTRB(20, 8, 14, 8),

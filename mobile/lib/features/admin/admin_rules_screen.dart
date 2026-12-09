@@ -58,18 +58,14 @@ String _scopeLabel(String scope) => switch (scope) {
   _ => scope,
 };
 
-class AdminRulesScreen extends StatefulWidget {
-  const AdminRulesScreen({super.key});
-
-  static Future<void> open(BuildContext context) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const AdminRulesScreen()),
-  );
+class AdminRulesView extends StatefulWidget {
+  const AdminRulesView({super.key});
 
   @override
-  State<AdminRulesScreen> createState() => _AdminRulesScreenState();
+  State<AdminRulesView> createState() => _AdminRulesViewState();
 }
 
-class _AdminRulesScreenState extends State<AdminRulesScreen> {
+class _AdminRulesViewState extends State<AdminRulesView> {
   List<AdminCondition>? _conditions;
   ApiFailure? _error;
   bool _loading = true;
@@ -102,28 +98,63 @@ class _AdminRulesScreenState extends State<AdminRulesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        title: const Text('Bệnh lý và quy tắc'),
+    return switch ((_loading, _error, _conditions)) {
+      (true, _, _) => const Center(child: CircularProgressIndicator()),
+      (_, final ApiFailure f, _) => _Failed(failure: f, onRetry: _load),
+      (_, _, final List<AdminCondition> rows) => _Grid(
+        conditions: rows,
+        onEdited: _load,
       ),
-      body: SafeArea(
-        child: switch ((_loading, _error, _conditions)) {
-          (true, _, _) => const Center(child: CircularProgressIndicator()),
-          (_, final ApiFailure f, _) => _Failed(failure: f, onRetry: _load),
-          (_, _, final List<AdminCondition> rows) => ListView.separated(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-            itemCount: rows.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (_, i) => _ConditionCard(
-              condition: rows[i],
-              onEdited: _load,
-            ),
-          ),
-          _ => const SizedBox.shrink(),
-        },
-      ),
+      _ => const SizedBox.shrink(),
+    };
+  }
+}
+
+/// Conditions two to a row where there is room.
+///
+/// Thirteen conditions in one column is a lot of scrolling for a table
+/// somebody is comparing against itself — "which of these is strict?" is
+/// the question being asked, and it needs more than one card in view.
+class _Grid extends StatelessWidget {
+  const _Grid({required this.conditions, required this.onEdited});
+
+  final List<AdminCondition> conditions;
+  final VoidCallback onEdited;
+
+  @override
+  Widget build(BuildContext context) {
+    final twoUp = MediaQuery.of(context).size.width >= 820;
+    if (!twoUp) {
+      return ListView.separated(
+        padding: const EdgeInsets.fromLTRB(28, 0, 28, 28),
+        itemCount: conditions.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (_, i) =>
+            _ConditionCard(condition: conditions[i], onEdited: onEdited),
+      );
+    }
+
+    final left = <Widget>[];
+    final right = <Widget>[];
+    for (var i = 0; i < conditions.length; i++) {
+      final card = Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: _ConditionCard(condition: conditions[i], onEdited: onEdited),
+      );
+      (i.isEven ? left : right).add(card);
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(28, 0, 28, 28),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Column(children: left)),
+            const SizedBox(width: 12),
+            Expanded(child: Column(children: right)),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -164,10 +195,7 @@ class _ConditionCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             condition.code,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textTertiary,
-            ),
+            style: const TextStyle(fontSize: 12, color: AppColors.textTertiary),
           ),
           if (condition.rules.isEmpty) ...[
             const SizedBox(height: 10),
@@ -178,11 +206,7 @@ class _ConditionCard extends StatelessWidget {
           ] else
             for (final rule in condition.rules) ...[
               const Divider(height: 20),
-              _RuleRow(
-                rule: rule,
-                condition: condition,
-                onEdited: onEdited,
-              ),
+              _RuleRow(rule: rule, condition: condition, onEdited: onEdited),
             ],
         ],
       ),
@@ -263,8 +287,7 @@ class _RuleRow extends StatelessWidget {
       final verb = rule.ruleType == 'exclude_tag' ? 'Loại' : 'Bắt buộc';
       return '$verb nhãn "${rule.tagName ?? rule.tagId}"';
     }
-    final nutrient =
-        _nutrientLabels[rule.nutrient] ?? rule.nutrient ?? 'chất';
+    final nutrient = _nutrientLabels[rule.nutrient] ?? rule.nutrient ?? 'chất';
     final cmp = rule.comparator == 'gte' ? '≥' : '≤';
     final value = rule.threshold?.toStringAsFixed(0) ?? '—';
     return '$nutrient $cmp $value, ${_scopeLabel(rule.scope)}';
@@ -282,11 +305,16 @@ class _EditRuleSheet extends StatefulWidget {
     BuildContext context, {
     required AdminCondition condition,
     required AdminRule rule,
-  }) => showModalBottomSheet<bool>(
+  }) => showDialog<bool>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.background,
-    builder: (_) => _EditRuleSheet(condition: condition, rule: rule),
+    builder: (_) => Dialog(
+      backgroundColor: AppColors.background,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: _EditRuleSheet(condition: condition, rule: rule),
+      ),
+    ),
   );
 
   @override
@@ -366,70 +394,90 @@ class _EditRuleSheetState extends State<_EditRuleSheet> {
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.8,
-        builder: (_, controller) => ListView(
-          controller: controller,
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-          children: [
-            Text(
-              widget.condition.nameVi,
-              style: const TextStyle(
-                fontSize: 19,
-                color: AppColors.textPrimary,
-                fontVariations: [FontVariation('wght', 800)],
-              ),
+      // Same shape as the catalogue form: the fields scroll, the button
+      // that commits them does not.
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              children: [
+                Text(
+                  widget.condition.nameVi,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    color: AppColors.textPrimary,
+                    fontVariations: [FontVariation('wght', 800)],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${_nutrientLabels[rule.nutrient] ?? rule.nutrient} · '
+                  '${rule.comparator == "gte" ? "tối thiểu" : "tối đa"} · '
+                  '${_scopeLabel(rule.scope)}',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const _Notice(
+                  body:
+                      'Quy tắc được thử trên toàn bộ danh mục TRƯỚC khi lưu. '
+                      'Một ngưỡng quá chặt không gây lỗi lúc lưu — nó gây lỗi '
+                      '"không dựng nổi thực đơn" cho từng người mắc bệnh đó, '
+                      'vào sáng hôm sau, và lúc ấy không ai nối được hai sự '
+                      'việc với nhau.',
+                ),
+                const SizedBox(height: 18),
+                TextField(
+                  controller: _threshold,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Ngưỡng',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (_refusal != null) ...[
+                  _Notice(title: 'Chưa lưu', body: _refusal!, alert: true),
+                  const SizedBox(height: 16),
+                ],
+                if (_impact != null)
+                  _ImpactCard(impact: _impact!, saved: _saved),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${_nutrientLabels[rule.nutrient] ?? rule.nutrient} · '
-              '${rule.comparator == "gte" ? "tối thiểu" : "tối đa"} · '
-              '${_scopeLabel(rule.scope)}',
-              style: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textSecondary,
-              ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.border)),
             ),
-            const SizedBox(height: 18),
-            const _Notice(
-              body: 'Quy tắc được thử trên toàn bộ danh mục TRƯỚC khi lưu. '
-                  'Một ngưỡng quá chặt không gây lỗi lúc lưu — nó gây lỗi '
-                  '"không dựng nổi thực đơn" cho từng người mắc bệnh đó, '
-                  'vào sáng hôm sau, và lúc ấy không ai nối được hai sự '
-                  'việc với nhau.',
+            child: Column(
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _save,
+                    child: Text(_saving ? 'Đang thử…' : 'Thử rồi lưu'),
+                  ),
+                ),
+                if (_saved) ...[
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: const Text('Xong'),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 18),
-            TextField(
-              controller: _threshold,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Ngưỡng',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (_refusal != null) ...[
-              _Notice(title: 'Chưa lưu', body: _refusal!, alert: true),
-              const SizedBox(height: 16),
-            ],
-            if (_impact != null) _ImpactCard(impact: _impact!, saved: _saved),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'Đang thử…' : 'Thử rồi lưu'),
-            ),
-            if (_saved) ...[
-              const SizedBox(height: 10),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Xong'),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
