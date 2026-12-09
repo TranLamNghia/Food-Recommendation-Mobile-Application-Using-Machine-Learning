@@ -59,12 +59,27 @@ def internal_key() -> str:
 def main(argv: list[str] | None = None) -> int:
     _env.use_utf8()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", default="127.0.0.1")
+    # A hosting platform assigns the port and announces it in `PORT`, and
+    # it expects the container to listen on `0.0.0.0` -- inside a
+    # container, `localhost` is the container, and the proxy in front of it
+    # is somewhere else. Listening on the loopback there means the platform
+    # routes traffic to nobody and every call times out while the log says
+    # the service started.
+    #
+    # On this machine neither variable is set, so the defaults stay what
+    # they were: loopback, port 8000. A flag still wins over both, because
+    # a flag is what a person typed.
+    in_container = bool(os.environ.get("PORT"))
+    parser.add_argument(
+        "--host",
+        default="0.0.0.0" if in_container else "127.0.0.1",
+    )
     parser.add_argument(
         "--port",
         type=int,
-        default=8000,
-        help="the port to listen on; defaults to 8000 per spec section 2.1",
+        default=int(os.environ.get("PORT") or 8000),
+        help="the port to listen on; defaults to $PORT, else 8000 per "
+             "spec section 2.1",
     )
     parser.add_argument(
         "--reload", action="store_true", help="reload when the source changes"

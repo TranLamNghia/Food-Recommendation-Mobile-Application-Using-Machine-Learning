@@ -16,6 +16,21 @@ using MySqlConnector;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ── The port ────────────────────────────────────────────────────────────
+//
+// A hosting platform picks the port and announces it in `PORT`. The rule
+// itself is in `ListenAddress`, where a test can reach it.
+var listenOn = ListenAddress.Resolve(
+    Environment.GetEnvironmentVariable("PORT"),
+    urlsAlreadySet:
+        !string.IsNullOrWhiteSpace(builder.Configuration["urls"])
+        || !string.IsNullOrWhiteSpace(
+            Environment.GetEnvironmentVariable("ASPNETCORE_URLS")));
+if (listenOn is not null)
+{
+    builder.WebHost.UseUrls(listenOn);
+}
+
 // ── Configuration ───────────────────────────────────────────────────────
 //
 // The connection string and the JWT signing key are read from environment
