@@ -929,6 +929,86 @@ Ghi lại để không sửa nhầm khi soát:
 
 ---
 
+### §7.11.2 là **thay toàn bộ**, không phải sửa một phần
+
+Thân của `PUT /admin/foods/{id}` là thân của §7.5.3, nên nó mang cả món:
+`name`, `categoryId`, `dishRole`, `servingSizeG`, `isActive` đều bắt buộc,
+và `nutrition` **thay cả dòng**. Hệ quả nằm trong `AdminFoodController`:
+
+```csharp
+nutrition.ProteinG = n.ProteinG ?? 0;   // ba macro NOT NULL -> 0
+nutrition.SodiumMg = n.SodiumMg;        // phần còn lại      -> NULL
+db.FoodTags.RemoveRange(existing);      // tagIds bỏ qua     -> XÓA SẠCH
+```
+
+Dòng thứ ba là dòng đáng sợ nhất: một thân không có `tagIds` xóa **mọi nhãn**
+của món, nhãn dị nguyên trong đó. Món mất nhãn "Hải sản" vẫn chạy bình
+thường, chỉ là người dị ứng hải sản được gợi ý nó — không lỗi, không log.
+
+Mà §7.11.1 **không cấp nổi** những trường ấy: phần tử của nó là dạng danh
+sách của §7.5.1, chỉ có `caloriesKcal` và `servingSizeG`. Nên form sửa buộc
+phải **đọc trước, sửa, ghi cả**:
+
+1. Mở form → `GET /foods/{id}` (§7.5.2), lấy đủ số liệu, mô tả và `tags` có
+   `id`. Chưa đọc xong thì không cho gõ.
+2. Điền sẵn **mọi** ô, không riêng ô trống: người sửa purin cần thấy đạm
+   đang là 6.4, vừa để biết món đã đủ phần còn lại, vừa vì con số đó sắp
+   được gửi lại.
+3. Lưu → đặt số vừa gõ lên trên bản đã đọc, gửi nguyên thân, `tagIds` chép
+   lại y nguyên. Ô để trống gửi `null` chứ **không bỏ khóa**: bỏ khóa thì
+   bước đọc-sửa-ghi mất tính trung thực, còn gửi `0` thì bộ lọc an toàn tin
+   đó là số thật.
+
+Phiên bản đầu của console gửi đúng `{"nutrition": {...}}` và nhận
+`400 VALIDATION_FAILED` mọi lần — **nút Lưu chưa từng chạy**. Mười một phép
+kiểm vẫn xanh vì mock nhận mọi `PUT`. Nay mock từ chối thân thiếu trường
+đúng như máy chủ, và hai phép kiểm mới soát: form điền sẵn số liệu thật, và
+thân gửi đi còn `tagIds`.
+
+Một điểm dễ đọc nhầm, không phải lỗi: §7.11.1 **không áp bộ lọc F1 nào cả**.
+Không lọc thì nó trả đủ 771 món; 624 là bộ lọc `hasMissingNutrition=true` mà
+console mở sẵn. Việc bỏ qua món thiếu số liệu xảy ra ở **bước dựng thực đơn**,
+không phải ở danh sách này — câu chữ trên màn đã sửa để nói rõ chỗ đó.
+
+### Trang quản trị là một ứng dụng web riêng, không phải một tab trong app
+
+§7.11 gọi nó là "trang quản trị" ở bốn chỗ, và đó là đúng chữ: nhóm quản trị
+là **ngoại lệ duy nhất** của quy tắc "mọi endpoint chỉ thao tác trên dữ liệu
+của chính người đang đăng nhập". Một nhóm endpoint đọc và sửa dữ liệu người
+khác thì nên có cửa riêng, không phải nằm cách thực đơn của ai đó hai cú chạm
+trong app người dùng mang theo người.
+
+Nên có **hai điểm vào trên cùng một `lib/`**:
+
+| | |
+|---|---|
+| `mobile/lib/main.dart` | app người dùng — Android, iOS |
+| `mobile/lib/main_admin.dart` | trang quản trị — web |
+
+Dùng chung `data/api/admin_api.dart`, bốn view và toàn bộ `core/`; không có
+bản sao nào. App người dùng **không có** mục quản trị nào cả.
+
+```
+flutter run   -d chrome    -t lib/main_admin.dart
+flutter build web --release -t lib/main_admin.dart
+```
+
+Hai điều kéo theo:
+
+1. **`Program.cs` phải mở CORS cho origin của console.** Nó là một ứng dụng
+   trình duyệt thật, nên mọi lời gọi của nó bị trình duyệt hủy trước khi gửi
+   nếu origin không có trong danh sách. Đã thêm `8099` cạnh `8088` và `5173`,
+   vẫn chỉ trong nhánh `IsDevelopment()`.
+2. **Bố cục khác hẳn app.** `DataTable` nhiều cột cho tài khoản và danh mục,
+   thanh điều hướng 232 px, nội dung giới hạn 1180 px rồi căn giữa. Form sửa
+   là **hộp thoại** chứ không phải bottom sheet, và nút lưu ghim ở chân form:
+   một bottom sheet trên cửa sổ rộng đẩy chính nút lưu của nó xuống dưới mép,
+   không dựng tới.
+
+Vai trò vẫn không mở thêm gì: mỗi endpoint §7.11 tự kiểm `role` trong token.
+Trang này chỉ quyết định cái gì được vẽ. Tài khoản thường tới đúng địa chỉ
+console thì nhận một câu từ chối nói rõ lý do, không phải trang trắng.
+
 ## 9. Lược đồ đã đổi — ERD trong báo cáo thiếu
 
 Nhánh `feature/app-api-client` sửa CSDL để khớp những gì app hỏi mà server
@@ -960,7 +1040,7 @@ và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 g
 
 | Công cụ | Phủ cái gì |
 |---|---|
-| `tools/smoke_backend.py` | 702 phép kiểm · 47 endpoint, chạy thật trên CSDL. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
+| `tools/smoke_backend.py` | 708 phép kiểm · 47 endpoint, chạy thật trên CSDL. Gồm mục preflight CORS: `urllib` không gửi `Origin` và `flutter test` cũng không, nên không phép kiểm nào khác thấy được một origin bị bỏ sót. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
 | `tools/smoke_ml_api.py` | 227 phép kiểm · 10 endpoint nội bộ |
 | `tools/check_ml.py` | 287 phép kiểm hàm thuần, gồm mục 12 phân loại lý do F1 |
 | `tools/check_ml_e2e.py` | 213 phép kiểm trên CSDL nháp, gồm mục 7 đối chiếu `allowed_foods` với `exclusion_reasons` |
@@ -971,6 +1051,6 @@ và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 g
 | `mobile/test/live_plan_test.dart` | 11 phép kiểm §7.6 qua máy chủ thật. Bỏ qua khi không có `API_BASE_URL`, nên `flutter test` cả thư mục vẫn chạy offline |
 | `mobile/test/live_diary_test.dart` | 11 phép kiểm §7.7 + §7.8 qua máy chủ thật, cùng cách bỏ qua |
 | `mobile/test/live_account_test.dart` | 8 phép kiểm §7.1.3 · §7.1.5–7.1.7 · §7.2.4 · §7.5.3 · §7.9.1 · §7.10.1. Đọc mã đặt lại ra từ `.mail-outbox` đúng như `smoke_backend.py` |
-| `mobile/test` | 311 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
+| `mobile/test` | 327 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
 | `tools/gen_entities.py` | Đối chiếu entity C# với `db/schema.sql`, cả hai chiều |
 | `tools/test_schema_build.py` | Dựng lại `db/schema.sql` trên CSDL nháp và chốt số bảng / cột |

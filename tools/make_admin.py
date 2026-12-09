@@ -21,10 +21,13 @@ the hands of whoever typed it — and keeps this file out of the business of
 hashing, which the backend already does one way and must keep doing that
 one way.
 
-What the role opens: the four §7.11 screens, reached from
-`Tôi → Cài đặt tài khoản → Quản trị`. The app learns it from §7.1.4's
-`role` field; every endpoint behind those screens checks the claim in the
-token itself, so the field decides what is drawn and nothing else.
+What the role opens: the administration front end, which is its own web
+application built from `mobile/lib/main_admin.dart` -- what the
+specification calls the "trang quan tri". It is NOT inside the app a user
+carries around: that app has no administration entry at all. The console
+learns the role from the `role` field of 7.1.4, and every endpoint behind
+it checks the claim in the token itself, so the field decides what is
+drawn and nothing else.
 """
 
 from __future__ import annotations
