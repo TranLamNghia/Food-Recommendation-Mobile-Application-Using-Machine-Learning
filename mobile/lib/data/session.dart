@@ -1222,6 +1222,12 @@ class AppSession extends ChangeNotifier {
 
     final result = await api.setStatus(item.id!, MealItemStatus.eaten.code);
     _applyItemStatus(item, MealItemStatus.eaten);
+    // §7.6.4 wrote the diary line itself, in that same request. Read the
+    // day back rather than guess at the line: the server decides the id,
+    // the energy after the portion and whether a line was created at all.
+    if (result.diaryEntryCreated) {
+      await ensureDiaryCovers(_selectedDay, force: true);
+    }
     return result.diaryEntryCreated ? result.diaryEntryId : null;
   }
 
