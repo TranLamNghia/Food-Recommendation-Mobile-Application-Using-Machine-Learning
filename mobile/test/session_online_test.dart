@@ -1573,6 +1573,39 @@ void main() {
       if (path.endsWith('/foods')) return _foodsPage();
       if (path.endsWith('/meal-plans')) return _json(onePlanBody());
       if (path.contains('/meal-plan-items/')) return items(request);
+      // §7.7.1, and the line it returns is the one §7.6.6 wrote server-side
+      // when the serving was ticked. The app has to READ it back: nothing
+      // in the response to the tick carries the energy or the food.
+      if (path.endsWith('/food-diary')) {
+        return _json({
+          'from': '2026-11-25',
+          'to': '2026-11-25',
+          'days': [
+            {
+              'date': '2026-11-25',
+              'totalCaloriesKcal': 420.0,
+              'entries': [
+                {
+                  'id': 'd9',
+                  'food': {
+                    'id': 'f1',
+                    'name': 'Phở bò',
+                    'imageUrl': null,
+                    'categoryName': 'Món nước',
+                    'caloriesKcal': 420.0,
+                  },
+                  'mealType': 'breakfast',
+                  'servingSizeG': 300,
+                  'actualCaloriesKcal': 420.0,
+                  'fromMealPlan': true,
+                  'hasFeedback': false,
+                  'createdAt': '2026-11-25T06:40:00+07:00',
+                },
+              ],
+            },
+          ],
+        });
+      }
       return _json(const {});
     }, calls: calls);
 
@@ -1608,8 +1641,23 @@ void main() {
         MealItemStatus.eaten,
         reason: 'the cached serving follows what the server stored',
       );
-      // No second write of its own.
-      expect(session.diary, isEmpty);
+      // One WRITE, not one request: `markEaten` must not POST a diary line
+      // of its own, because §7.6.6 already wrote one and two would count
+      // the meal twice in every compliance figure.
+      expect(
+        calls.where((c) => c.startsWith('POST')).length,
+        1,
+        reason: 'markEaten wrote a diary line the server had already written',
+      );
+
+      // And it must READ the day back. This assertion used to say
+      // `isEmpty`, which passed for the wrong reason: the list stayed
+      // empty because nothing ever filled it, so a serving ticked on the
+      // plan screen never reached the diary screen at all — the row was in
+      // `food_diary` the whole time, unread.
+      expect(session.diary, hasLength(1));
+      expect(session.diary.single.id, 'd9');
+      expect(session.diary.single.food.name, 'Phở bò');
       expect(
         calls.where((c) => c.contains('/meal-plan-items/')),
         hasLength(1),
