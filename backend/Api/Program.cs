@@ -97,8 +97,15 @@ builder.Services.AddHostedService<ResetMailWorker>();
 const string DevCors = "dev-web";
 builder.Services.AddCors(o => o.AddPolicy(DevCors, policy => policy
     .WithOrigins(
+        // The user app's web build, when it is served for testing.
         "http://localhost:8088",
         "http://127.0.0.1:8088",
+        // The administration front end -- `mobile/lib/main_admin.dart`,
+        // a real browser application rather than a tab in the app, so it
+        // needs an origin of its own here or every call it makes is
+        // cancelled by the browser before it is sent.
+        "http://localhost:8099",
+        "http://127.0.0.1:8099",
         "http://localhost:5173",
         "http://127.0.0.1:5173")
     .AllowAnyHeader()
