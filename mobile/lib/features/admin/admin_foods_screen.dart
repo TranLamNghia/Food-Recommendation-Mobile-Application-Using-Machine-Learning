@@ -44,18 +44,14 @@ const _roleLabels = <String, String>{
   'drink': 'Đồ uống',
 };
 
-class AdminFoodsScreen extends StatefulWidget {
-  const AdminFoodsScreen({super.key});
-
-  static Future<void> open(BuildContext context) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const AdminFoodsScreen()),
-  );
+class AdminFoodsView extends StatefulWidget {
+  const AdminFoodsView({super.key});
 
   @override
-  State<AdminFoodsScreen> createState() => _AdminFoodsScreenState();
+  State<AdminFoodsView> createState() => _AdminFoodsViewState();
 }
 
-class _AdminFoodsScreenState extends State<AdminFoodsScreen> {
+class _AdminFoodsViewState extends State<AdminFoodsView> {
   /// Opens on the dishes with a gap, because that is the list someone came
   /// here to work through. Everything else is one tap away.
   bool _onlyMissing = true;
@@ -96,145 +92,162 @@ class _AdminFoodsScreenState extends State<AdminFoodsScreen> {
   @override
   Widget build(BuildContext context) {
     final page = _page;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        title: const Text('Danh mục món'),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(
-                          value: true,
-                          label: Text('Thiếu số liệu'),
-                        ),
-                        ButtonSegment(value: false, label: Text('Tất cả')),
-                      ],
-                      selected: {_onlyMissing},
-                      onSelectionChanged: (s) {
-                        setState(() => _onlyMissing = s.first);
-                        _load();
-                      },
-                    ),
-                  ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: true, label: Text('Thiếu số liệu')),
+                  ButtonSegment(value: false, label: Text('Tất cả')),
                 ],
+                selected: {_onlyMissing},
+                onSelectionChanged: (s) {
+                  setState(() => _onlyMissing = s.first);
+                  _load();
+                },
               ),
-            ),
-            if (page != null && !_loading)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
+              const SizedBox(width: 18),
+              if (page != null && !_loading)
+                Expanded(
                   child: Text(
+                    // Said carefully, because "bị bỏ qua" read as though
+                    // THIS LIST were being filtered by somebody's health
+                    // profile. It is not: §7.11.1 applies no F1 filter at
+                    // all, and the skipping happens later, when a plan is
+                    // built. The sentence now names where it happens, and
+                    // points at the way to the whole catalogue.
                     _onlyMissing
-                        ? '${page.totalItems} món đang bị bộ lọc an toàn bỏ '
-                              'qua vì thiếu số liệu'
-                        : '${page.totalItems} món trong danh mục chung',
+                        ? '${page.totalItems} món trong danh mục thiếu số '
+                              'liệu. Bước dựng thực đơn phải bỏ qua chúng — '
+                              'bấm "Tất cả" để xem toàn danh mục.'
+                        : '${page.totalItems} món — toàn bộ danh mục chung, '
+                              'không lọc theo hồ sơ của ai.',
                     style: const TextStyle(
-                      fontSize: 13,
-                      height: 1.4,
+                      fontSize: 13.5,
                       color: AppColors.textSecondary,
                     ),
                   ),
                 ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: switch ((_loading, _error, page)) {
+              (true, _, _) => const Center(child: CircularProgressIndicator()),
+              (_, final ApiFailure f, _) => _Failed(failure: f, onRetry: _load),
+              (_, _, final AdminPage<AdminFood> p) when p.items.isEmpty =>
+                const _Empty(),
+              (_, _, final AdminPage<AdminFood> p) => _FoodTable(
+                foods: p.items,
+                onEdited: _load,
               ),
-            Expanded(
-              child: switch ((_loading, _error, page)) {
-                (true, _, _) => const Center(
-                  child: CircularProgressIndicator(),
-                ),
-                (_, final ApiFailure f, _) => _Failed(
-                  failure: f,
-                  onRetry: _load,
-                ),
-                (_, _, final AdminPage<AdminFood> p) when p.items.isEmpty =>
-                  const _Empty(),
-                (_, _, final AdminPage<AdminFood> p) => ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                  itemCount: p.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (_, i) => _FoodTile(
-                    food: p.items[i],
-                    onEdited: _load,
-                  ),
-                ),
-                _ => const SizedBox.shrink(),
-              },
-            ),
-          ],
-        ),
+              _ => const SizedBox.shrink(),
+            },
+          ),
+        ],
       ),
     );
   }
 }
 
-class _FoodTile extends StatelessWidget {
-  const _FoodTile({required this.food, required this.onEdited});
+/// The catalogue as a table.
+///
+/// The column that earns the width is the last one: **what is missing**.
+/// Reading it down the page is how someone sees that purine is absent from
+/// hundreds of dishes while sodium is absent from a handful — a fact that a
+/// list of cards buries one dish at a time.
+class _FoodTable extends StatelessWidget {
+  const _FoodTable({required this.foods, required this.onEdited});
 
-  final AdminFood food;
+  final List<AdminFood> foods;
   final VoidCallback onEdited;
 
   @override
   Widget build(BuildContext context) {
-    final brief = food.brief;
-    final missing = food.missingNutrients;
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: InkWell(
-        onTap: () async {
-          final changed = await _EditFoodSheet.open(context, food);
-          if (changed == true) onEdited();
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    brief.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      color: AppColors.textPrimary,
-                      fontVariations: [FontVariation('wght', 700)],
-                    ),
-                  ),
-                ),
-                if (!food.isActive)
-                  const _Chip(text: 'Đã tắt', muted: true),
-              ],
+    return SingleChildScrollView(
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            headingTextStyle: const TextStyle(
+              fontSize: 12.5,
+              color: AppColors.textSecondary,
+              fontVariations: [FontVariation('wght', 700)],
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${_roleLabels[brief.dishRole] ?? brief.dishRole} · '
-              '${brief.category}',
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+            dataTextStyle: const TextStyle(
+              fontSize: 13.5,
+              color: AppColors.textPrimary,
             ),
-            if (missing.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final key in missing)
-                    _Chip(text: 'Thiếu ${_labelFor(key)}'),
-                ],
-              ),
+            columnSpacing: 28,
+            columns: const [
+              DataColumn(label: Text('MÓN')),
+              DataColumn(label: Text('VAI TRÒ')),
+              DataColumn(label: Text('NHÓM')),
+              DataColumn(label: Text('NĂNG LƯỢNG'), numeric: true),
+              DataColumn(label: Text('TRẠNG THÁI')),
+              DataColumn(label: Text('THIẾU')),
+              DataColumn(label: Text('')),
             ],
-          ],
+            rows: [
+              for (final food in foods)
+                DataRow(
+                  cells: [
+                    DataCell(Text(food.brief.name)),
+                    DataCell(
+                      Text(
+                        _roleLabels[food.brief.dishRole] ?? food.brief.dishRole,
+                      ),
+                    ),
+                    DataCell(Text(food.brief.category)),
+                    DataCell(
+                      Text(
+                        food.brief.kcal <= 0
+                            ? '—'
+                            : food.brief.kcal.toStringAsFixed(0),
+                      ),
+                    ),
+                    DataCell(
+                      food.isActive
+                          ? const Text('Đang bật')
+                          : const _Chip(text: 'Đã tắt', muted: true),
+                    ),
+                    DataCell(
+                      food.missingNutrients.isEmpty
+                          ? const Text('—')
+                          : Wrap(
+                              spacing: 6,
+                              children: [
+                                for (final key in food.missingNutrients)
+                                  _Chip(text: _labelFor(key)),
+                              ],
+                            ),
+                    ),
+                    DataCell(
+                      TextButton(
+                        onPressed: () async {
+                          final changed = await _EditFoodSheet.open(
+                            context,
+                            food,
+                          );
+                          if (changed == true) onEdited();
+                        },
+                        child: const Text('Sửa'),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -254,12 +267,26 @@ class _EditFoodSheet extends StatefulWidget {
 
   final AdminFood food;
 
+  /// A dialog, not a sheet dragged up from the bottom edge.
+  ///
+  /// A bottom sheet is a thumb's gesture — it belongs on a phone. On a
+  /// wide window it also hides its own save button below the fold, which
+  /// is how this was found: the form opened and the button was not even
+  /// built, let alone reachable.
   static Future<bool?> open(BuildContext context, AdminFood food) =>
-      showModalBottomSheet<bool>(
+      showDialog<bool>(
         context: context,
-        isScrollControlled: true,
-        backgroundColor: AppColors.background,
-        builder: (_) => _EditFoodSheet(food: food),
+        builder: (_) => Dialog(
+          backgroundColor: AppColors.background,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 32,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: _EditFoodSheet(food: food),
+          ),
+        ),
       );
 
   @override
@@ -273,6 +300,15 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
   String? _message;
   bool _stale = false;
 
+  /// The dish as the server holds it, read once when the form opens.
+  ///
+  /// Everything the save sends comes from here. The list element this form
+  /// was opened from carries only energy and serving size -- §7.5.1's
+  /// shape -- and §7.11.2 replaces the whole dish, so saving from the list
+  /// element alone would write `0` over the macros and delete every tag.
+  AdminFoodDetail? _detail;
+  ApiFailure? _loadError;
+
   @override
   void initState() {
     super.initState();
@@ -280,6 +316,46 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
       _fields[f.key] = TextEditingController();
     }
   }
+
+  bool _loadStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Not `initState`: reading the session is an inherited-widget lookup,
+    // and Flutter forbids one before `initState` has returned. Guarded,
+    // because this runs again whenever an ancestor changes.
+    if (_loadStarted) return;
+    _loadStarted = true;
+    _load();
+  }
+
+  Future<void> _load() async {
+    final api = SessionScope.of(context).admin;
+    if (api == null) return;
+    setState(() => _loadError = null);
+    try {
+      final detail = await api.foodDetail(widget.food.brief.id);
+      if (!mounted) return;
+      setState(() {
+        _detail = detail;
+        // Fill every field, not only the empty ones: an administrator
+        // correcting purine needs to SEE that protein is 6.4, both to know
+        // the dish is otherwise complete and because that figure is about
+        // to be sent back.
+        for (final f in _editable) {
+          final value = detail.nutrition[f.key];
+          _fields[f.key]!.text = value == null ? '' : _trim(value);
+        }
+      });
+    } on ApiFailure catch (failure) {
+      if (mounted) setState(() => _loadError = failure);
+    }
+  }
+
+  /// `6.4` not `6.400000000000001`, and `220` not `220.0`.
+  static String _trim(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
 
   @override
   void dispose() {
@@ -291,15 +367,21 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
 
   Future<void> _save() async {
     final api = SessionScope.of(context).admin;
-    if (api == null) return;
+    final detail = _detail;
+    if (api == null || detail == null) return;
 
-    // Only what was typed. An empty field means "leave it as it is", not
-    // "set it to null" — a form that cleared every untouched column would
-    // undo the figures someone else filled in.
-    final nutrition = <String, double?>{};
+    // Read-modify-write, and it has to be: §7.11.2 REPLACES the dish.
+    // Start from what the server holds, lay the typed figures over it, and
+    // send the result whole. An empty field means the column stays empty,
+    // which is why `null` is written rather than the key dropped -- see
+    // `AdminApi.updateFood`.
+    final nutrition = Map<String, double?>.of(detail.nutrition);
     for (final f in _editable) {
       final raw = _fields[f.key]!.text.trim().replaceAll(',', '.');
-      if (raw.isEmpty) continue;
+      if (raw.isEmpty) {
+        nutrition[f.key] = null;
+        continue;
+      }
       final value = double.tryParse(raw);
       if (value == null) {
         setState(() => _message = '${f.label}: không phải một con số.');
@@ -308,15 +390,31 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
       nutrition[f.key] = value;
     }
 
+    // Energy is `NOT NULL` and the one figure the endpoint refuses to do
+    // without. Saying so here beats a 400 that names `nutrition.Calories`.
+    if (nutrition['calories'] == null) {
+      setState(() => _message = 'Năng lượng không được để trống.');
+      return;
+    }
+
     setState(() {
       _saving = true;
       _message = null;
     });
     try {
       final result = await api.updateFood(
-        widget.food.brief.id,
-        isActive: _isActive == widget.food.isActive ? null : _isActive,
-        nutrition: nutrition.isEmpty ? null : nutrition,
+        detail.id,
+        name: detail.name,
+        categoryId: detail.categoryId,
+        dishRole: detail.dishRole,
+        servingSizeG: detail.servingSizeG ?? 100,
+        spiceLevel: detail.spiceLevel,
+        description: detail.description,
+        isActive: _isActive,
+        nutrition: nutrition,
+        // Sent back exactly as they came. Omitting them would clear the
+        // dish's tag set, allergen tags included.
+        tagIds: detail.tagIds,
       );
       if (!mounted) return;
       setState(() => _stale = result.featureVectorStale);
@@ -333,126 +431,199 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
   @override
   Widget build(BuildContext context) {
     final missing = widget.food.missingNutrients.toSet();
+
+    // Nothing is editable until the dish has been read. Showing the fields
+    // first would invite someone to type into a form that is about to be
+    // overwritten by the load -- and to save a body built from nothing.
+    if (_loadError case final ApiFailure failure) {
+      return Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Không đọc được món này',
+              style: const TextStyle(
+                fontSize: 17,
+                color: AppColors.textPrimary,
+                fontVariations: [FontVariation('wght', 700)],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              failure.message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13.5,
+                height: 1.45,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Sửa được thì phải đọc được trước: bản ghi này thay toàn bộ '
+              'món, nên gửi đi mà thiếu số liệu cũ là xóa mất chúng.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.45,
+                color: AppColors.textTertiary,
+              ),
+            ),
+            const SizedBox(height: 18),
+            OutlinedButton(onPressed: _load, child: const Text('Thử lại')),
+          ],
+        ),
+      );
+    }
+    if (_detail == null) {
+      return const Padding(
+        padding: EdgeInsets.all(44),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.85,
-        builder: (_, controller) => ListView(
-          controller: controller,
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-          children: [
-            Text(
-              widget.food.brief.name,
-              style: const TextStyle(
-                fontSize: 19,
-                color: AppColors.textPrimary,
-                fontVariations: [FontVariation('wght', 800)],
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (_stale) ...[
-              const _Notice(
-                title: 'Vector đặc trưng của món đã cũ',
-                body: 'Bảy trong hai mươi chiều lấy thẳng từ các cột vừa '
-                    'sửa, nên vector đang lưu không còn mô tả món này nữa. '
-                    'Phải dựng lại trước lần sinh thực đơn kế tiếp — bỏ qua '
-                    'thì mô hình chấm điểm món bằng những con số nó không '
-                    'còn mang, và không có lỗi nào được báo.',
-              ),
-              const SizedBox(height: 16),
-            ],
-            if (_message != null) ...[
-              _Notice(title: 'Chưa lưu được', body: _message!),
-              const SizedBox(height: 16),
-            ],
-            AppCard(
-              title: 'Số liệu dinh dưỡng, cho một suất',
-              child: Column(
-                children: [
-                  for (final f in _editable)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: TextField(
-                        controller: _fields[f.key],
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
+      // The fields scroll; the footer does not. A save button that has to
+      // be scrolled to is a save button somebody will not find — and in a
+      // form whose whole purpose is to fill in missing figures, the thing
+      // that commits them should never leave the screen.
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              children: [
+                Text(
+                  widget.food.brief.name,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    color: AppColors.textPrimary,
+                    fontVariations: [FontVariation('wght', 800)],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (_stale) ...[
+                  const _Notice(
+                    title: 'Vector đặc trưng của món đã cũ',
+                    body:
+                        'Bảy trong hai mươi chiều lấy thẳng từ các cột vừa '
+                        'sửa, nên vector đang lưu không còn mô tả món này nữa. '
+                        'Phải dựng lại trước lần sinh thực đơn kế tiếp — bỏ qua '
+                        'thì mô hình chấm điểm món bằng những con số nó không '
+                        'còn mang, và không có lỗi nào được báo.',
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (_message != null) ...[
+                  _Notice(title: 'Chưa lưu được', body: _message!),
+                  const SizedBox(height: 16),
+                ],
+                AppCard(
+                  title: 'Số liệu dinh dưỡng, cho một suất',
+                  child: Column(
+                    children: [
+                      for (final f in _editable)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: TextField(
+                            controller: _fields[f.key],
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: f.label,
+                              suffixText: f.unit,
+                              // The gap is named in the field itself, so the
+                              // one that needs filling in is obvious without
+                              // reading the chips above.
+                              helperText: missing.contains(f.missing)
+                                  ? 'Đang trống — bộ lọc an toàn bỏ qua món này'
+                                  : 'Để trống thì giữ nguyên giá trị cũ',
+                              helperMaxLines: 2,
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
                         ),
-                        decoration: InputDecoration(
-                          labelText: f.label,
-                          suffixText: f.unit,
-                          // The gap is named in the field itself, so the
-                          // one that needs filling in is obvious without
-                          // reading the chips above.
-                          helperText: missing.contains(f.missing)
-                              ? 'Đang trống — bộ lọc an toàn bỏ qua món này'
-                              : 'Để trống thì giữ nguyên giá trị cũ',
-                          helperMaxLines: 2,
-                          border: const OutlineInputBorder(),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                AppCard(
+                  // A `Row` and a bare `Switch`, not a `SwitchListTile`:
+                  // `ListTile` paints its background and ink on the nearest
+                  // `Material`, and `AppCard` is a `Container` with a colour of
+                  // its own, so the tile's ripple would be painted underneath
+                  // it and never seen. Flutter asserts on exactly this.
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Đang bật trong danh mục',
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: AppColors.textPrimary,
+                                fontVariations: [FontVariation('wght', 600)],
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Tắt thì món không được gợi ý nữa, nhưng những '
+                              'thực đơn và nhật ký đã có vẫn giữ nguyên.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                height: 1.4,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            AppCard(
-              // A `Row` and a bare `Switch`, not a `SwitchListTile`:
-              // `ListTile` paints its background and ink on the nearest
-              // `Material`, and `AppCard` is a `Container` with a colour of
-              // its own, so the tile's ripple would be painted underneath
-              // it and never seen. Flutter asserts on exactly this.
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Đang bật trong danh mục',
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: AppColors.textPrimary,
-                            fontVariations: [FontVariation('wght', 600)],
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Tắt thì món không được gợi ý nữa, nhưng những '
-                          'thực đơn và nhật ký đã có vẫn giữ nguyên.',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.4,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                      const SizedBox(width: 12),
+                      Switch(
+                        value: _isActive,
+                        onChanged: (v) => setState(() => _isActive = v),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Switch(
-                    value: _isActive,
-                    onChanged: (v) => setState(() => _isActive = v),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.border)),
+            ),
+            child: Column(
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _save,
+                    child: Text(_saving ? 'Đang lưu…' : 'Lưu'),
+                  ),
+                ),
+                if (_stale) ...[
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: const Text('Đã hiểu, đóng'),
                   ),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'Đang lưu…' : 'Lưu'),
-            ),
-            if (_stale) ...[
-              const SizedBox(height: 10),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Đã hiểu, đóng'),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

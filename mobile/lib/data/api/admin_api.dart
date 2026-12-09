@@ -332,6 +332,86 @@ class RuleImpact {
 }
 
 /// One catalogue dish as §7.11.1 lists it, with what it is missing.
+/// Everything `PUT /admin/foods/{id}` needs in order to change ONE thing.
+///
+/// §7.11.2 is a **full replacement**, not a patch: its body is §7.5.3's,
+/// every required field included, and the nutrition object replaces the
+/// whole row. Three columns the schema declares `NOT NULL` become `0` when
+/// they are left out, the rest become `NULL`, and `tagIds` replaces the tag
+/// set wholesale -- so a body without it DELETES every tag the dish has,
+/// allergen tags among them.
+///
+/// `GET /admin/foods` cannot supply any of that: its elements are §7.5.1's
+/// list shape, which carries only energy and serving size. So the form reads
+/// the dish from §7.5.2 first, fills every field with what is there, and
+/// sends the lot back with the one correction folded in. Anything less and
+/// a dish loses its figures, its description or -- worst -- the allergen
+/// tag that was keeping it away from somebody.
+class AdminFoodDetail {
+  const AdminFoodDetail({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.categoryId,
+    required this.dishRole,
+    required this.spiceLevel,
+    required this.servingSizeG,
+    required this.nutrition,
+    required this.tagIds,
+  });
+
+  factory AdminFoodDetail.fromJson(Map<String, dynamic> json) {
+    final nutrition = json['nutrition'] as Map<String, dynamic>? ?? const {};
+    final category = json['category'] as Map<String, dynamic>? ?? const {};
+
+    // Keyed by the name the REQUEST uses, so the form can hand the map
+    // straight back. Energy is the one that differs: `caloriesKcal` comes
+    // back, `calories` goes in.
+    double? num_(String key) => (nutrition[key] as num?)?.toDouble();
+    final figures = <String, double?>{
+      'calories': num_('caloriesKcal'),
+      'proteinG': num_('proteinG'),
+      'carbsG': num_('carbsG'),
+      'fatG': num_('fatG'),
+      'fiberG': num_('fiberG'),
+      'sugarG': num_('sugarG'),
+      'sodiumMg': num_('sodiumMg'),
+      'purineMg': num_('purineMg'),
+    };
+
+    return AdminFoodDetail(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      description: json['description'] as String?,
+      categoryId: category['id'] as String? ?? '',
+      dishRole: json['dishRole'] as String? ?? '',
+      spiceLevel: (json['spiceLevel'] as num?)?.toInt() ?? 0,
+      servingSizeG: (nutrition['servingSizeG'] as num?)?.toInt(),
+      nutrition: figures,
+      tagIds: [
+        for (final tag in (json['tags'] as List? ?? const []))
+          if ((tag as Map<String, dynamic>)['id'] case final num id)
+            id.toInt(),
+      ],
+    );
+  }
+
+  final String id;
+  final String name;
+  final String? description;
+  final String categoryId;
+  final String dishRole;
+  final int spiceLevel;
+  final int? servingSizeG;
+
+  /// Keyed as the request expects; a `null` value means the column is
+  /// genuinely empty, which is the thing the form exists to fix.
+  final Map<String, double?> nutrition;
+
+  /// Sent back unchanged. Dropping one is how an allergen tag disappears.
+  final List<int> tagIds;
+}
+
 class AdminFood {
   const AdminFood({
     required this.brief,
@@ -466,26 +546,51 @@ class AdminApi {
   ///
   /// Refuses a dish owned by a user (`403`): an administrator edits the
   /// shared catalogue, not somebody's private data.
+  /// §7.11.1 gives the list; this gives the one dish, in full.
+  ///
+  /// It calls §7.5.2 rather than an administration endpoint, because the
+  /// group has none that returns a whole dish -- and §7.5.2 already carries
+  /// every field §7.11.2 requires back, tags included. The one field it adds
+  /// that does not belong to an administrator (`isSafeForUser`, measured
+  /// against the CALLER's own profile) is simply not read here.
+  Future<AdminFoodDetail> foodDetail(String id) async {
+    final json = await _client.get('/foods/$id');
+    return parsed(() => AdminFoodDetail.fromJson(json));
+  }
+
+  /// §7.11.2 — replace one dish.
+  ///
+  /// Every argument is required, and that is the endpoint's shape, not a
+  /// precaution: the body replaces the dish. Leaving `tagIds` out removes
+  /// every tag; leaving a macro out writes `0` over whatever was there.
+  /// Build the arguments from [foodDetail], never from a list element.
   Future<({AdminFood food, bool featureVectorStale})> updateFood(
     String id, {
-    String? name,
-    String? categoryId,
-    String? dishRole,
-    int? servingSizeG,
-    int? spiceLevel,
-    bool? isActive,
-    Map<String, double?>? nutrition,
+    required String name,
+    required String categoryId,
+    required String dishRole,
+    required int servingSizeG,
+    required int spiceLevel,
+    required bool isActive,
+    required Map<String, double?> nutrition,
+    required List<int> tagIds,
+    String? description,
   }) async {
     final json = await _client.put(
       '/admin/foods/$id',
       body: {
-        'name': ?name,
-        'categoryId': ?categoryId,
-        'dishRole': ?dishRole,
-        'servingSizeG': ?servingSizeG,
-        'spiceLevel': ?spiceLevel,
-        'isActive': ?isActive,
-        'nutrition': ?nutrition,
+        'name': name,
+        'categoryId': categoryId,
+        'dishRole': dishRole,
+        'servingSizeG': servingSizeG,
+        'spiceLevel': spiceLevel,
+        'isActive': isActive,
+        'description': ?description,
+        'tagIds': tagIds,
+        // Null-valued keys are kept on purpose: a column the dish really
+        // has no figure for must go back as `null`, not be dropped, or the
+        // read-modify-write below stops being faithful.
+        'nutrition': nutrition,
       },
     );
     return parsed(

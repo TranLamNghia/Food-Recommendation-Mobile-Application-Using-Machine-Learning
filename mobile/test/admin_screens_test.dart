@@ -10,7 +10,7 @@ import 'package:nutrition_app/core/theme/app_theme.dart';
 import 'package:nutrition_app/data/api/api_client.dart';
 import 'package:nutrition_app/data/models/health_profile.dart';
 import 'package:nutrition_app/data/session.dart';
-import 'package:nutrition_app/features/account/account_settings_screen.dart';
+import 'package:nutrition_app/features/admin/admin_shell.dart';
 import 'package:nutrition_app/features/admin/admin_foods_screen.dart';
 import 'package:nutrition_app/features/admin/admin_rules_screen.dart';
 import 'package:nutrition_app/features/admin/admin_users_screen.dart';
@@ -197,7 +197,42 @@ final _conditions = [
   },
 ];
 
-AppSession _signedIn(String role) => AppSession(
+/// §7.5.2 for the dish the catalogue tests edit.
+///
+/// Complete except `sugarG` and `purineMg` -- the two `missingNutrients`
+/// the list element reports -- and carrying one allergen tag, so a save
+/// built from the list element alone would be caught twice over: it would
+/// zero `proteinG` and delete tag 7.
+const _foodDetail = <String, dynamic>{
+  'id': 'f1',
+  'ownerId': null,
+  'name': 'Cháo trai',
+  'description': 'Công thức: trai 60g + gạo 70g',
+  'category': {'id': 'c1', 'name': 'Món nước'},
+  'dishRole': 'main',
+  'spiceLevel': 1,
+  'nutrition': {
+    'servingSizeG': 400,
+    'caloriesKcal': 207.0,
+    'proteinG': 11.4,
+    'carbsG': 30.2,
+    'fatG': 4.1,
+    'fiberG': 1.2,
+    'sugarG': null,
+    'sodiumMg': 480.0,
+    'purineMg': null,
+  },
+  'tags': [
+    {'id': 7, 'nameVi': 'Hải sản', 'tagType': 'allergen'},
+  ],
+  'isSafeForUser': true,
+  'warnings': <dynamic>[],
+};
+
+AppSession _signedIn(
+  String role, {
+  void Function(Map<String, dynamic> body)? onPutFood,
+}) => AppSession(
   api: ApiClient(
     baseUrl: 'http://localhost:5055/api/v1',
     httpClient: MockClient((request) async {
@@ -216,7 +251,8 @@ AppSession _signedIn(String role) => AppSession(
           jsonEncode({
             'error': {
               'code': 'RULE_TOO_RESTRICTIVE',
-              'message': 'Quy tắc này làm cạn vai trò món main, nên Bước 4 '
+              'message':
+                  'Quy tắc này làm cạn vai trò món main, nên Bước 4 '
                   'không dựng nổi thực đơn. Chưa lưu.',
             },
           }),
@@ -225,6 +261,44 @@ AppSession _signedIn(String role) => AppSession(
         );
       }
       if (path.contains('/admin/foods/')) {
+        // §7.11.2 REPLACES the dish, so the mock refuses a partial body
+        // exactly as the server does -- the same `400 VALIDATION_FAILED`,
+        // field for field. A mock that accepted anything is what let the
+        // console ship a save button that had never once worked: it sent
+        // `{"nutrition": {...}}` and nothing else, and the real endpoint
+        // answered 400 every time.
+        final body =
+            jsonDecode(request.body) as Map<String, dynamic>? ?? const {};
+        const required = [
+          'name',
+          'categoryId',
+          'dishRole',
+          'servingSizeG',
+          'isActive',
+          'nutrition',
+          // Not required by the endpoint's attributes, but its absence
+          // DELETES every tag the dish has. For the purposes of this
+          // suite, forgetting it is a failure.
+          'tagIds',
+        ];
+        onPutFood?.call(body);
+        final absent = [for (final k in required) if (!body.containsKey(k)) k];
+        if (absent.isNotEmpty ||
+            (body['nutrition'] as Map?)?['calories'] == null) {
+          return http.Response(
+            jsonEncode({
+              'error': {
+                'code': 'VALIDATION_FAILED',
+                'message': 'Dữ liệu gửi lên không hợp lệ',
+                'details': [
+                  for (final k in absent) {'field': k, 'message': 'Thiếu $k'},
+                ],
+              },
+            }),
+            400,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
         return _json({
           'food': (_foodsPage['items'] as List).first,
           // The whole point of §7.11.2's answer: the edit moved a column
@@ -232,6 +306,9 @@ AppSession _signedIn(String role) => AppSession(
           'featureVectorStale': true,
         });
       }
+      // §7.5.2, which the edit form reads before it will let anyone type:
+      // the list element it was opened from carries no figures at all.
+      if (path.contains('/foods/')) return _json(_foodDetail);
       if (path.endsWith('/foods')) {
         return _json({
           'items': <dynamic>[],
@@ -248,15 +325,20 @@ AppSession _signedIn(String role) => AppSession(
 
 Widget _app(AppSession session, Widget home) => SessionScope(
   session: session,
-  child: MaterialApp(theme: AppTheme.light, home: home),
+  // The views carry no `Scaffold` of their own — `AdminShell` owns
+  // the frame — so a test mounting one supplies it here.
+  child: MaterialApp(
+    theme: AppTheme.light,
+    home: Scaffold(body: SafeArea(child: home)),
+  ),
 );
 
 void main() {
-  group('who sees the administration screens', () {
-    /// The role comes from §7.1.4 and decides one thing: whether a row is
-    /// drawn. It grants nothing — `AdminOnlyAttribute` reads the token's
-    /// own claim on every §7.11 call.
-    testWidgets('an ordinary account is offered nothing', (tester) async {
+  group('who sees the console', () {
+    /// The role comes from §7.1.4 and decides one thing: whether the
+    /// console opens. It grants nothing — `AdminOnlyAttribute` reads the
+    /// token's own claim on every §7.11 call.
+    testWidgets('an ordinary account is refused, and told why', (tester) async {
       final session = _signedIn('user');
       await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
 
@@ -267,34 +349,71 @@ void main() {
         reason: 'an ordinary account was handed the admin endpoints',
       );
 
-      await tester.pumpWidget(_app(session, const AccountSettingsScreen()));
+      await tester.pumpWidget(
+        SessionScope(
+          session: session,
+          child: const MaterialApp(home: AdminShell()),
+        ),
+      );
       await tester.pumpAndSettle();
-      expect(find.text('Quản trị'), findsNothing);
+
+      expect(
+        find.text('Tài khoản này không có quyền quản trị'),
+        findsOneWidget,
+      );
+      expect(find.text('Số liệu'), findsNothing);
     });
 
-    testWidgets('an administrator is', (tester) async {
+    testWidgets('an administrator gets the rail and the first view', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(2400, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
       final session = _signedIn('admin');
       await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
 
-      expect(session.isAdmin, isTrue);
-      expect(session.admin, isNotNull);
-
-      await tester.pumpWidget(_app(session, const AccountSettingsScreen()));
+      await tester.pumpWidget(
+        SessionScope(
+          session: session,
+          child: const MaterialApp(home: AdminShell()),
+        ),
+      );
       await tester.pumpAndSettle();
-      expect(find.text('Quản trị'), findsOneWidget);
-      expect(find.text('Số liệu hệ thống'), findsOneWidget);
+
+      // Four destinations down the rail, and the signed-in address under
+      // the title so nobody edits the catalogue as the wrong person.
+      for (final label in const [
+        'Số liệu',
+        'Danh mục món',
+        'Tài khoản',
+        'Bệnh lý',
+      ]) {
+        expect(find.text(label), findsWidgets, reason: label);
+      }
+      expect(find.text('quantri@example.com'), findsOneWidget);
     });
 
-    /// Signing out must take it away, or the next account inherits an entry
-    /// point it has no right to.
-    testWidgets('signing out takes it away', (tester) async {
-      final session = _signedIn('admin');
-      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
-      expect(session.isAdmin, isTrue);
+    /// Not signed in at all is a third state, and it is a sign-in card —
+    /// there is no registering here and nowhere else to go.
+    testWidgets('a visitor gets a sign-in card, not a blank page', (
+      tester,
+    ) async {
+      final session = AppSession();
+      await tester.pumpWidget(
+        SessionScope(
+          session: session,
+          child: const MaterialApp(home: AdminShell()),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-      session.signOut();
-      expect(session.isAdmin, isFalse);
-      expect(session.admin, isNull);
+      expect(find.text('Trang quản trị'), findsOneWidget);
+      expect(
+        find.text('Chỉ dành cho tài khoản có vai trò quản trị.'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -305,24 +424,25 @@ void main() {
     testWidgets('opens on the dishes the safety filter has to skip', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.physicalSize = const Size(2400, 1600);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
 
       final session = _signedIn('admin');
       await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
 
-      await tester.pumpWidget(_app(session, const AdminFoodsScreen()));
+      await tester.pumpWidget(_app(session, const AdminFoodsView()));
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('611 món đang bị bộ lọc an toàn bỏ qua'),
+        find.textContaining('611 món trong danh mục thiếu số liệu'),
         findsOneWidget,
       );
       expect(find.text('Cháo trai'), findsOneWidget);
       // Each missing column is named, not just counted.
-      expect(find.text('Thiếu purin'), findsOneWidget);
-      expect(find.text('Thiếu đường'), findsOneWidget);
+      expect(find.text('THIẾU'), findsOneWidget);
+      expect(find.text('purin'), findsOneWidget);
+      expect(find.text('đường'), findsOneWidget);
     });
 
     /// §7.11.2 answers `featureVectorStale` and the screen must SAY so.
@@ -332,17 +452,19 @@ void main() {
     testWidgets('saving an edit reports that the feature vector is stale', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.physicalSize = const Size(2400, 1600);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
 
       final session = _signedIn('admin');
       await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
 
-      await tester.pumpWidget(_app(session, const AdminFoodsScreen()));
+      await tester.pumpWidget(_app(session, const AdminFoodsView()));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Cháo trai'));
+      await tester.ensureVisible(find.text('Sửa'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sửa'));
       await tester.pumpAndSettle();
 
       // The field for the gap says what the gap means, there in the form.
@@ -363,23 +485,119 @@ void main() {
     });
   });
 
+    /// The form must READ the dish before it will let anyone type.
+    ///
+    /// §7.11.1's elements are §7.5.1's list shape: energy and serving size,
+    /// nothing else. Opening a replace-the-whole-dish form on that is how
+    /// `proteinG` becomes 0 and an allergen tag disappears.
+    testWidgets('the form shows the figures the dish already has', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(2400, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      final session = _signedIn('admin');
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, const AdminFoodsView()));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sửa'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sửa'));
+      await tester.pumpAndSettle();
+
+      // Filled from §7.5.2, not from the row that was clicked.
+      for (final figure in const ['11.4', '30.2', '4.1', '480']) {
+        expect(
+          find.text(figure),
+          findsOneWidget,
+          reason: 'không điền sẵn $figure từ §7.5.2',
+        );
+      }
+      // And the two genuinely empty columns stay empty: that is the gap
+      // the screen exists to close, not a figure to invent.
+      expect(find.textContaining('Đang trống'), findsWidgets);
+    });
+
+    /// The save must carry the whole dish, because §7.11.2 replaces it.
+    ///
+    /// This is the check that was missing when the console shipped a save
+    /// button that answered 400 every time: the mock took any body at all.
+    testWidgets('saving sends every field, tags included', (tester) async {
+      tester.view.physicalSize = const Size(2400, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      Map<String, dynamic>? sent;
+      final session = _signedIn('admin', onPutFood: (body) => sent = body);
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, const AdminFoodsView()));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sửa'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sửa'));
+      await tester.pumpAndSettle();
+
+      // Fill in one of the two gaps and save.
+      await tester.enterText(find.byType(TextField).at(5), '2.5');
+      await tester.ensureVisible(find.text('Lưu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lưu'));
+      await tester.pumpAndSettle();
+
+      final body = sent;
+      expect(body, isNotNull, reason: 'không gửi gì cả');
+      expect(body!['name'], 'Cháo trai');
+      expect(body['categoryId'], 'c1');
+      expect(body['dishRole'], 'main');
+      expect(body['servingSizeG'], 400);
+      expect(body['spiceLevel'], 1);
+
+      // The one that matters most: the dish keeps its allergen tag. A body
+      // without `tagIds` clears the tag table for this dish, and nothing
+      // anywhere reports it.
+      expect(
+        body['tagIds'],
+        [7],
+        reason: 'nhãn dị nguyên bị bỏ khỏi thân — lưu là xóa mất nó',
+      );
+
+      final nutrition = body['nutrition'] as Map<String, dynamic>;
+      expect(nutrition['calories'], 207);
+      // Untouched figures go back as they were, not as 0.
+      expect(nutrition['proteinG'], 11.4);
+      expect(nutrition['carbsG'], 30.2);
+      expect(nutrition['sodiumMg'], 480);
+      // The gap just filled in.
+      expect(nutrition['sugarG'], 2.5);
+      // The gap still open goes back as null, not 0: a 0 typed for "I do
+      // not know" is believed by the safety filter.
+      expect(nutrition.containsKey('purineMg'), isTrue);
+      expect(nutrition['purineMg'], isNull);
+    });
+
   group('the accounts screen', () {
     /// §7.11.3 sends no body measurement, no condition, no diary line, and
     /// the screen could not show them if it wanted to. What it does have to
     /// keep apart is "never measured" from "measured and carrying nothing".
     testWidgets('tells an unmeasured account from a cold one', (tester) async {
-      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.physicalSize = const Size(2400, 1600);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
 
       final session = _signedIn('admin');
       await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
 
-      await tester.pumpWidget(_app(session, const AdminUsersScreen()));
+      await tester.pumpWidget(_app(session, const AdminUsersView()));
       await tester.pumpAndSettle();
 
+      // A column each, so the eye can run down one of them.
       expect(find.text('Chưa có hồ sơ sở thích'), findsOneWidget);
-      expect(find.textContaining('Chuyển tiếp · 37 tín hiệu'), findsOneWidget);
+      expect(find.text('Chuyển tiếp'), findsOneWidget);
+      expect(find.text('37'), findsOneWidget);
+      // The account that has never been measured has no signal count at
+      // all — a dash, not a 0, which would read as "measured, found none".
+      expect(find.text('—'), findsWidgets);
       expect(find.text('Quản trị viên'), findsOneWidget);
     });
 
@@ -388,16 +606,21 @@ void main() {
     testWidgets('locking asks why, and says it is not a deletion', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.physicalSize = const Size(2400, 1600);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
 
       final session = _signedIn('admin');
       await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
 
-      await tester.pumpWidget(_app(session, const AdminUsersScreen()));
+      await tester.pumpWidget(_app(session, const AdminUsersView()));
       await tester.pumpAndSettle();
 
+      // The action is the last column of a table that scrolls sideways
+      // when the columns do not fit: bring it into view before tapping,
+      // or the tap lands on whatever is at that point.
+      await tester.ensureVisible(find.text('Khóa').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Khóa').first);
       await tester.pumpAndSettle();
 
@@ -415,14 +638,14 @@ void main() {
     /// ties it to `definitional`; there is no threshold on it to move. Only
     /// the nutrient limit opens.
     testWidgets('only a nutrient limit is editable', (tester) async {
-      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.physicalSize = const Size(2400, 1600);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
 
       final session = _signedIn('admin');
       await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
 
-      await tester.pumpWidget(_app(session, const AdminRulesScreen()));
+      await tester.pumpWidget(_app(session, const AdminRulesView()));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Natri (mg) ≤ 2000, cả ngày'), findsOneWidget);
@@ -438,14 +661,14 @@ void main() {
     testWidgets('a rule that empties a dish role is refused, not saved', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.physicalSize = const Size(2400, 1600);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
 
       final session = _signedIn('admin');
       await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
 
-      await tester.pumpWidget(_app(session, const AdminRulesScreen()));
+      await tester.pumpWidget(_app(session, const AdminRulesView()));
       await tester.pumpAndSettle();
 
       await tester.tap(find.textContaining('Natri (mg) ≤ 2000'));
@@ -478,7 +701,7 @@ void main() {
       await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
       session.profile.gender = Gender.male;
 
-      await tester.pumpWidget(_app(session, const AdminStatsScreen()));
+      await tester.pumpWidget(_app(session, const AdminStatsView()));
       await tester.pumpAndSettle();
 
       expect(find.text('50'), findsWidgets);
@@ -496,18 +719,13 @@ void main() {
       expect(find.textContaining('611 / 771 món thiếu'), findsOneWidget);
       expect(find.textContaining('BỎ QUA'), findsOneWidget);
       // `popularityUsable: false` is a conclusion, and it has to be said.
-      expect(
-        find.textContaining('Chưa tính từ tín hiệu thật'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Chưa tính từ tín hiệu thật'), findsOneWidget);
     });
 
     /// The seven keys are the ENUM's own. An earlier draft of the
     /// specification used names that are not in it, and a screen reading
     /// those would show every cell as 0 with nothing to report the mistake.
-    testWidgets('every signal source in the ENUM has a label', (
-      tester,
-    ) async {
+    testWidgets('every signal source in the ENUM has a label', (tester) async {
       tester.view.physicalSize = const Size(1080, 6000);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
@@ -515,7 +733,7 @@ void main() {
       final session = _signedIn('admin');
       await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
 
-      await tester.pumpWidget(_app(session, const AdminStatsScreen()));
+      await tester.pumpWidget(_app(session, const AdminStatsView()));
       await tester.pumpAndSettle();
 
       for (final label in const [
