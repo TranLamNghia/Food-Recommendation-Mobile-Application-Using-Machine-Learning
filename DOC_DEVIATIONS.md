@@ -929,6 +929,57 @@ Ghi lại để không sửa nhầm khi soát:
 
 ---
 
+### Máy chủ ghi, nhưng app phải đọc lại
+
+`PATCH /meal-plan-items/{id}` với `status = "eaten"` **tự tạo dòng nhật ký**
+— §7.6.6: "người dùng không phải nhập lại". Phía app, `markEaten` chỉ gọi
+endpoint rồi cập nhật ô trong thực đơn; danh sách `diary` không ai động tới.
+
+Màn nhật ký lại nạp đúng một lần:
+
+```dart
+void didChangeDependencies() {
+  if (_started) return;
+  _started = true;
+  _load();
+}
+```
+
+Tab dựng một lần rồi giữ sống, nên bấm "đã ăn" ở tab thực đơn rồi chuyển
+sang tab nhật ký thì `_load()` không chạy lại. Người dùng nhìn vào danh sách
+nạp từ lúc chưa ăn gì — **dòng nằm trong `food_diary` suốt, không ai đọc.**
+
+Máy móc để đọc đã có đủ: `AppSession.loadDiary`, `ensureDiaryCovers`,
+`DiaryApi.range` đều đúng và đều kiểm qua. Thiếu đúng một lời gọi:
+
+```dart
+if (result.diaryEntryCreated) {
+  await ensureDiaryCovers(_selectedDay, force: true);
+}
+```
+
+Đọc lại cả ngày thay vì tự dựng dòng từ response: máy chủ quyết định id,
+năng lượng sau khi nhân khẩu phần, và cả việc có tạo dòng hay không.
+`SessionScope` là `InheritedNotifier` nên `notifyListeners()` dựng lại mọi
+màn đang đọc — không cần màn nhật ký tự biết gì về chuyện này.
+
+Phép kiểm cũ **khẳng định chính cái lỗi**:
+
+```dart
+// No second write of its own.
+expect(session.diary, isEmpty);
+```
+
+Ý định đúng — `markEaten` không được POST thêm dòng thứ hai, vì hai dòng là
+đếm đôi bữa ăn trong mọi con số tuân thủ. Nhưng `isEmpty` đạt được vì lý do
+sai: rỗng không phải vì không ghi trùng, mà vì chưa bao giờ có ai đổ dữ liệu
+vào. Nay tách làm hai điều kiện: số `POST` đúng bằng 1, **và** danh sách phải
+có dòng đọc về.
+
+Cùng một họ với lỗi form sửa món ở mục trên: cả hai đều là **app tin vào bản
+sao cục bộ của mình thay vì hỏi lại máy chủ**, và cả hai đều lọt qua vì mock
+trả lời điều mà máy chủ thật không trả lời.
+
 ### §7.11.2 là **thay toàn bộ**, không phải sửa một phần
 
 Thân của `PUT /admin/foods/{id}` là thân của §7.5.3, nên nó mang cả món:
