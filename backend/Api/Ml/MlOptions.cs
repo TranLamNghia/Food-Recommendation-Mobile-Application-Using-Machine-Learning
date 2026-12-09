@@ -38,16 +38,30 @@ public sealed class MlOptions
     public string InternalKey { get; set; } = string.Empty;
 
     /// <summary>
-    /// 2 000 ms, which is the budget specification §8.1 states in prose:
-    /// "Backend đặt timeout 2 giây". Named here so the number lives in one
-    /// place instead of at each call site.
+    /// 5 000 ms. Specification §8.1 says two seconds in prose, and this is
+    /// a deliberate departure from it — see <c>DOC_DEVIATIONS.md</c>.
+    ///
+    /// <para>Two seconds is right for a service already warm, which is the
+    /// only kind this had while everything ran on one machine. On a hosting
+    /// platform the service is allowed to sleep when idle, and waking it
+    /// costs more than the whole budget: <c>load_active_model</c> in a cold
+    /// process measures 3.2 s. The first person to ask for a meal plan
+    /// after any quiet spell would be served a rule-based plan, and told
+    /// nothing, because degrading silently is what the budget is FOR.</para>
+    ///
+    /// <para>Five seconds is affordable here because the screen that waits
+    /// on this call says what it is doing — the app does not show a bare
+    /// spinner while a plan is built. It is not affordable everywhere: the
+    /// same budget covers calls made from screens with no such wait, and
+    /// those now degrade more slowly than they did. That trade is recorded
+    /// rather than hidden.</para>
     ///
     /// <para>The budget covers the WHOLE call, connect to last byte, and
-    /// there is no retry. A retry would make the worst case 4 s while the
-    /// user waits on a meal plan, and §8.1's answer to a slow service is to
-    /// stop asking, not to ask again.</para>
+    /// there is still no retry. A retry would make the worst case 10 s, and
+    /// §8.1's answer to a slow service is to stop asking, not ask again.
+    /// </para>
     /// </summary>
-    public int TimeoutMs { get; set; } = 2000;
+    public int TimeoutMs { get; set; } = 5000;
 
     /// <summary>
     /// Whether the ML service can be called at all. A separate flag from
@@ -87,6 +101,20 @@ public sealed class MlOptions
             key = Environment.GetEnvironmentVariable("ML_INTERNAL_KEY");
         }
         o.InternalKey = (key ?? string.Empty).Trim();
+
+        // The budget is readable from the environment because it has to be
+        // MEASURED where it runs, not where it was written. A platform's
+        // cold start is its own number, and finding it should not mean
+        // rebuilding and redeploying the backend to try a value.
+        var budget = configuration[$"{Section}:TimeoutMs"];
+        if (string.IsNullOrWhiteSpace(budget))
+        {
+            budget = Environment.GetEnvironmentVariable("ML_TIMEOUT_MS");
+        }
+        if (int.TryParse(budget, out var ms) && ms > 0)
+        {
+            o.TimeoutMs = ms;
+        }
 
         if (!o.BaseUrl.EndsWith('/'))
         {
