@@ -114,7 +114,7 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
             plan: p,
             summary: _summary,
           ),
-          (_, true, _) => const Center(child: CircularProgressIndicator()),
+          (_, true, _) => const _BuildingPlan(),
           // A refusal is shown as itself. `_NoPlan` says "there is no plan
           // yet", which for a user whose conditions leave no feasible day
           // would be the wrong story entirely.
@@ -124,6 +124,62 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
           ),
           _ => _NoPlan(complete: session.profile.isComplete),
         },
+      ),
+    );
+  }
+}
+
+/// What the screen shows while §7.6 is building the day.
+///
+/// **A spinner on its own was telling the user nothing.** Behind it runs the
+/// whole of step 4 — the safety filter, a score for every dish in the
+/// catalogue, then the assembly of four meals under the energy band and the
+/// per-condition thresholds — and since the week is built in one pass that is
+/// a second or two, not a blink. A bare circle for that long reads as "stuck"
+/// as easily as "working", and if the call then fails the user arrives at an
+/// error screen never having been told what was being attempted.
+///
+/// No progress bar, deliberately: the steps finish at times this side cannot
+/// predict, and a bar that jumps or stalls is worse than none. A sentence
+/// that names the work is honest and enough.
+class _BuildingPlan extends StatelessWidget {
+  const _BuildingPlan();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 34,
+              height: 34,
+              child: CircularProgressIndicator(strokeWidth: 3),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              'Đang dựng thực đơn cho bạn',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppColors.textPrimary,
+                fontVariations: const [FontVariation('wght', 700)],
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Lọc món theo hồ sơ sức khỏe, chấm điểm theo gu ăn, rồi ghép '
+              'bốn bữa cho vừa hạn mức năng lượng của ngày.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -158,5 +158,21 @@ public sealed class MeResponse
     /// </summary>
     public string PreferenceStage { get; init; } = "cold";
 
+    /// <summary>
+    /// <c>user</c> or <c>admin</c> — <c>users.role</c>.
+    ///
+    /// <para><b>Not in §7.1.4's response, and added because the app has no
+    /// other way to ask.</b> The role is a claim inside the access token,
+    /// which the client does not parse, so without this field a signed-in
+    /// administrator is indistinguishable from anyone else and the admin
+    /// screens have nothing to appear on.</para>
+    ///
+    /// <para>It grants nothing. Every §7.11 endpoint checks the token's own
+    /// claim through <c>AdminOnlyAttribute</c>, so a client that lied about
+    /// this value to itself would be refused at the first request. What it
+    /// decides is whether a menu entry is drawn.</para>
+    /// </summary>
+    public string Role { get; init; } = "user";
+
     public DateTime CreatedAt { get; init; }
 }

@@ -39,9 +39,8 @@ class AccountSettingsScreen extends StatelessWidget {
       if (!context.mounted) return;
       // The server refused the new name. Say so where the user is rather
       // than leaving the old one on screen with no explanation.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(failure.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failure.message)));
     }
   }
 
@@ -121,6 +120,13 @@ class AccountSettingsScreen extends StatelessWidget {
                 ),
               ),
             ),
+            // There is deliberately NO administration entry here. The
+            // four §7.11 screens live in their own web front end —
+            // `lib/main_admin.dart`, what the specification calls the
+            // "trang quản trị" — and they were briefly built into this
+            // screen by mistake. An administrator managing the catalogue
+            // or locking accounts should not be two taps from somebody's
+            // meal plan inside the app a user carries around.
             const SizedBox(height: 14),
             AppCard(
               padding: const EdgeInsets.fromLTRB(20, 8, 14, 8),

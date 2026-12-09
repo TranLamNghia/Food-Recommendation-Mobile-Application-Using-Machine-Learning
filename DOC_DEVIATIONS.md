@@ -11,7 +11,9 @@ Cập nhật 2026-12-07 cho nhánh `fix/feature-scale-and-app-metrics` —
 §7.6 đã đóng, §7 có thêm mục 10, mục 10 đổi số đo.
 Cập nhật 2026-12-07 cho nhánh `test/app-server-plan-and-diary` —
 §7 có thêm mục 12 → 14, mục 10 thêm ba dòng, §8 thêm một dòng.
-Cập nhật 2026-12-07 (tiếp) — §7 có thêm mục 15 và 16.
+Cập nhật 2026-12-07 (tiếp) — §7 có thêm mục 15, 16 và 17.
+Cập nhật 2026-12-08 cho nhánh `feat/admin-screens` — mục 5 thêm `role`,
+mục 7 thêm mục 18.
 
 `docs/` là tài liệu báo cáo và **không bị mã nguồn sửa**. File này gom lại mọi
 chỗ mã đã đi khác đặc tả, kèm lý do, để sửa tài liệu một lần thay vì sửa rải
@@ -310,6 +312,7 @@ Khóa cả `PUT` chứ không chỉ `DELETE`, vì nếu chỉ chặn xóa thì c
 | §7.5.1 `items[]` · §7.5.2 | — | thêm **`mark`** (`loved` · `blocked` · `null`) | Dấu trang món, và "không gợi ý món này nữa". Một trường **một giá trị** chứ không phải hai cờ, vì `user_food_marks` chỉ có một dòng cho mỗi (người, món): "để dành thử" và "đừng gợi ý nữa" loại trừ nhau |
 | §7.5.1 `excludeUnsafe` · §7.5.2 `isSafeForUser` | "món F1 cho phép" | **"món ăn được"** — món bị người dùng chặn vẫn `true` và vẫn tìm thấy được | Bộ lọc F1 giờ trừ cả món bị chặn, nên nếu hai trường này đi theo F1 thì chặn một món sẽ làm nó **mất khỏi ô tìm kiếm** — mà màn duy nhất bỏ chặn được lại phải tìm ra nó mới vào được. Chặn là chuyện *được gợi ý*, không phải chuyện *an toàn* |
 | §7.5.2 `warnings[]` | — | **không** chứa lý do `user_blocked` | `warnings` là cảnh báo y khoa, `isHard = true`. Trộn một lựa chọn sở thích vào đó khiến màn chi tiết nói ra một lý do sức khỏe mà hệ thống không có |
+| §7.1.4 | `{id, email, displayName, avatarUrl, onboardingCompletedAt, hasHealthProfile, preferenceStage, createdAt}` | thêm **`role`** (`user` · `admin`) | Vai trò nằm trong claim của access token, mà client **không giải mã JWT**. Không có trường này thì một quản trị viên đã đăng nhập không phân biệt được với người dùng thường, và bốn màn §7.11 không có chỗ nào hiện ra. Nó **không cấp quyền gì**: mọi endpoint §7.11 đọc claim trong chính token qua `AdminOnlyAttribute`, nên app tự nhận là admin sẽ bị `403` ở request đầu. Mặc định `user` để máy chủ cũ không gửi trường này thì app chỉ đơn giản là không hiện màn quản trị |
 | §7.7.5 | — | thêm **`conditionLimits[]`** | Ngưỡng theo ngày của bệnh lý đã khai, kèm còn lại bao nhiêu. Thẻ hạn mức ở màn thực đơn trước đó **không có đối tác server nào** — nó tự cộng từ dinh dưỡng từng món, mà một suất từ §7.6 chỉ mang năng lượng, nên online nó cộng ra gần như không gì. `null` ≠ `[]` — xem §7.7.5 ở mục 4 |
 
 ---
@@ -810,6 +813,83 @@ Ba khoảng hở **dữ liệu**, không phải mã:
     dòng `Access-Control-*`; origin lạ nhận `204` **không kèm dòng nào**,
     tức bị từ chối.
 
+
+17. **Màn chờ của thực đơn nay nói ra nó đang làm gì — đổi 2026-12-07.**
+
+    Trước: một `CircularProgressIndicator` trần giữa màn hình. Phía sau nó
+    chạy trọn Bước 4 — bộ lọc F1, chấm điểm cả danh mục, rồi ghép bốn bữa
+    dưới dải năng lượng và ngưỡng bệnh lý — và từ khi dựng **cả tuần một
+    lượt** thì đó là một tới hai giây, không còn là cái chớp mắt.
+
+    Một vòng tròn trơ trong ngần ấy thời gian đọc ra "đang treo" cũng dễ
+    như "đang chạy"; và nếu lệnh gọi hỏng thì người dùng rơi thẳng vào màn
+    lỗi mà chưa từng được cho biết hệ thống đang thử làm gì.
+
+    Nay có một câu nêu việc đang làm. **Không** có thanh tiến trình: các
+    bước kết thúc ở những thời điểm phía app không đoán được, và một thanh
+    nhảy giật hoặc đứng im còn tệ hơn là không có.
+
+    Đáng nói là app **đã có sẵn** một màn chờ làm tử tế — `CalculatingScreen`
+    của luồng khai hồ sơ, với năm dòng chữ luân phiên. Chỉ màn thực đơn là
+    bị bỏ quên.
+
+
+18. **Nhóm quản trị có giao diện — làm từ 2026-12-08.**
+
+    §10.2 xếp đợt 8 cuối vì "không có người dùng nào chờ", và tám endpoint
+    đã chạy từ 2026-12-06 mà không màn hình nào gọi. Nay làm giao diện,
+    lý do của tác giả: **hội đồng cần thấy hệ thống quản lý và dùng dữ
+    liệu ra sao**, không chỉ thấy nó trả JSON đúng.
+
+    Màn đầu — *Số liệu hệ thống* (§7.11.5 + §7.11.6) — dựng theo một
+    nguyên tắc: **báo chỗ trống to ngang báo tổng số**. Một màn chỉ hiện
+    "771 món" sẽ giấu đi đúng thứ quyết định được phép kết luận gì:
+
+    - `noProfile` **tách riêng** khỏi `cold`. Chưa có hồ sơ là chưa đo,
+      khác hẳn đã đo và chưa có tín hiệu nào.
+    - Khi `feedback` và `diary` đều bằng 0, màn nói thẳng rằng tập huấn
+      luyện **không có tín hiệu nào từ bữa ăn thật** — hai nguồn mang
+      trọng số 1.0 và 0.9.
+    - Món thiếu số liệu ghi rõ là bị bộ lọc an toàn **BỎ QUA**, không
+      phải coi là đạt.
+    - `popularityUsable: false` hiện thành một câu, không phải ô trống.
+
+    Bảy nhãn nguồn tín hiệu khớp **đúng ENUM** `ml_training_samples.source`,
+    có phép kiểm chốt. Bản đặc tả cũ từng viết `rating` và
+    `onboarding_swipe` — hai chuỗi không nằm trong ENUM — và màn đọc theo
+    sẽ hiện mọi ô bằng 0 mà không báo lỗi gì.
+
+    Ba màn còn lại, cùng một nguyên tắc — **nói ra cái giá, không chỉ
+    nói kết quả**:
+
+    - *Danh mục món* (§7.11.1 · §7.11.2) mở sẵn ở bộ lọc **thiếu số liệu**,
+      ghi rõ thiếu cột nào chứ không chỉ đếm, và ô để trống thì **giữ
+      nguyên** giá trị cũ chứ không ghi đè `null`. Lưu xong, nếu sửa trúng
+      cột mà vector đặc trưng dựa vào thì hiện cảnh báo `featureVectorStale`
+      — bảy trong hai mươi chiều lấy thẳng từ những cột đó.
+    - *Tài khoản* (§7.11.3 · §7.11.4) phân biệt **`stage == null`** ("chưa
+      có hồ sơ sở thích", tức chưa đo) với `cold` (đã đo, chưa có tín
+      hiệu). Khóa thì hỏi lý do, vì §7.11.4 đòi và vì **không cột nào lưu
+      nó** — nó đi vào nhật ký. Hộp thoại nói thẳng "đây là khóa, không
+      phải xóa", và `SELF_LOCK_FORBIDDEN` có câu riêng chỉ ra lối gỡ.
+    - *Bệnh lý và quy tắc* (§7.11.7 · §7.11.8) chỉ cho sửa **ngưỡng của
+      quy tắc số**. Quy tắc nhãn là phát biểu về **nghĩa** của bệnh lý và
+      `chk_rule_evidence` buộc nó ở mức `definitional`; không có ngưỡng nào
+      để dịch. Nút ghi "**Thử rồi lưu**", và kết quả phép thử hiện **số món
+      còn lại theo từng vai trò, vai trò ít nhất lên đầu** — tổng số giấu
+      mất điều quan trọng: 300 món còn lại mà không món `main` nào thì
+      không ghép nổi bữa trưa. `422 RULE_TOO_RESTRICTIVE` hiện **nguyên văn
+      câu của máy chủ**, không diễn giải lại.
+
+    Vai trò tới từ §7.1.4 (xem mục 5) và chỉ quyết định **có vẽ dòng menu
+    hay không**. `tools/make_admin.py` nâng/hạ quyền một tài khoản **đã
+    đăng ký**; nó không tạo tài khoản và không đặt mật khẩu, vì
+    `POST /auth/register` **cố ý** bỏ qua `role` trong body — một endpoint
+    cho phép người gọi tự chọn vai trò là toàn bộ câu chuyện phân quyền
+    gói trong một dòng. Công cụ cũng từ chối hạ quyền **quản trị viên cuối
+    cùng**: làm thế thì không ai còn mở được §7.11 và lối về duy nhất lại
+    là chính tệp đó.
+
 ---
 
 ## 8. Phần đã quyết và **không** lệch tài liệu
@@ -849,6 +929,86 @@ Ghi lại để không sửa nhầm khi soát:
 
 ---
 
+### §7.11.2 là **thay toàn bộ**, không phải sửa một phần
+
+Thân của `PUT /admin/foods/{id}` là thân của §7.5.3, nên nó mang cả món:
+`name`, `categoryId`, `dishRole`, `servingSizeG`, `isActive` đều bắt buộc,
+và `nutrition` **thay cả dòng**. Hệ quả nằm trong `AdminFoodController`:
+
+```csharp
+nutrition.ProteinG = n.ProteinG ?? 0;   // ba macro NOT NULL -> 0
+nutrition.SodiumMg = n.SodiumMg;        // phần còn lại      -> NULL
+db.FoodTags.RemoveRange(existing);      // tagIds bỏ qua     -> XÓA SẠCH
+```
+
+Dòng thứ ba là dòng đáng sợ nhất: một thân không có `tagIds` xóa **mọi nhãn**
+của món, nhãn dị nguyên trong đó. Món mất nhãn "Hải sản" vẫn chạy bình
+thường, chỉ là người dị ứng hải sản được gợi ý nó — không lỗi, không log.
+
+Mà §7.11.1 **không cấp nổi** những trường ấy: phần tử của nó là dạng danh
+sách của §7.5.1, chỉ có `caloriesKcal` và `servingSizeG`. Nên form sửa buộc
+phải **đọc trước, sửa, ghi cả**:
+
+1. Mở form → `GET /foods/{id}` (§7.5.2), lấy đủ số liệu, mô tả và `tags` có
+   `id`. Chưa đọc xong thì không cho gõ.
+2. Điền sẵn **mọi** ô, không riêng ô trống: người sửa purin cần thấy đạm
+   đang là 6.4, vừa để biết món đã đủ phần còn lại, vừa vì con số đó sắp
+   được gửi lại.
+3. Lưu → đặt số vừa gõ lên trên bản đã đọc, gửi nguyên thân, `tagIds` chép
+   lại y nguyên. Ô để trống gửi `null` chứ **không bỏ khóa**: bỏ khóa thì
+   bước đọc-sửa-ghi mất tính trung thực, còn gửi `0` thì bộ lọc an toàn tin
+   đó là số thật.
+
+Phiên bản đầu của console gửi đúng `{"nutrition": {...}}` và nhận
+`400 VALIDATION_FAILED` mọi lần — **nút Lưu chưa từng chạy**. Mười một phép
+kiểm vẫn xanh vì mock nhận mọi `PUT`. Nay mock từ chối thân thiếu trường
+đúng như máy chủ, và hai phép kiểm mới soát: form điền sẵn số liệu thật, và
+thân gửi đi còn `tagIds`.
+
+Một điểm dễ đọc nhầm, không phải lỗi: §7.11.1 **không áp bộ lọc F1 nào cả**.
+Không lọc thì nó trả đủ 771 món; 624 là bộ lọc `hasMissingNutrition=true` mà
+console mở sẵn. Việc bỏ qua món thiếu số liệu xảy ra ở **bước dựng thực đơn**,
+không phải ở danh sách này — câu chữ trên màn đã sửa để nói rõ chỗ đó.
+
+### Trang quản trị là một ứng dụng web riêng, không phải một tab trong app
+
+§7.11 gọi nó là "trang quản trị" ở bốn chỗ, và đó là đúng chữ: nhóm quản trị
+là **ngoại lệ duy nhất** của quy tắc "mọi endpoint chỉ thao tác trên dữ liệu
+của chính người đang đăng nhập". Một nhóm endpoint đọc và sửa dữ liệu người
+khác thì nên có cửa riêng, không phải nằm cách thực đơn của ai đó hai cú chạm
+trong app người dùng mang theo người.
+
+Nên có **hai điểm vào trên cùng một `lib/`**:
+
+| | |
+|---|---|
+| `mobile/lib/main.dart` | app người dùng — Android, iOS |
+| `mobile/lib/main_admin.dart` | trang quản trị — web |
+
+Dùng chung `data/api/admin_api.dart`, bốn view và toàn bộ `core/`; không có
+bản sao nào. App người dùng **không có** mục quản trị nào cả.
+
+```
+flutter run   -d chrome    -t lib/main_admin.dart
+flutter build web --release -t lib/main_admin.dart
+```
+
+Hai điều kéo theo:
+
+1. **`Program.cs` phải mở CORS cho origin của console.** Nó là một ứng dụng
+   trình duyệt thật, nên mọi lời gọi của nó bị trình duyệt hủy trước khi gửi
+   nếu origin không có trong danh sách. Đã thêm `8099` cạnh `8088` và `5173`,
+   vẫn chỉ trong nhánh `IsDevelopment()`.
+2. **Bố cục khác hẳn app.** `DataTable` nhiều cột cho tài khoản và danh mục,
+   thanh điều hướng 232 px, nội dung giới hạn 1180 px rồi căn giữa. Form sửa
+   là **hộp thoại** chứ không phải bottom sheet, và nút lưu ghim ở chân form:
+   một bottom sheet trên cửa sổ rộng đẩy chính nút lưu của nó xuống dưới mép,
+   không dựng tới.
+
+Vai trò vẫn không mở thêm gì: mỗi endpoint §7.11 tự kiểm `role` trong token.
+Trang này chỉ quyết định cái gì được vẽ. Tài khoản thường tới đúng địa chỉ
+console thì nhận một câu từ chối nói rõ lý do, không phải trang trắng.
+
 ## 9. Lược đồ đã đổi — ERD trong báo cáo thiếu
 
 Nhánh `feature/app-api-client` sửa CSDL để khớp những gì app hỏi mà server
@@ -880,7 +1040,7 @@ và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 g
 
 | Công cụ | Phủ cái gì |
 |---|---|
-| `tools/smoke_backend.py` | 702 phép kiểm · 47 endpoint, chạy thật trên CSDL. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
+| `tools/smoke_backend.py` | 708 phép kiểm · 47 endpoint, chạy thật trên CSDL. Gồm mục preflight CORS: `urllib` không gửi `Origin` và `flutter test` cũng không, nên không phép kiểm nào khác thấy được một origin bị bỏ sót. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
 | `tools/smoke_ml_api.py` | 227 phép kiểm · 10 endpoint nội bộ |
 | `tools/check_ml.py` | 287 phép kiểm hàm thuần, gồm mục 12 phân loại lý do F1 |
 | `tools/check_ml_e2e.py` | 213 phép kiểm trên CSDL nháp, gồm mục 7 đối chiếu `allowed_foods` với `exclusion_reasons` |
@@ -891,6 +1051,6 @@ và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 g
 | `mobile/test/live_plan_test.dart` | 11 phép kiểm §7.6 qua máy chủ thật. Bỏ qua khi không có `API_BASE_URL`, nên `flutter test` cả thư mục vẫn chạy offline |
 | `mobile/test/live_diary_test.dart` | 11 phép kiểm §7.7 + §7.8 qua máy chủ thật, cùng cách bỏ qua |
 | `mobile/test/live_account_test.dart` | 8 phép kiểm §7.1.3 · §7.1.5–7.1.7 · §7.2.4 · §7.5.3 · §7.9.1 · §7.10.1. Đọc mã đặt lại ra từ `.mail-outbox` đúng như `smoke_backend.py` |
-| `mobile/test` | 311 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
+| `mobile/test` | 327 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
 | `tools/gen_entities.py` | Đối chiếu entity C# với `db/schema.sql`, cả hai chiều |
 | `tools/test_schema_build.py` | Dựng lại `db/schema.sql` trên CSDL nháp và chốt số bảng / cột |

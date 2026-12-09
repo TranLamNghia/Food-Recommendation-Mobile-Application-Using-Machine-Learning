@@ -75,6 +75,22 @@ def call(method: str, path: str, body=None, token: str | None = None):
             return e.code, {"_raw": raw.decode("utf-8", "replace")[:300]}
 
 
+def preflight(path: str, origin: str, method: str = "POST"):
+    """Send a CORS preflight; returns `(status, allowed origin or None)`.
+
+    Not `call`: a preflight is an `OPTIONS` with no body and no token, and
+    what matters is a response HEADER rather than the JSON envelope.
+    """
+    req = urllib.request.Request(_base + path, method="OPTIONS")
+    req.add_header("Origin", origin)
+    req.add_header("Access-Control-Request-Method", method)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return r.status, r.headers.get("Access-Control-Allow-Origin")
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get("Access-Control-Allow-Origin")
+
+
 def check(label: str, passed: bool, detail: str = "") -> bool:
     global _checks
     _checks += 1
@@ -360,6 +376,14 @@ def run(args: argparse.Namespace, email: str) -> int:
            body and body.get("hasHealthProfile"), False)
     equals("preferenceStage is cold with no signals yet",
            body and body.get("preferenceStage"), "cold")
+    # Not in the published response of 7.1.4, and added because the app has
+    # no other way to ask: the role is a claim inside the access token,
+    # which the client does not parse. Without it a signed-in administrator
+    # is indistinguishable from anyone else and the 7.11 screens have
+    # nothing to appear on. It grants nothing -- `AdminOnlyAttribute` reads
+    # the token's own claim on every call.
+    equals("role is reported, and a fresh account is a plain user",
+           body and body.get("role"), "user")
 
     status, body = call("GET", "/auth/me")
     equals("401 without a token", status, 401)
@@ -3574,6 +3598,32 @@ def run(args: argparse.Namespace, email: str) -> int:
     sql("DELETE FROM condition_rules WHERE id = %s", (new_rule_id,))
     equals("the smoke rule is removed, so the table is as it was",
            sql("SELECT COUNT(*) FROM condition_rules")[0][0], rules_before)
+
+    # -- CORS for the browser front ends ----------------------------------
+    #
+    # The administration console is a real browser application served from
+    # its own origin, not a tab inside the app, so every call it makes is
+    # preceded by a preflight — and an origin missing from the policy makes
+    # the BROWSER cancel the request before it is sent. Nothing else in
+    # this suite would notice: `urllib` sends no `Origin`, and
+    # `flutter test` has none either. That is exactly how the console's own
+    # origin was left out of the list and found only by opening it.
+    print()
+    print("-- CORS preflight (dev only) " + "-" * 43)
+    for origin, what in (
+        ("http://127.0.0.1:8099", "the administration console"),
+        ("http://127.0.0.1:8088", "the app's web build"),
+    ):
+        status, allowed = preflight("/auth/login", origin)
+        check(f"preflight from {what} is answered", status in (200, 204),
+              f"status {status}")
+        equals(f"{what} is an allowed origin", allowed, origin)
+
+    # An origin nobody named gets no header at all, which is the browser's
+    # cue to refuse. A policy that answered every origin would be
+    # `AllowAnyOrigin()` wearing a list.
+    _, stranger = preflight("/auth/login", "http://evil.example")
+    equals("an origin not on the list gets no allow header", stranger, None)
 
     # -- Clean up ---------------------------------------------------------
     print()

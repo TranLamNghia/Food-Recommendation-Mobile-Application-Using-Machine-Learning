@@ -288,6 +288,7 @@ public sealed class AuthController(AppDbContext db, TokenService tokens)
             PreferenceStage = string.IsNullOrEmpty(found.Stage)
                 ? "cold"
                 : found.Stage,
+            Role = found.User.Role,
             CreatedAt = found.User.CreatedAt,
         });
     }
