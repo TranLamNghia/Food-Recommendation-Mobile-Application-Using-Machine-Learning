@@ -242,17 +242,38 @@ chứ không phải thứ dùng hằng ngày.
 
 **Chưa làm.** Và làm xong **phải đo lại**, không được coi là đã xử.
 
-### [ ] 3.2 Backend phải đọc cổng từ biến môi trường
+### [x] 3.2 Backend phải đọc cổng từ biến môi trường
 
-**Vấn đề:** nền tảng tự chọn cổng và báo qua biến `PORT`. Hiện backend nhận
-cổng qua `--urls` trên dòng lệnh. **Tôi đã kiểm: không có chỗ nào trong
-`Program.cs` đọc `PORT`.**
+**Xong 09/12.** Luật nằm trong `Api/Http/ListenAddress.cs` để phép kiểm với
+tới được, `Program.cs` chỉ gọi nó.
 
-Không sửa thì nền tảng gửi người dùng tới một cổng không ai nghe.
+```
+PORT=8080, không ai nói gì khác   → http://0.0.0.0:8080
+có --urls hoặc ASPNETCORE_URLS    → giữ nguyên, PORT bị bỏ qua
+PORT = 0, -1, 65536, "8080x"      → bỏ qua, giữ mặc định
+```
 
-### [ ] 3.3 ML service cũng vậy
+Trường hợp `PORT=0` là trường hợp đáng sợ nhất và dễ bỏ sót: `0.0.0.0:0`
+**không báo lỗi**, nó chiếm một cổng ngẫu nhiên. Dịch vụ khởi động, báo
+thành công, và không phục vụ ai. Một lỗi gõ trong trang cấu hình không được
+phép làm điều đó.
 
-`tools/run_ml_service.py` nhận `--port`. Chưa đọc biến `PORT`.
+11 phép kiểm mới, `dotnet test` 283.
+
+### [x] 3.3 ML service cũng vậy
+
+**Xong 09/12.** Kiểm bằng cách chạy thật, bốn trường hợp:
+
+```
+không có PORT (máy này)     → 127.0.0.1:8000     giữ nguyên như cũ
+PORT=7788                   → 0.0.0.0:7788       cổng nền tảng cấp
+PORT=7788 + --port 9000     → 0.0.0.0:9000       cờ gõ tay thắng
+PORT=7788 + --host 127.0.0.1→ 127.0.0.1:7788     cờ gõ tay thắng
+```
+
+Nó cũng tự đổi sang `0.0.0.0` khi thấy `PORT`: trong container,
+`localhost` là chính container, còn proxy chuyển tiếp thì ở ngoài — nghe
+loopback ở đó là không phục vụ ai.
 
 ### [ ] 3.4 Backend gọi ML bằng địa chỉ nào
 
@@ -342,22 +363,24 @@ Phải bằng 0.
 ## Thứ tự làm
 
 ```
-[x] 0.1  Railway
-[x] 1.1  MySQL online
+[x] 0.1  Railway                     [x] 1.3  771 món đã lên
+[x] 1.1  MySQL online                [x] 3.1  hạn chờ ML 5 giây
 [x] 1.2  25 bảng, khớp schema.sql
-[x] 3.1  hạn chờ ML 5 giây
+[x] 3.2  backend đọc PORT
+[x] 3.3  ML đọc PORT
+[x] ---  Dockerfile cho cả hai service
+[x] ---  mô hình gb-v6-2 đã vào kho mã
 
- ↓ TIẾP THEO
+ ↓ TIẾP THEO — toàn việc bấm nút trên Railway, không còn việc sửa mã
 
-[ ] 1.3  nạp 771 món          ← không có nó thì không sinh được thực đơn
-[ ] 1.4  quyết: có mang 50 tài khoản mô phỏng lên không   ← bạn quyết
-[ ] 2.2  sinh khóa, dán vào Variables của Railway
+[ ] 1.4  quyết: mang 50 tài khoản mô phỏng lên không   ← BẠN QUYẾT
+[ ] 2.2  sinh khóa, dán vào tab Variables
      │
-[ ] 3.2  backend đọc PORT      ← không sửa thì Railway gọi vào cổng rỗng
-[ ] 3.3  ML đọc PORT
+[ ] ---  tạo service "backend"   Root Directory = /   Dockerfile = backend/Dockerfile
+[ ] ---  tạo service "ml"        Root Directory = /   Dockerfile = ml/Dockerfile
 [ ] 3.4  ML_SERVICE_URL trỏ địa chỉ nội bộ Railway
      │
-[ ] 4.2  CORS bật ở production ← hiện TẮT HẲN ngoài Development
+[ ] 4.2  CORS bật ở production ← hiện TẮT HẲN ngoài Development, phải sửa mã
 [ ] 4.1  trang quản trị
 [ ] 4.3  HTTPS                 ← chặn 4.4
 [ ] 4.4  dựng lại app
@@ -365,13 +388,31 @@ Phải bằng 0.
 [ ] 5.x  kiểm
 ```
 
-**Ba việc tiếp theo, theo đúng thứ tự:**
+**Ba thứ chặn trong mã đã sửa xong.** Còn đúng một việc sửa mã phía trước:
+mục 4.2, bật CORS ở production. Phần còn lại là bấm nút trên Railway.
 
-1. **1.3** — chạy câu `SELECT COUNT(*)` ở mục 1.3 để biết CSDL có dữ liệu
-   chưa. Một phút, và nó quyết định mọi thứ sau đó.
-2. **3.2** — backend đọc `PORT`. Đây là thứ chặn cứng: không sửa thì dù mọi
-   thứ khác đúng, Railway vẫn gửi người dùng tới một cổng không ai nghe.
-3. **2.2** — sinh khóa và dán vào tab Variables.
+**Hai việc tiếp theo:**
+
+1. **1.4** — bạn quyết có mang 50 tài khoản mô phỏng lên không. Nó quyết
+   định mô hình có dữ liệu để học hay không, nên làm trước khi dựng service.
+2. **2.2** — sinh khóa, dán vào Variables.
+
+### Dựng service trên Railway — đọc trước khi bấm
+
+Cả hai service đặt **Root Directory = `/`**, không phải `backend/` hay `ml/`.
+
+Nghe ngược, nhưng đây là lý do: dịch vụ ML với tay ra `tools/` ngoài thư mục
+của nó, và `requirements.txt` nằm ở gốc kho mã. Trỏ root vào `ml/` là
+container khởi động, không import nổi, rồi chết. Mỗi service chỉ khác nhau ở
+**đường dẫn Dockerfile**:
+
+```
+service "backend"   Dockerfile Path = backend/Dockerfile
+service "ml"        Dockerfile Path = ml/Dockerfile
+```
+
+Tài liệu Railway có một bẫy đáng nhớ: tệp cấu hình **không thừa kế** Root
+Directory, phải ghi đường dẫn tuyệt đối.
 
 ---
 
