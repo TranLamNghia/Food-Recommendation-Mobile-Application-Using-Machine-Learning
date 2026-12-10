@@ -78,6 +78,14 @@ class AdminStatsView extends StatefulWidget {
 class _AdminStatsViewState extends State<AdminStatsView> {
   AdminUserStats? _users;
   AdminFoodStats? _foods;
+
+  /// Accounts whose email ends this way were loaded by
+  /// `tools/import_simulation.py`, never registered by anybody. The suffix
+  /// is the marker because it is the one the importer already writes --
+  /// `.invalid` is reserved by RFC 2606 precisely so that it can never be
+  /// a real address.
+  static const _simulatedEmailSuffix = '@local.invalid';
+  int? _simulatedUsers;
   ApiFailure? _error;
   bool _loading = true;
   bool _started = false;
@@ -106,8 +114,27 @@ class _AdminStatsViewState extends State<AdminStatsView> {
         to: to,
       );
       final foods = await api.foodStats();
+
+      // How many of those accounts are simulated. §7.11.5 reports a total
+      // and nothing about provenance, so the count comes from §7.11.3's
+      // own `q` filter instead -- one extra request, no change to the
+      // server, no departure from the specification.
+      //
+      // The reason it is asked at all: fifty of these accounts are not
+      // people. Their bodies come from `ObesityDataSet`, a published
+      // dataset three quarters of which is SMOTE-interpolated, and their
+      // tastes from `tools/gen_taste_vectors.py`. That is a documented
+      // method -- `ML_PIPELINE.md` §11.4, "dùng khi chưa có dữ liệu người
+      // thật" -- and documented methods survive being looked at. What
+      // does not survive is a screen reporting "51 người dùng" to someone
+      // who then asks who they are.
+      final simulated = await api.users(
+        query: _simulatedEmailSuffix,
+        pageSize: 1,
+      );
       if (mounted) {
         setState(() {
+          _simulatedUsers = simulated.totalItems;
           _users = users;
           _foods = foods;
         });
@@ -127,6 +154,7 @@ class _AdminStatsViewState extends State<AdminStatsView> {
       (_, _, final AdminUserStats u, final AdminFoodStats f) => _Body(
         users: u,
         foods: f,
+        simulated: _simulatedUsers,
         onRefresh: _load,
       ),
       _ => const SizedBox.shrink(),
@@ -138,11 +166,13 @@ class _Body extends StatelessWidget {
   const _Body({
     required this.users,
     required this.foods,
+    required this.simulated,
     required this.onRefresh,
   });
 
   final AdminUserStats users;
   final AdminFoodStats foods;
+  final int? simulated;
   final VoidCallback onRefresh;
 
   @override
@@ -153,7 +183,7 @@ class _Body extends StatelessWidget {
     // window in the first place.
     final twoUp = MediaQuery.of(context).size.width >= 820;
     final cards = <Widget>[
-      _UsersCard(stats: users),
+      _UsersCard(stats: users, simulated: simulated),
       _SignalsCard(stats: users),
       _CatalogueCard(stats: foods),
       _GapsCard(stats: foods),
@@ -196,9 +226,15 @@ class _Body extends StatelessWidget {
 }
 
 class _UsersCard extends StatelessWidget {
-  const _UsersCard({required this.stats});
+  const _UsersCard({required this.stats, required this.simulated});
 
   final AdminUserStats stats;
+
+  /// How many of [stats] are simulated, or `null` if it could not be
+  /// counted. Never silently treated as zero: "we did not ask" and
+  /// "we asked and the answer was none" are different claims, and only
+  /// one of them is safe to put on a screen.
+  final int? simulated;
 
   @override
   Widget build(BuildContext context) {
@@ -213,6 +249,14 @@ class _UsersCard extends StatelessWidget {
         children: [
           _Big(value: '$total', label: 'tài khoản'),
           const SizedBox(height: 4),
+          // Said here, on the same card as the total, because this is the
+          // number somebody will quote. A total that does not say what it
+          // is made of invites the question it cannot answer.
+          if (simulated case final int count when count > 0) ...[
+            const SizedBox(height: 10),
+            _Provenance(real: total - count, simulated: count),
+            const SizedBox(height: 10),
+          ],
           _Line(
             label: 'Đã hoàn tất khảo sát',
             value: '${stats.onboardingCompletionPct.toStringAsFixed(1)} %',
@@ -383,6 +427,91 @@ class _GapsCard extends StatelessWidget {
 }
 
 // ── Small pieces ──────────────────────────────────────────────────────
+
+/// Where the accounts came from, said on the card that counts them.
+///
+/// Fifty of them are not people. Their bodies are rows of
+/// `ObesityDataSet` -- a published dataset, three quarters of it
+/// SMOTE-interpolated -- and their tastes come from
+/// `tools/gen_taste_vectors.py`. `ML_PIPELINE.md` §11.4 states the method
+/// and the reason: there was no real-user data to train on yet.
+///
+/// That is a defensible method. What is not defensible is a screen
+/// reporting a total that reads as fifty-one people. The difference
+/// between the two is this widget — and it costs nothing, because the
+/// method was always going to be in the report anyway. A reader who
+/// learns it from the system trusts the system; one who learns it by
+/// asking does not.
+class _Provenance extends StatelessWidget {
+  const _Provenance({required this.real, required this.simulated});
+
+  final int real;
+  final int simulated;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+    decoration: BoxDecoration(
+      color: AppColors.surfaceMuted,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _Half(count: real, label: 'người thật', strong: true),
+            ),
+            Container(width: 1, height: 30, color: AppColors.border),
+            Expanded(
+              child: _Half(count: simulated, label: 'mô phỏng'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Hồ sơ mô phỏng lấy từ ObesityDataSet, khẩu vị sinh bằng '
+          'gen_taste_vectors.py — phương pháp ở ML_PIPELINE §11.4, dùng khi '
+          'chưa có dữ liệu người thật. Mô hình đang học từ nhóm này.',
+          style: TextStyle(
+            fontSize: 11.5,
+            height: 1.45,
+            color: AppColors.textTertiary,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Half extends StatelessWidget {
+  const _Half({required this.count, required this.label, this.strong = false});
+
+  final int count;
+  final String label;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        '$count',
+        style: TextStyle(
+          fontSize: 20,
+          color: strong ? AppColors.textPrimary : AppColors.textSecondary,
+          fontVariations: const [FontVariation('wght', 800)],
+        ),
+      ),
+      Text(
+        label,
+        style: const TextStyle(fontSize: 12, color: AppColors.textTertiary),
+      ),
+    ],
+  );
+}
 
 class _Big extends StatelessWidget {
   const _Big({required this.value, required this.label});
