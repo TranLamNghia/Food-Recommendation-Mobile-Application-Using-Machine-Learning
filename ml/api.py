@@ -70,6 +70,7 @@ from __future__ import annotations
 
 import hmac
 import os
+import contextlib
 import sys
 import threading
 import time
@@ -101,7 +102,12 @@ from ml.daily_limits import (  # noqa: E402
 from ml.features import FEATURE_VERSION, FeatureSpace, load_foods  # noqa: E402
 from ml.plan import PlanInputError, build_daily_plan  # noqa: E402
 from ml.rocchio import alpha, stage as stage_for  # noqa: E402
-from ml.serve import load_active_model, rebuild_profile, recommend  # noqa: E402
+from ml.serve import (  # noqa: E402
+    load_active_model,
+    rebuild_profile,
+    recommend,
+    warm_model,
+)
 from ml.survey import (  # noqa: E402
     DECK_DEFAULT,
     DECK_MAX,
@@ -720,10 +726,55 @@ def _run_training(job_id: str, request: TrainRequest) -> None:
 
 # ── The application ───────────────────────────────────────────────────
 
+@contextlib.asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Load the model before the first caller asks for it.
+
+    scikit-learn is not imported anywhere on the serving path. It enters
+    the process only when joblib unpickles the model, because the pickle
+    names its classes — and on a cold process that import measured **10.5
+    seconds**, against 52 ms to read the model file. Without this, the
+    first person to ask for a meal plan after a start waits for all of it,
+    and the backend gives up at five seconds and serves a rule-based plan
+    without saying so.
+
+    That used to be invisible because everything ran on one machine and
+    the process never stopped. A hosting platform lets an idle service
+    sleep, which makes "the first caller after a start" a person, over and
+    over.
+
+    Failure here is REPORTED, not raised. Having no active model is a
+    valid state — Stages 0 and 1 never ask for one — so a service that
+    refused to start without a model would take down the meal-plan path
+    for the users who need it least. `/health` answers `degraded` and says
+    why, which is the same answer it gave before.
+    """
+    try:
+        cn = connect(None)
+        try:
+            foods, _ = load_foods(cn)
+            reason = warm_model(cn, FeatureSpace.from_foods(foods))
+        finally:
+            cn.close()
+        print(
+            "ML Service: model ready"
+            if reason is None
+            else f"ML Service: starting WITHOUT a model — {reason}"
+        )
+    except Exception as exc:  # noqa: BLE001
+        # A database that is not up yet is the ordinary case on a platform
+        # where services start in parallel. Say so and serve: the first
+        # request will try again, slowly, which is worse than this and
+        # better than refusing to start at all.
+        print(f"ML Service: could not warm the model at start-up — {exc}")
+    yield
+
+
 app = FastAPI(
     title="ML Service — internal",
     description=__doc__,
     version=FEATURE_VERSION,
+    lifespan=lifespan,
 )
 
 

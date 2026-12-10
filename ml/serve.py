@@ -117,6 +117,40 @@ class ServingModel:
         return self.model.predict_proba(X)[:, 1]
 
 
+#: The model held between calls, keyed by what identifies it in the
+#: database: `(id, artifact_path)`. Read `_cached_model` only through
+#: `load_active_model`.
+#:
+#: Why a cache at all. `joblib.load` costs ~50 ms warm, which is not the
+#: reason — the reason is what the FIRST load drags in. scikit-learn is not
+#: imported anywhere on the serving path; it enters the process only when
+#: joblib unpickles the model, because the pickle names its classes. On a
+#: cold process that import measured **10.5 s**, against 52 ms to read the
+#: file itself. So the first caller after a start paid ten seconds while
+#: everyone after paid nothing, and on a platform that lets an idle service
+#: sleep, "the first caller after a start" is a person, repeatedly.
+#:
+#: Why keyed and not simply kept. `is_active` moves: an administrator
+#: retrains and activates another model, and a cache that never looked
+#: again would serve the old one forever with nothing to show for it. The
+#: key is re-read from the database on EVERY call — a few milliseconds —
+#: and only the unpickling is skipped.
+_cached_model: tuple[tuple[int, str], ServingModel] | None = None
+
+
+def warm_model(cn, space: FeatureSpace) -> str | None:
+    """Load the active model now, so the first request does not.
+
+    Returns `None` when a model is in hand, otherwise the reason there is
+    none. Called at application start-up — see `ml/api.py`. Having no model
+    is a valid state (Stages 0 and 1 never ask for one), so this reports
+    rather than raises: a service that refused to start without a model
+    would take down the meal-plan path for users who need no model at all.
+    """
+    _, reason = load_active_model(cn, space)
+    return reason
+
+
 def load_active_model(
     cn, space: FeatureSpace
 ) -> tuple[ServingModel | None, str | None]:
@@ -164,6 +198,13 @@ def load_active_model(
     if not path.exists():
         return None, f"model file {d['artifact_path']} is missing"
 
+    # The same model as last time? Hand back the object already in memory,
+    # and skip the unpickling that pulls scikit-learn in with it.
+    global _cached_model
+    key = (int(d["id"]), str(d["artifact_path"]))
+    if _cached_model is not None and _cached_model[0] == key:
+        return _cached_model[1], None
+
     payload = joblib.load(path)
     current_names = feature_names(space)
     if list(payload.get("feature_names", [])) != current_names:
@@ -195,18 +236,20 @@ def load_active_model(
             f"cannot read: {exc}"
         )
 
-    return (
-        ServingModel(
-            model_id=int(d["id"]),
-            version=d["version"],
-            algorithm=d["algorithm"],
-            scaler=payload["scaler"],
-            model=payload["model"],
-            feature_names=current_names,
-            space=model_space,
-        ),
-        None,
+    serving = ServingModel(
+        model_id=int(d["id"]),
+        version=d["version"],
+        algorithm=d["algorithm"],
+        scaler=payload["scaler"],
+        model=payload["model"],
+        feature_names=current_names,
+        space=model_space,
     )
+    # Cached only HERE, past every check above: a model refused for a
+    # feature-version mismatch or a missing feature space must be refused
+    # again next time, not remembered.
+    _cached_model = (key, serving)
+    return serving, None
 
 
 # ── The current preference profile ────────────────────────────────────
