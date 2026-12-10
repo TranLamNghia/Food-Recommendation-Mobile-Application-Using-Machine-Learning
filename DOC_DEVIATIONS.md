@@ -929,6 +929,63 @@ Ghi lại để không sửa nhầm khi soát:
 
 ---
 
+### Mô hình nạp lúc khởi động, và giữ lại giữa các lời gọi
+
+Đo trước khi sửa, trên tiến trình nguội:
+
+```
+import sklearn          10 470 ms
+import GradientBoosting  1 545 ms
+import numpy               851 ms
+joblib.load(gb-v6-2)        52 ms
+```
+
+Con số đáng nói là cái cuối: **đọc tệp mô hình chỉ tốn 52 ms**. Toàn bộ
+phần còn lại là import Python.
+
+Và chỗ bất ngờ: `sklearn` **không được import ở đâu trên đường phục vụ**.
+`ml/api.py` không import nó, `ml/serve.py` cũng không — chỉ `train.py` và
+`evaluate.py` có, mà API không bao giờ chạm tới. Nó chui vào tiến trình khi
+`joblib.load` giải nén mô hình, vì bản pickle gọi tên các lớp của sklearn.
+
+Nghĩa là **lời gọi đầu tiên sau mỗi lần khởi động gánh toàn bộ** chỗ đó. Đo
+lại trong tiến trình mới, đĩa đã nóng:
+
+```
+load_active_model lần 1    1 269 ms
+load_active_model lần 2        1 ms
+```
+
+Trên một máy chạy liên tục thì không ai thấy. Nền tảng cho dịch vụ ngủ khi
+rảnh, nên "lời gọi đầu tiên sau mỗi lần khởi động" là **một người dùng
+thật, lặp đi lặp lại**.
+
+**Hai thay đổi:**
+
+1. `ml/api.py` có `lifespan` gọi `warm_model` lúc khởi động. Chi phí chuyển
+   về lúc dịch vụ lên, nơi không ai chờ. Thất bại được **báo chứ không
+   ném**: không có mô hình là trạng thái hợp lệ — Giai đoạn 0 và 1 không
+   cần mô hình nào — nên một dịch vụ từ chối khởi động vì thiếu mô hình sẽ
+   làm hỏng đường sinh thực đơn cho đúng những người ít cần nó nhất. CSDL
+   chưa kịp lên cũng vậy: in ra rồi phục vụ tiếp.
+2. `ml/serve.py` giữ mô hình giữa các lời gọi, **khóa theo `(id,
+   artifact_path)`** đọc lại từ CSDL mỗi lần.
+
+Khóa là phần quan trọng. `is_active` **di chuyển**: quản trị viên huấn
+luyện lại rồi kích hoạt mô hình khác, và một cache không bao giờ nhìn lại
+sẽ phục vụ mô hình cũ đến hết đời tiến trình, không dấu vết nào. Truy vấn
+CSDL vẫn chạy mỗi lời gọi — vài mili giây — chỉ bỏ qua bước giải nén.
+
+Và cache **chỉ được ghi sau mọi phép kiểm**: một mô hình bị từ chối vì lệch
+phiên bản đầu vào hay thiếu không gian đặc trưng phải bị từ chối lại lần
+sau, không phải được nhớ.
+
+Bốn phép kiểm trong `tools/check_ml_e2e.py` mục 5b, ba trong số đó về
+chuyện **buông** chứ không phải chuyện giữ. `check_ml_e2e` 217 phép kiểm.
+
+> Hạn chờ 5 giây ở mục dưới vẫn giữ nguyên, nhưng nay nó là **lưới an
+> toàn** chứ không phải thứ chạm tới mỗi lần dịch vụ ngủ dậy.
+
 ### Hạn chờ ML: 2 giây → 5 giây
 
 §8.1 ghi "Backend đặt **timeout 2 giây**". Đã đổi thành **5 giây**, đọc được

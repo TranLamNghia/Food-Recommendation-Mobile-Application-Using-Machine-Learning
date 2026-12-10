@@ -256,13 +256,26 @@ chúng suy giảm chậm hơn trước:
 Chấp nhận được, nhưng nếu thành vấn đề thì cách sửa là **đặt hạn chờ riêng
 cho từng đường**, không phải hạ lại số chung.
 
-### [ ] 3.1b Vẫn nên nạp mô hình lúc khởi động
+### [x] 3.1b Nạp mô hình lúc khởi động
 
-Rẻ hơn và tốt hơn: đẩy 3,2 giây về lúc service lên, người dùng không bao giờ
-thấy. Làm xong thì hạn chờ 5 giây hiếm khi cần đến — nó thành lưới an toàn
-chứ không phải thứ dùng hằng ngày.
+**Xong 11/12, và đã đo lại như mục này yêu cầu.**
 
-**Chưa làm.** Và làm xong **phải đo lại**, không được coi là đã xử.
+Đo mới cho thấy nguyên nhân khác dự đoán ban đầu: đọc tệp mô hình chỉ tốn
+**52 ms**, phần đắt là `import sklearn` — mà sklearn không được import ở đâu
+trên đường phục vụ, nó chui vào khi joblib giải nén mô hình.
+
+```
+trước:  load_active_model lần đầu     1 269 ms   (10 500 ms khi đĩa nguội)
+sau:    /health lời gọi đầu              132 ms
+        load_active_model lần 2            1 ms
+```
+
+Mô hình nay nạp trong `lifespan` lúc khởi động, và được giữ lại giữa các lời
+gọi với khóa `(id, artifact_path)` đọc lại từ CSDL mỗi lần — để quản trị
+viên đổi mô hình thì cache buông ngay.
+
+Hạn chờ 5 giây giữ nguyên, nhưng nay là **lưới an toàn** chứ không phải thứ
+chạm tới mỗi lần dịch vụ ngủ dậy.
 
 ### [x] 3.2 Backend phải đọc cổng từ biến môi trường
 
