@@ -929,6 +929,46 @@ Ghi lại để không sửa nhầm khi soát:
 
 ---
 
+### Hạn chờ ML: 2 giây → 5 giây
+
+§8.1 ghi "Backend đặt **timeout 2 giây**". Đã đổi thành **5 giây**, đọc được
+từ biến môi trường `ML_TIMEOUT_MS`. Tài liệu đã sửa theo.
+
+Hai giây đúng cho một dịch vụ **đã nóng sẵn** — trường hợp duy nhất tồn tại
+khi cả ba tiến trình chạy trên một máy. Nền tảng lưu trữ cho dịch vụ ngủ khi
+rảnh, và riêng việc đánh thức đã tốn:
+
+```
+load_active_model, tiến trình nguội     3200 ms   (đo được)
+hạn chờ cũ                              2000 ms
+```
+
+Hậu quả nếu giữ 2 giây: người đầu tiên xin thực đơn sau mỗi lần dịch vụ ngủ
+nhận một thực đơn `rule_based` **mà không được báo gì** — suy giảm âm thầm
+đúng là mục đích của cơ chế, nên nó sẽ không kêu. Hỏng theo kiểu không ai
+thấy là kiểu khó phát hiện nhất.
+
+**Giá phải trả, nói rõ ra:** hạn chờ này dùng chung cho tám controller, không
+riêng màn sinh thực đơn. Màn thực đơn có `_BuildingPlan` nói rõ nó đang làm
+gì, nên năm giây ở đó chấp nhận được. Những đường khác — tra cứu món, hạn mức
+ngày, xem trước quy tắc — **không có màn chờ như vậy**, và nay chúng suy giảm
+chậm hơn trước. Đây là một đánh đổi đã nhận, không phải một chi tiết bị bỏ
+quên; nếu nó thành vấn đề thì cách sửa là đặt hạn chờ riêng cho từng đường
+chứ không phải hạ lại số chung.
+
+Hạn chờ đọc được từ môi trường vì **con số đúng là thuộc tính của nền tảng,
+không phải của tệp mã**. Thời gian khởi động lạnh mỗi nơi một khác, và đo nó
+không nên đồng nghĩa với biên dịch lại backend. Giá trị không phải số dương
+thì bị bỏ qua, giữ mặc định: một lỗi gõ trong trang cấu hình của nền tảng
+không được phép biến hạn chờ thành 0.
+
+Vẫn **không có retry**. Thử lại sẽ đẩy trường hợp xấu nhất lên 10 giây, và
+câu trả lời của §8.1 cho một dịch vụ chậm là ngừng hỏi, không phải hỏi lại.
+
+> Cách rẻ hơn vẫn còn đó và chưa làm: **nạp mô hình lúc khởi động** thay vì
+> lúc có người gọi, đẩy 3,2 giây về lúc dịch vụ lên. Làm xong thì hạn chờ 5
+> giây hiếm khi cần tới. Xem `DEPLOY_CHECKLIST.md` mục 3.1.
+
 ### Máy chủ ghi, nhưng app phải đọc lại
 
 `PATCH /meal-plan-items/{id}` với `status = "eaten"` **tự tạo dòng nhật ký**

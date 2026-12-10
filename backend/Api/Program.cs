@@ -16,6 +16,21 @@ using MySqlConnector;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ── The port ────────────────────────────────────────────────────────────
+//
+// A hosting platform picks the port and announces it in `PORT`. The rule
+// itself is in `ListenAddress`, where a test can reach it.
+var listenOn = ListenAddress.Resolve(
+    Environment.GetEnvironmentVariable("PORT"),
+    urlsAlreadySet:
+        !string.IsNullOrWhiteSpace(builder.Configuration["urls"])
+        || !string.IsNullOrWhiteSpace(
+            Environment.GetEnvironmentVariable("ASPNETCORE_URLS")));
+if (listenOn is not null)
+{
+    builder.WebHost.UseUrls(listenOn);
+}
+
 // ── Configuration ───────────────────────────────────────────────────────
 //
 // The connection string and the JWT signing key are read from environment
@@ -82,19 +97,34 @@ builder.Services.AddHostedService<ResetMailWorker>();
 // Generous on purpose: one household or one office shares an address, and
 // `tools/smoke_backend.py` asks several times per run. Both numbers can be
 // raised or lowered through configuration.
-// ── CORS, for a browser build of the app, in DEVELOPMENT ONLY ────────
+// ── CORS, for a browser build of the app ─────────────────────────────
 //
 // A phone app needs none of this: it is not a web origin and no browser
 // polices its requests. A Flutter **web** build does — it is served from
-// `http://localhost:<port>` while the API answers on another port, which
-// makes every call cross-origin, and without a policy the browser refuses
-// them before the server ever sees one.
+// one origin while the API answers on another, which makes every call
+// cross-origin, and without a policy the browser refuses them before the
+// server ever sees one.
 //
-// Named origins rather than `AllowAnyOrigin()`, and `AllowCredentials()`
-// would be refused next to a wildcard anyway. The policy is only applied
-// below when `app.Environment.IsDevelopment()`, so a deployed API carries
-// no CORS at all until somebody decides what it should allow.
+// Two policies, because development and deployment are different problems:
+//
+//   dev-web   the fixed local ports, applied only under IsDevelopment()
+//   web       origins named in CORS_ORIGINS, applied everywhere
+//
+// The deployed one exists because the administration console IS a browser
+// application. Until now the policy was development-only, so a deployed
+// API carried no CORS at all and the console could not make a single call
+// — the browser would cancel each one before it left. That is the same
+// failure found locally on port 8099, in a worse form: not an origin
+// missing from a list, but no list.
+//
+// Named origins, never `AllowAnyOrigin()`. A wildcard here would let any
+// page on the internet call this API with a reader's browser, and
+// `AllowCredentials()` is refused next to one anyway. `CORS_ORIGINS`
+// unset means NO policy rather than an open one: a deployment that forgot
+// to name its console should fail visibly, not serve everybody.
 const string DevCors = "dev-web";
+const string WebCors = "web";
+
 builder.Services.AddCors(o => o.AddPolicy(DevCors, policy => policy
     .WithOrigins(
         // The user app's web build, when it is served for testing.
@@ -110,6 +140,19 @@ builder.Services.AddCors(o => o.AddPolicy(DevCors, policy => policy
         "http://127.0.0.1:5173")
     .AllowAnyHeader()
     .AllowAnyMethod()));
+
+// Comma-separated, trimmed, blanks dropped: `https://admin.example.com`
+// or several. Parsed in `CorsOrigins` so a test can reach the rule.
+var deployedOrigins = CorsOrigins.Parse(
+    builder.Configuration["Cors:Origins"]
+    ?? Environment.GetEnvironmentVariable("CORS_ORIGINS"));
+if (deployedOrigins.Length > 0)
+{
+    builder.Services.AddCors(o => o.AddPolicy(WebCors, policy => policy
+        .WithOrigins(deployedOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
+}
 
 var forgotPerIp = builder.Configuration.GetValue("Auth:ForgotPerIpPerWindow", 30);
 var resetPerIp = builder.Configuration.GetValue("Auth:ResetPerIpPerWindow", 30);
@@ -372,6 +415,14 @@ if (app.Environment.IsDevelopment())
     // Before authentication: a preflight `OPTIONS` carries no token, and
     // answering it with a 401 tells the browser to cancel the real request.
     app.UseCors(DevCors);
+}
+
+// And the deployed policy, under the same rule about ordering. Only when
+// something was named: an unset `CORS_ORIGINS` leaves the API with no
+// policy, exactly as before.
+if (deployedOrigins.Length > 0)
+{
+    app.UseCors(WebCors);
 }
 
 app.UseAuthentication();

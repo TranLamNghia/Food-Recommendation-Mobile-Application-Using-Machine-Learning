@@ -242,7 +242,15 @@ AppSession _signedIn(
       if (path.endsWith('/admin/stats/users')) return _json(_userStats);
       if (path.endsWith('/admin/stats/foods')) return _json(_foodStats);
       if (path.endsWith('/admin/foods')) return _json(_foodsPage);
-      if (path.endsWith('/admin/users')) return _json(_usersPage);
+      if (path.endsWith('/admin/users')) {
+        // The figures screen asks a second time, filtered, to find out how
+        // many accounts are simulated. §7.11.3's `q` is the filter; the
+        // server does the counting.
+        if (request.url.queryParameters['q'] == '@local.invalid') {
+          return _json({..._usersPage, 'totalItems': 50});
+        }
+        return _json(_usersPage);
+      }
       if (path.endsWith('/admin/conditions')) return _json(_conditions);
       if (path.contains('/admin/condition-rules/')) {
         // §7.11.8's own answer for a rule that empties a required role:
@@ -414,6 +422,40 @@ void main() {
         find.text('Chỉ dành cho tài khoản có vai trò quản trị.'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('where the training data came from', () {
+    /// Fifty of the accounts are not people: `ObesityDataSet` bodies with
+    /// tastes from `gen_taste_vectors.py`, per `ML_PIPELINE.md` §11.4.
+    /// That is a documented method, and documented methods survive being
+    /// looked at — so the screen says it rather than reporting a total
+    /// that reads as fifty-one people.
+    testWidgets('the figures screen says how many accounts are simulated', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(2400, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      final session = _signedIn('admin');
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, const AdminStatsView()));
+      await tester.pumpAndSettle();
+
+      // §7.11.5 reports 128 in the fixture; 50 of them are simulated.
+      expect(find.text('50'), findsWidgets);
+      expect(find.text('mô phỏng'), findsOneWidget);
+      expect(find.text('người thật'), findsOneWidget);
+
+      // And it NAMES the source. "50 mô phỏng" without saying where they
+      // came from only moves the question along.
+      expect(
+        find.textContaining('ObesityDataSet'),
+        findsOneWidget,
+        reason: 'không nói dữ liệu mô phỏng lấy từ đâu',
+      );
+      expect(find.textContaining('ML_PIPELINE'), findsOneWidget);
     });
   });
 

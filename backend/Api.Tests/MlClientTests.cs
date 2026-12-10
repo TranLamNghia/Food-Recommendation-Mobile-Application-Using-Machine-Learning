@@ -581,12 +581,62 @@ public class MlClientTests
     }
 
     /// <summary>
-    /// The budget specification §8.1 states in prose, as a number this side
-    /// can be held to.
+    /// The budget, as a number this side can be held to.
+    ///
+    /// <para>Five seconds, not the two §8.1 states in prose: a hosted ML
+    /// service is allowed to sleep, and waking it costs 3.2 s before it
+    /// answers anything. Two seconds would hand the first caller after any
+    /// quiet spell a rule-based plan without a word. The departure is
+    /// recorded in <c>DOC_DEVIATIONS.md</c>.</para>
     /// </summary>
     [Fact]
-    public void The_default_timeout_is_the_two_seconds_of_the_specification()
-        => Assert.Equal(2000, new MlOptions().TimeoutMs);
+    public void The_default_timeout_covers_a_cold_service()
+        => Assert.Equal(5000, new MlOptions().TimeoutMs);
+
+    /// <summary>
+    /// And it is readable from the environment, because the right value is
+    /// a property of the platform it runs on, not of this file.
+    /// </summary>
+    [Fact]
+    public void The_timeout_can_be_set_from_the_environment()
+    {
+        Environment.SetEnvironmentVariable("ML_TIMEOUT_MS", "7500");
+        try
+        {
+            var options = MlOptions.FromConfiguration(
+                new ConfigurationBuilder().Build());
+            Assert.Equal(7500, options.TimeoutMs);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ML_TIMEOUT_MS", null);
+        }
+    }
+
+    /// <summary>
+    /// A value that is not a positive number is ignored rather than
+    /// believed: a budget of zero would make every call fail at once, and
+    /// a typo in a platform's settings page should not do that.
+    /// </summary>
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("soon")]
+    [InlineData("")]
+    public void A_nonsense_timeout_leaves_the_default(string value)
+    {
+        Environment.SetEnvironmentVariable("ML_TIMEOUT_MS", value);
+        try
+        {
+            var options = MlOptions.FromConfiguration(
+                new ConfigurationBuilder().Build());
+            Assert.Equal(5000, options.TimeoutMs);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ML_TIMEOUT_MS", null);
+        }
+    }
 
     [Fact]
     public void A_blank_key_counts_as_not_configured()

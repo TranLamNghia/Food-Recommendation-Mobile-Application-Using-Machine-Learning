@@ -2430,7 +2430,9 @@ Trả `401` nếu thiếu hoặc sai khóa.
 | `401` | Sai `X-Internal-Key` |
 | `503` | Chưa có mô hình đang hoạt động |
 
-> Backend đặt **timeout 2 giây**. Quá hạn hoặc gặp `503` thì bỏ qua Bước 3, dùng điểm theo quy tắc, và đặt `generationSource = "rule_based"`. Đây là cơ chế suy giảm mềm đã nêu ở mục 7.6.2.
+> Backend đặt **timeout 5 giây**, đọc được từ biến môi trường `ML_TIMEOUT_MS`. Quá hạn hoặc gặp `503` thì bỏ qua Bước 3, dùng điểm theo quy tắc, và đặt `generationSource = "rule_based"`. Đây là cơ chế suy giảm mềm đã nêu ở mục 7.6.2.
+>
+> Bản đầu của tài liệu ghi **2 giây**, đúng cho một dịch vụ đã nóng sẵn — trường hợp duy nhất tồn tại khi mọi thứ chạy trên một máy. Trên nền tảng lưu trữ, dịch vụ ML được phép ngủ khi rảnh, và riêng việc đánh thức nó đã tốn **3,2 giây** (`load_active_model` trong tiến trình nguội, đo được) — nhiều hơn cả hạn chờ. Người đầu tiên xin thực đơn sau mỗi lần dịch vụ ngủ sẽ nhận một thực đơn theo quy tắc mà **không được báo gì**, vì suy giảm âm thầm chính là mục đích của cơ chế này. Giá phải trả cho 5 giây: những màn hình gọi ML mà không có màn chờ sẽ suy giảm chậm hơn trước.
 
 ---
 

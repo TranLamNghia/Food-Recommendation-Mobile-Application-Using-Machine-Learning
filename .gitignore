@@ -96,6 +96,7 @@ project.fragment.lock.json
 artifacts/
 .artifacts/
 
+
 # ASP.NET Scaffolding
 ScaffoldingReadMe.txt
 
@@ -510,3 +511,31 @@ Thumbs.db
 
 # Pages cached by tools/scrape_recipes.py
 .cache/
+
+# ── Mô hình đang hoạt động, và CHỈ nó ────────────────────────────────────
+#
+# Phải nằm CUỐI tệp: hai luật trên đã chặn nó, và trong .gitignore thì
+# luật khớp sau cùng là luật thắng.
+#
+#     dòng  96   `artifacts/`   mẫu .NET, bắt nhầm cả ml/artifacts/
+#     dòng ~490  `*.joblib`     chặn mọi mô hình
+#
+# Chặn thư mục đó là đúng — 47 MB, hai mươi mô hình cũ, không ai cần. Vấn
+# đề là CSDL lưu ĐƯỜNG DẪN tới mô hình chứ không lưu mô hình:
+#
+#     ml_models.artifact_path = "ml/artifacts/gb-v6-2.joblib"
+#     ml/serve.py:163          path = ROOT / d["artifact_path"]
+#
+# Triển khai mà thiếu tệp đó thì dịch vụ ML trả `503` cho mọi lời gọi,
+# Backend suy giảm mềm sang `rule_based`, và **không lỗi nào hiện ra ở đâu
+# cả**. Hệ thống trông như chạy được trong khi phần máy học chưa từng chạy.
+# Hỏng kiểu không ai thấy là kiểu khó phát hiện nhất.
+#
+# Tệp này là trọng số mô hình: không có dữ liệu của người dùng nào trong
+# đó. 270 KB.
+#
+# Đổi mô hình đang hoạt động thì phải sửa dòng cuối ở đây cho khớp với
+# `ml_models.artifact_path`, nếu không lần triển khai sau lại thiếu tệp.
+!ml/artifacts/
+ml/artifacts/*
+!ml/artifacts/gb-v6-2.joblib
