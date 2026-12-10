@@ -132,26 +132,48 @@ nhưng **không sinh nổi thực đơn nào**, vì Bước 4 không có món đ
 
 **Chưa biết:** đường nạp nhanh nhất lên CSDL ở xa.
 
-### [ ] 1.4 KHÔNG mang 50 tài khoản mô phỏng lên
+### [x] 1.4 Mang 50 tài khoản mô phỏng lên — và nói rõ chúng là mô phỏng
 
-**Vì sao:** `mophong-*` là dữ liệu huấn luyện, không phải người thật. Mang
-lên máy chủ thật là trộn dữ liệu giả vào thống kê thật — và trang quản trị
-sẽ báo 50 người dùng không tồn tại.
+**Quyết định: mang lên, và để hệ thống tự khai báo.**
 
-Nhưng **mô hình ML hiện đang học từ chính 50 người đó**. Mang CSDL sạch lên
-thì mô hình không có gì để học, và hệ thống chạy ở giai đoạn `cold` cho tới
-khi có người thật dùng.
+Không mang thì `n_signals = 0`, giai đoạn `cold`, mô hình không có gì để
+học, `generationSource` là `rule_based` mãi — đồ án về máy học mà phần máy
+học không chạy.
 
-**Đây là một quyết định, không phải một bước kỹ thuật.** Hai lựa chọn:
+Nguy hiểm thật không nằm ở việc 50 tài khoản đó tồn tại. Nó nằm ở chỗ
+**trình bày chúng như người thật**. Nguồn gốc của chúng:
 
-- Mang lên: hội đồng thấy hệ thống "đã có dữ liệu", nhưng con số là giả.
-- Không mang: con số thật nhưng bằng 0, và thực đơn chạy bằng so khớp nội
-  dung chứ không phải mô hình.
+```
+hồ sơ cơ thể     ObesityDataSet — bộ dữ liệu công bố, 75% là SMOTE nội suy
+lựa chọn món     mô phỏng, 50 × 45 = 2250 lượt, gen_taste_vectors.py
+phương pháp      ML_PIPELINE.md §11.4 "dùng khi chưa có dữ liệu người thật"
+```
 
-Tôi nghiêng về **mang lên nhưng đánh dấu rõ** — chúng đã có đuôi
-`@local.invalid` nên lọc ra được. Cần bạn quyết.
+Phương pháp **đã viết trong báo cáo**. Thứ chịu được soi là phương pháp
+được ghi rõ; thứ không chịu được là một màn hình ghi "51 người dùng" rồi
+bị hỏi "51 người này là ai".
 
----
+**Đã làm:** màn thống kê tách đôi con số ngay trên thẻ đếm tổng, kèm tên
+nguồn và số mục tài liệu. Dùng tham số `q` của §7.11.3, một lời gọi thêm,
+**không sửa backend, không lệch đặc tả**.
+
+### [ ] 1.4b Nên có vài người thật
+
+Đây mới là câu trả lời thẳng cho "lấy dữ liệu từ ai". Kho mã đã có sẵn:
+
+```bash
+python tools/make_survey_deck.py     # in phiếu
+python tools/import_swipes.py ...    # nhập một phiếu đã điền
+```
+
+Hiện **chưa có phiếu nào** — cả 50 đều là `mophong-*`. Năm đến mười người
+thật đủ đổi hẳn câu trả lời trước hội đồng:
+
+> Mô hình huấn luyện trên 50 hồ sơ mô phỏng từ ObesityDataSet vì chưa đủ
+> người dùng thật — phương pháp ở §11.4. Ngoài ra có N phiếu khảo sát
+> thật, dùng để kiểm chứng.
+
+Việc này **bạn làm**, tôi không thay được: cần người thật điền phiếu.
 
 ## Phần 2 — Khóa bí mật
 
@@ -300,14 +322,30 @@ flutter build web --release -t lib/main_admin.dart \
 
 Thư mục `build/web` đem tải lên bất cứ đâu — Cloudflare Pages hợp ở đây.
 
-### [ ] 4.2 Mở CORS cho địa chỉ thật của trang quản trị
+### [x] 4.2 Mở CORS cho địa chỉ thật của trang quản trị
 
-**Vấn đề:** `Program.cs` chỉ mở CORS **trong chế độ Development**. Lên mạng
-là chế độ Production, CORS tắt hẳn, và trang quản trị **không gọi được gì**
-— trình duyệt hủy lời gọi trước khi gửi.
+**Xong 10/12.** Nay có hai chính sách:
 
-Đây đúng là lỗi đã gặp hôm nay ở cổng 8099, nhưng lần này nặng hơn vì
-không phải thiếu một địa chỉ mà là tắt cả chính sách.
+```
+dev-web   các cổng local cố định, chỉ áp dụng khi IsDevelopment()
+web       các origin ghi trong CORS_ORIGINS, áp dụng ở mọi môi trường
+```
+
+Dán vào Variables của nền tảng, phân tách bằng dấu phẩy:
+
+```
+CORS_ORIGINS=https://<địa-chỉ-trang-quản-trị>
+```
+
+**Không đặt biến này thì API không có chính sách CORS nào** — cố ý như vậy.
+Một lần triển khai quên khai báo console phải hỏng ở chỗ nhìn thấy được,
+chứ không được mở cho cả internet. `AllowAnyOrigin()` nghĩa là bất kỳ trang
+web nào cũng gọi được API này bằng trình duyệt của người đọc, với phiên
+đăng nhập của họ.
+
+Dấu `/` ở cuối bị cắt tự động — CORS so khớp chính xác, trình duyệt gửi
+`https://a.com` còn chính sách giữ `https://a.com/` thì không bao giờ khớp,
+và đó là cách viết sai phổ biến nhất. 11 phép kiểm, `dotnet test` **294**.
 
 ### [ ] 4.3 App điện thoại — bản phát hành chỉ đi HTTPS
 
