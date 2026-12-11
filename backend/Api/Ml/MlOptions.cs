@@ -74,6 +74,25 @@ public sealed class MlOptions
     /// Reads the environment, config second. Mirrors how
     /// <c>Program.cs</c> resolves the JWT key and the connection string.
     /// </summary>
+    /// <summary>
+    /// <see cref="BaseUrl"/> without its trailing slash — the audience a
+    /// Google-signed identity token has to carry.
+    ///
+    /// <para>Not the same string, and the difference is one character.
+    /// <c>BaseUrl</c> ends in a slash on purpose, so that
+    /// <c>new Uri(base, "predict")</c> keeps the last path segment. An
+    /// audience must NOT: Cloud Run compares it to the service URL
+    /// exactly, so a token minted for <c>https://x.run.app/</c> is refused
+    /// at a service published as <c>https://x.run.app</c>.</para>
+    ///
+    /// <para>What that refusal looks like is the reason this has its own
+    /// property and its own test: a 403 from the PLATFORM, before the
+    /// request reaches the application. The ML service logs nothing,
+    /// because nothing arrived — so the evidence points at a service that
+    /// is working fine.</para>
+    /// </summary>
+    public string Audience => BaseUrl.TrimEnd('/');
+
     public static MlOptions FromConfiguration(IConfiguration configuration)
     {
         var o = new MlOptions();

@@ -37,8 +37,29 @@ def connect(database: str | None = None, *, dict_cursor: bool = True):
             "Copy .env.example to .env and fill in the values."
         )
 
+    # A managed database is reached through a UNIX SOCKET, not a port.
+    # Cloud Run mounts Cloud SQL at `/cloudsql/<project>:<region>:<instance>`
+    # and there is no host to dial -- so a path in `MYSQL_HOST` means socket,
+    # and `host`/`port` are left out entirely. pymysql ignores `host` once
+    # `unix_socket` is set, but passing both reads as though either might
+    # apply.
+    #
+    # Anything that is not a path stays a host and a port, so this machine,
+    # the test databases and every tool keep working exactly as before.
+    host = os.environ.get("MYSQL_HOST", "localhost")
+    if host.startswith("/"):
+        return pymysql.connect(
+            unix_socket=host,
+            user=os.environ["MYSQL_USER"],
+            password=os.environ["MYSQL_PASSWORD"],
+            database=database or DATABASE_NAME,
+            charset="utf8mb4",
+            cursorclass=DictCursor if dict_cursor else pymysql.cursors.Cursor,
+            autocommit=False,
+        )
+
     return pymysql.connect(
-        host=os.environ.get("MYSQL_HOST", "localhost"),
+        host=host,
         port=int(os.environ.get("MYSQL_PORT", "3306")),
         user=os.environ["MYSQL_USER"],
         password=os.environ["MYSQL_PASSWORD"],

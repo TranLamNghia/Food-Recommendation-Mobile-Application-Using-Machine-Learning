@@ -207,6 +207,29 @@ builder.Services.AddRateLimiter(o =>
 // error level — see the note on `MlOptions`.
 var ml = MlOptions.FromConfiguration(builder.Configuration);
 builder.Services.AddSingleton(ml);
+
+// Service-to-service identity, for a platform that gates one service in
+// front of another. Opt-in: on this machine the ML service is a process on
+// localhost, there is no metadata server, and asking for a token would add
+// a failed HTTP call to every single request.
+var useIdToken = string.Equals(
+    builder.Configuration["Ml:UseIdToken"]
+        ?? Environment.GetEnvironmentVariable("ML_USE_ID_TOKEN"),
+    "true",
+    StringComparison.OrdinalIgnoreCase);
+if (useIdToken)
+{
+    builder.Services
+        .AddHttpClient<IMlIdentityToken, MetadataIdentityToken>(c =>
+            // The metadata server is link-local and answers at once or not
+            // at all. A long wait here would be spent inside the ML call's
+            // own budget.
+            c.Timeout = TimeSpan.FromSeconds(5));
+}
+else
+{
+    builder.Services.AddSingleton<IMlIdentityToken, NoIdentityToken>();
+}
 builder.Services
     .AddHttpClient<IMlClient, MlClient>(c =>
     {
