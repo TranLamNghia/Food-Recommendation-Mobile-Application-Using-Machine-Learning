@@ -148,12 +148,18 @@ public sealed class MlClient : IMlClient
     /// </summary>
     private int _disabledLogged;
 
+    private readonly IMlIdentityToken _identity;
+
     public MlClient(
-        HttpClient http, MlOptions options, ILogger<MlClient> log)
+        HttpClient http,
+        MlOptions options,
+        ILogger<MlClient> log,
+        IMlIdentityToken identity)
     {
         _http = http;
         _options = options;
         _log = log;
+        _identity = identity;
     }
 
     public Task<MlResult<MlPredictResponse>> PredictAsync(
@@ -343,6 +349,13 @@ public sealed class MlClient : IMlClient
         {
             request.Headers.Add(KeyHeader, _options.InternalKey);
         }
+
+        // And, where the platform requires one, a Google-signed identity
+        // token. Two gates, not one: the token says this caller may invoke
+        // the service at all, the key says the caller is this backend.
+        // Off on a developer's machine, where `IMlIdentityToken` returns
+        // nothing and this line does nothing -- see `MlIdentityToken.cs`.
+        await _identity.AuthenticateAsync(request, _options.Audience, ct);
         if (body is not null)
         {
             request.Content = JsonContent.Create(body, options: Json);

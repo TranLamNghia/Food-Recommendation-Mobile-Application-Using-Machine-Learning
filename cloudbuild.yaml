@@ -1,0 +1,85 @@
+# Build both service images from this one repository.
+#
+#     gcloud builds submit --config cloudbuild.yaml
+#
+# Why a config file instead of `gcloud run deploy --source .`: that command
+# looks for a Dockerfile at the ROOT of what it uploads, and this repository
+# has two services with a Dockerfile each. Naming them with `-f` is the only
+# way to say which is which.
+#
+# Both builds use the repository root as their context, deliberately. The ML
+# service cannot be built from `ml/` alone -- it imports `tools/_env` and
+# reads `requirements.txt` at the root -- and keeping the backend on the
+# same context means one rule to remember rather than one per service.
+#
+# The images are tagged `latest` AND with the build id. `latest` is what the
+# deploy commands name; the build id is what makes a rollback possible,
+# because "the image that was running last Tuesday" has to have a name.
+
+substitutions:
+  _REGION: asia-southeast1
+  _REPO: datn
+
+steps:
+  # ── Kéo ảnh lần trước về, để dùng lại tầng ──────────────────────────
+  #
+  # Không có bước này, mỗi lần build bắt đầu từ con số không: tải lại
+  # .NET SDK, cài lại scikit-learn, dù `requirements.txt` không đổi một
+  # dòng nào. Đổi một dòng C# cũng phải trả đủ giá đó.
+  #
+  # `|| exit 0` vì lần build ĐẦU TIÊN chưa có ảnh nào để kéo, và một
+  # bước hỏng sẽ làm hỏng cả lượt build. Không kéo được thì build không
+  # cache, chậm nhưng đúng.
+  - id: pull-cache
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        docker pull ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:latest || exit 0
+        docker pull ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:latest || exit 0
+
+  - id: build-ml
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - ml/Dockerfile
+      # Tầng `pip install` chỉ dựng lại khi `requirements.txt` đổi —
+      # đó là lý do Dockerfile chép tệp đó TRƯỚC phần mã nguồn.
+      - --cache-from
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:latest
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:latest
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:${BUILD_ID}
+      - .
+
+  - id: build-backend
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - backend/Dockerfile
+      # Tầng `dotnet restore` chỉ dựng lại khi `Api.csproj` đổi.
+      - --cache-from
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:latest
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:latest
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:${BUILD_ID}
+      - .
+
+images:
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:latest
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:${BUILD_ID}
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:latest
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:${BUILD_ID}
+
+options:
+  # The ML image installs scikit-learn and its dependencies, which is slow
+  # on the smallest builder.
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 1800s

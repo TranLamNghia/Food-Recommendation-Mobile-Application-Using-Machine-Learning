@@ -1121,6 +1121,105 @@ def check_serving(db: str, signal_counts: dict[str, int]) -> None:
         cn.close()
 
 
+def check_model_cache(db: str) -> None:
+    """The model held between calls, and what makes it let go.
+
+    The cache exists for one measured reason: scikit-learn is not imported
+    anywhere on the serving path, so it enters the process only when
+    joblib unpickles the model. That first import cost 10.5 s on a cold
+    process against 52 ms to read the file. Without a cache the service
+    paid it once per start -- and on a platform that lets an idle service
+    sleep, that is a person waiting, repeatedly.
+
+    The danger a cache brings is the opposite one: `is_active` MOVES. An
+    administrator retrains, activates a new model, and a cache that never
+    looked again serves the old one for the life of the process, with
+    nothing anywhere to say so. These checks are about the letting go, not
+    the holding on.
+    """
+    print("\n5b. The model cache — held between calls, dropped when it moves")
+    import ml.serve as serve
+
+    cn = connect(db)
+    try:
+        foods, _ = load_foods(cn)
+        space = FeatureSpace.from_foods(foods)
+
+        # `check_serving` leaves every model deactivated -- its last case
+        # is the no-model fallback -- so this section builds the state it
+        # needs rather than inheriting one. Two models with the right
+        # input version: one to cache, one to switch to.
+        with cn.cursor() as cur:
+            cur.execute(
+                "SELECT id, version FROM ml_models WHERE feature_version = %s "
+                "ORDER BY id LIMIT 2",
+                (serve.MODEL_INPUT_VERSION,),
+            )
+            usable = cur.fetchall()
+        if len(usable) < 2:
+            check(False, f"two usable models exist (found {len(usable)})")
+            return
+        with cn.cursor() as cur:
+            cur.execute("UPDATE ml_models SET is_active = 0")
+            cur.execute(
+                "UPDATE ml_models SET is_active = 1 WHERE id = %s",
+                (usable[0]["id"],),
+            )
+        cn.commit()
+
+        serve._cached_model = None
+        first, reason = serve.load_active_model(cn, space)
+        if first is None:
+            check(False, f"a model is active to cache (got: {reason})")
+            return
+
+        second, _ = serve.load_active_model(cn, space)
+        check(
+            first is second,
+            "a second call hands back the SAME object, not a second unpickling",
+        )
+
+        # Activate a different model and ask again. The row changes, so the
+        # key changes, so the cache must not answer.
+        other = usable[1]
+        with cn.cursor() as cur:
+            cur.execute("UPDATE ml_models SET is_active = 0")
+            cur.execute(
+                "UPDATE ml_models SET is_active = 1 WHERE id = %s",
+                (other["id"],),
+            )
+        cn.commit()
+
+        switched, why = serve.load_active_model(cn, space)
+        check(
+            switched is not None and switched.version == other["version"],
+            f"activating {other['version']!r} is noticed, not cached over "
+            f"(got {switched.version if switched else why!r})",
+        )
+        check(
+            switched is not first,
+            "the old model object is let go when `is_active` moves",
+        )
+
+        # A model the loader REFUSES must not be remembered either: a
+        # refusal is a verdict on the row, and the next call has to reach
+        # the same verdict rather than read a cached success.
+        with cn.cursor() as cur:
+            cur.execute(
+                "UPDATE ml_models SET feature_version = %s WHERE id = %s",
+                ("v0-nonsense", other["id"]),
+            )
+        cn.commit()
+        refused, why = serve.load_active_model(cn, space)
+        check(
+            refused is None,
+            f"a model whose input version no longer matches is refused "
+            f"(got {refused.version if refused else 'refused: ' + str(why)})",
+        )
+    finally:
+        cn.close()
+
+
 def check_daily_limits_sql(db: str) -> None:
     """Daily limits against the real database — two sources, and the
     no-double-counting convention.
@@ -2299,6 +2398,7 @@ def main() -> int:
         check_form_import(args.db)
         check_pipeline(args.db, signal_counts)
         check_serving(args.db, signal_counts)
+        check_model_cache(args.db)
         check_daily_limits_sql(args.db)
         check_exclusion_reasons_sql(args.db)
         check_soft_penalty_sql(args.db)

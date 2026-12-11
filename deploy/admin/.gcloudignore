@@ -1,0 +1,9 @@
+# Cố ý gần như trống.
+#
+# Không có tệp này, gcloud lùi về đọc `.gitignore` — nơi
+# `deploy/admin/web/` bị chặn vì nó là sản phẩm build, không thuộc kho
+# mã. Hậu quả: ảnh container dựng xong KHÔNG CÓ tệp nào để phục vụ, và
+# nginx trả 404 cho mọi thứ.
+#
+# Sự có mặt của tệp này khiến gcloud bỏ qua `.gitignore` hoàn toàn. Thư
+# mục chỉ có ba thứ — Dockerfile, nginx.conf, web/ — nên tải hết là đúng.

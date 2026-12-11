@@ -8,6 +8,7 @@ using Api.Http;
 using Api.Ml;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -207,6 +208,29 @@ builder.Services.AddRateLimiter(o =>
 // error level — see the note on `MlOptions`.
 var ml = MlOptions.FromConfiguration(builder.Configuration);
 builder.Services.AddSingleton(ml);
+
+// Service-to-service identity, for a platform that gates one service in
+// front of another. Opt-in: on this machine the ML service is a process on
+// localhost, there is no metadata server, and asking for a token would add
+// a failed HTTP call to every single request.
+var useIdToken = string.Equals(
+    builder.Configuration["Ml:UseIdToken"]
+        ?? Environment.GetEnvironmentVariable("ML_USE_ID_TOKEN"),
+    "true",
+    StringComparison.OrdinalIgnoreCase);
+if (useIdToken)
+{
+    builder.Services
+        .AddHttpClient<IMlIdentityToken, MetadataIdentityToken>(c =>
+            // The metadata server is link-local and answers at once or not
+            // at all. A long wait here would be spent inside the ML call's
+            // own budget.
+            c.Timeout = TimeSpan.FromSeconds(5));
+}
+else
+{
+    builder.Services.AddSingleton<IMlIdentityToken, NoIdentityToken>();
+}
 builder.Services
     .AddHttpClient<IMlClient, MlClient>(c =>
     {
@@ -278,7 +302,10 @@ builder.Services
         };
     });
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o =>
+    // Declares the bearer scheme, so Swagger UI gets an Authorize button
+    // and "Try it out" actually works. See `BearerSchemeTransformer`.
+    o.AddDocumentTransformer<BearerSchemeTransformer>());
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -347,6 +374,35 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+// ── Behind a proxy that terminates TLS ──────────────────────────────────
+//
+// A hosting platform answers the internet on HTTPS and forwards to this
+// container on plain HTTP, saying so in `X-Forwarded-Proto`. Without
+// reading that header the application believes every request arrived over
+// `http`, and every absolute URL it builds says so too.
+//
+// How that showed up: the OpenAPI document declared its own server as
+// `http://...run.app/`, so Swagger UI — a page loaded over HTTPS — tried
+// to POST to an HTTP address. The browser refused before sending
+// anything, and said "URL scheme must be http or https for CORS request",
+// which sounds like a CORS problem and is not one.
+//
+// Also affected, and quieter: the password-reset link, `Request.IsHttps`,
+// and any `Location` header on a `201`.
+//
+// `KnownProxies` and `KnownNetworks` are cleared because the platform's
+// front end has no fixed address. That means trusting `X-Forwarded-*`
+// from whoever sends it — acceptable here only because nothing but that
+// front end can reach the container: Cloud Run gives the container no
+// public address of its own.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders =
+        ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedFor,
+    KnownNetworks = { },
+    KnownProxies = { },
+});
+
 if (!mail.SendsForReal)
 {
     // Information in Development, where the outbox is the point; an error
@@ -409,9 +465,29 @@ app.UseExceptionHandler(branch => branch.Run(async ctx =>
         }));
 }));
 
+// ── The API's own documentation ─────────────────────────────────────────
+//
+// Served in EVERY environment, deliberately. It used to be behind
+// `IsDevelopment()`, which meant the deployed API — the only one anybody
+// else can reach — was the one with no way to read it.
+//
+// What that exposes is a list of endpoints and their shapes, which
+// `docs/API_SPECIFICATION.md` already states in more detail and which
+// this repository publishes anyway. It exposes no data: every protected
+// endpoint still demands a token, and the page offers no way around that.
+//
+//   /openapi/v1.json   the document
+//   /docs              Swagger UI, reading that document
+app.MapOpenApi();
+app.UseSwaggerUI(o =>
+{
+    o.SwaggerEndpoint("/openapi/v1.json", "Nutrition API v1");
+    o.RoutePrefix = "docs";
+    o.DocumentTitle = "API — Ứng dụng khuyến nghị thực đơn dinh dưỡng";
+});
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
     // Before authentication: a preflight `OPTIONS` carries no token, and
     // answering it with a 401 tells the browser to cancel the real request.
     app.UseCors(DevCors);

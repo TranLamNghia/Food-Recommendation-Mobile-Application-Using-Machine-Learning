@@ -1,0 +1,67 @@
+# What NOT to upload to Cloud Build.
+#
+# Without this file the upload is 1.8 GB, nearly all of it `mobile/` — a
+# Flutter build directory that neither image copies. Every build would
+# spend minutes moving it across the network to be ignored.
+#
+# Careful with the exclusions below: `ml/Dockerfile` does `COPY ml/ ml/`
+# and `COPY tools/ tools/`, and `backend/Dockerfile` copies
+# `backend/Api/`. Anything excluded here is simply absent from the image,
+# and the failures that causes are quiet ones — see `ml/artifacts` below.
+
+# ── Neo mọi mẫu thư mục vào GỐC, bằng dấu `/` đầu ───────────────────────
+#
+# Không neo thì mẫu khớp ở MỌI cấp — và trên Windows gcloud còn so khớp
+# KHÔNG phân biệt hoa thường. Một dòng `data/` vì thế đã nuốt luôn
+# `backend/Api/Data/`, nơi có `AppDbContext.cs`, và bản build chết với
+# 40 lỗi `CS0246: The type or namespace name 'AppDbContext' could not be
+# found`. Lỗi đọc như thiếu `using`, thực ra là thiếu tệp.
+#
+# Quy tắc: muốn loại một thư mục ở gốc thì viết `/ten/`, không viết `ten/`.
+
+.git/
+.gitignore
+
+# The app. Its web build is uploaded to static hosting, not to Cloud Run,
+# and the Android build is a file somebody installs.
+/mobile/
+
+# Documents and the thesis report.
+/docs/
+/tools/baocao/
+*.md
+!requirements.txt
+
+# Source data. The catalogue lives in the database by the time anything
+# runs; these CSVs are what BUILT it, read by `tools/load_foods.py` on a
+# developer's machine.
+/data/
+/db/
+
+# Local-only things.
+.env
+.env.*
+!.env.example
+/.venv/
+__pycache__/
+*.pyc
+.mail-outbox/
+.cache/
+
+# Build output on this machine. The images are built from source inside
+# Cloud Build, not from whatever happens to be lying here.
+backend/Api/bin/
+backend/Api/obj/
+backend/Api.Tests/bin/
+backend/Api.Tests/obj/
+
+# ── The model ────────────────────────────────────────────────────────────
+#
+# `ml/artifacts/` is 47 MB of twenty old models. Only the ACTIVE one is
+# needed, and leaving it out is the quiet failure: the ML service answers
+# `503` to everything, the backend degrades to rule-based scoring without
+# a word, and the system looks like it works.
+#
+# Keep this list in step with `ml_models.artifact_path` in the database.
+ml/artifacts/*
+!ml/artifacts/gb-v6-2.joblib

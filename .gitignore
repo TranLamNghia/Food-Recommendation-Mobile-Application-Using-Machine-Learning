@@ -539,3 +539,10 @@ Thumbs.db
 !ml/artifacts/
 ml/artifacts/*
 !ml/artifacts/gb-v6-2.joblib
+
+# Personal simulator
+/persona_agent/
+
+# Sản phẩm build của trang quản trị, chép từ mobile/build/web lúc deploy.
+# deploy/admin/.gcloudignore giữ cho gcloud vẫn tải nó lên.
+/deploy/admin/web/

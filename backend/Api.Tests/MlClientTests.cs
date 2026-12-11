@@ -86,7 +86,11 @@ public class MlClientTests
         {
             BaseAddress = new Uri(options.BaseUrl),
         };
-        return new MlClient(http, options, NullLogger<MlClient>.Instance);
+        // `NoIdentityToken`, because that is what a developer's machine
+        // uses: there is no metadata server to ask, and the ML service is
+        // a process on localhost rather than a gated Cloud Run service.
+        return new MlClient(
+            http, options, NullLogger<MlClient>.Instance, new NoIdentityToken());
     }
 
     /// <summary>
@@ -578,6 +582,48 @@ public class MlClientTests
         Assert.Equal(
             "http://ml.test/ml/predict",
             new Uri(new Uri(options.BaseUrl), "predict").ToString());
+    }
+
+    /// <summary>
+    /// The audience of an identity token is the service URL WITHOUT a
+    /// trailing slash, even though `BaseUrl` always has one.
+    ///
+    /// <para>One character, and the failure it caused looked like
+    /// something else entirely: Cloud Run refused every call with a 403 at
+    /// its own gate, so the ML service logged nothing at all and appeared
+    /// healthy — because it was. The backend answered `503 ML_UNAVAILABLE`
+    /// on five endpoints and nothing said why.</para>
+    /// </summary>
+    [Theory]
+    [InlineData("https://ml.example.run.app", "https://ml.example.run.app")]
+    [InlineData("https://ml.example.run.app/", "https://ml.example.run.app")]
+    [InlineData("http://127.0.0.1:8077/", "http://127.0.0.1:8077")]
+    public void The_audience_drops_the_trailing_slash(string given, string want)
+    {
+        var options = new MlOptions { BaseUrl = given, InternalKey = Key };
+        Assert.Equal(want, options.Audience);
+    }
+
+    /// <summary>
+    /// And `BaseUrl` keeps its slash, because dropping it would make
+    /// `new Uri(base, "predict")` eat the last path segment. The two
+    /// strings differ on purpose.
+    /// </summary>
+    [Fact]
+    public void The_base_url_keeps_the_slash_the_audience_drops()
+    {
+        var options = MlOptions.FromConfiguration(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["MlService:BaseUrl"] = "https://ml.example.run.app",
+                    ["MlService:InternalKey"] = Key,
+                })
+                .Build());
+
+        Assert.EndsWith("/", options.BaseUrl);
+        Assert.False(options.Audience.EndsWith("/"));
+        Assert.Equal("https://ml.example.run.app", options.Audience);
     }
 
     /// <summary>
