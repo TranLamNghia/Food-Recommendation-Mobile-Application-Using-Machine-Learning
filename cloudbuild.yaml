@@ -21,12 +21,34 @@ substitutions:
   _REPO: datn
 
 steps:
+  # ── Kéo ảnh lần trước về, để dùng lại tầng ──────────────────────────
+  #
+  # Không có bước này, mỗi lần build bắt đầu từ con số không: tải lại
+  # .NET SDK, cài lại scikit-learn, dù `requirements.txt` không đổi một
+  # dòng nào. Đổi một dòng C# cũng phải trả đủ giá đó.
+  #
+  # `|| exit 0` vì lần build ĐẦU TIÊN chưa có ảnh nào để kéo, và một
+  # bước hỏng sẽ làm hỏng cả lượt build. Không kéo được thì build không
+  # cache, chậm nhưng đúng.
+  - id: pull-cache
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        docker pull ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:latest || exit 0
+        docker pull ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:latest || exit 0
+
   - id: build-ml
     name: gcr.io/cloud-builders/docker
     args:
       - build
       - -f
       - ml/Dockerfile
+      # Tầng `pip install` chỉ dựng lại khi `requirements.txt` đổi —
+      # đó là lý do Dockerfile chép tệp đó TRƯỚC phần mã nguồn.
+      - --cache-from
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:latest
       - -t
       - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:latest
       - -t
@@ -39,6 +61,9 @@ steps:
       - build
       - -f
       - backend/Dockerfile
+      # Tầng `dotnet restore` chỉ dựng lại khi `Api.csproj` đổi.
+      - --cache-from
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:latest
       - -t
       - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:latest
       - -t

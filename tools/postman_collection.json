@@ -1,0 +1,269 @@
+{
+  "info": {
+    "name": "DATN — Nutrition API (Cloud Run)",
+    "description": "Thử nhanh hệ thống đã triển khai.\n\nCÁCH DÙNG\n\n1. Import tệp này vào Postman (Import → File).\n2. Mở 'Đăng nhập' rồi Send. Nó TỰ LƯU token vào biến collection,\n   nên mọi request sau không phải chép tay gì cả.\n3. Các request còn lại Send được ngay.\n\nHAI LOẠI TOKEN, ĐỪNG LẪN\n\n  accessToken     do BACKEND cấp khi đăng nhập. Sống 1 giờ.\n                  Dùng cho mọi endpoint /api/v1/...\n\n  identity token  do GOOGLE cấp. Cloud Run kiểm ở cổng, TRƯỚC khi\n                  request chạm tới ứng dụng. Chỉ cần cho dịch vụ ML,\n                  và phải lấy bằng tay:\n                      gcloud auth print-identity-token\n                  rồi dán vào biến mlToken.\n\nDịch vụ ML cố ý KHÔNG mở ra internet vì nó đọc thẳng bảng users.\nGọi nó mà không có token thì nhận 403 — đó là đúng, không phải lỗi.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://datn-api-7ewzqkmzhq-as.a.run.app/api/v1",
+      "description": "Backend trên Cloud Run. Đổi sang http://127.0.0.1:5121/api/v1 để thử bản chạy trên máy."
+    },
+    {
+      "key": "mlUrl",
+      "value": "https://datn-ml-7ewzqkmzhq-as.a.run.app",
+      "description": "Dịch vụ ML. Đóng với internet."
+    },
+    {
+      "key": "email",
+      "value": "kiemtra-trien-khai@example.test"
+    },
+    {
+      "key": "password",
+      "value": "MatKhau12345"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "description": "Tự điền sau khi chạy 'Đăng nhập'."
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "mlToken",
+      "value": "",
+      "description": "Dán kết quả của: gcloud auth print-identity-token"
+    },
+    {
+      "key": "foodId",
+      "value": "",
+      "description": "Tự điền sau khi chạy 'Danh sách món'."
+    }
+  ],
+  "item": [
+    {
+      "name": "0 · Chưa đăng nhập → 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// 401 ở đây là THÀNH CÔNG: máy chủ sống, và nó từ chối",
+              "// đúng cách thay vì để lọt.",
+              "pm.test('401 khi không có token', () => pm.response.code === 401);",
+              "pm.test('đúng phong bì lỗi của đặc tả', () => {",
+              "  const e = pm.response.json().error;",
+              "  pm.expect(e).to.have.property('code');",
+              "  pm.expect(e).to.have.property('message');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/foods", "host": ["{{baseUrl}}"], "path": ["foods"] },
+        "description": "Cố ý không gửi token. Đây là thứ bạn thấy khi dán URL vào trình duyệt."
+      }
+    },
+    {
+      "name": "1 · Đăng nhập",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.code === 200);",
+              "const d = pm.response.json();",
+              "// Lưu vào biến collection, nên các request sau dùng được ngay.",
+              "pm.collectionVariables.set('accessToken', d.accessToken);",
+              "pm.collectionVariables.set('refreshToken', d.refreshToken);",
+              "console.log('Token sống', d.expiresIn, 'giây');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+        "description": "Chạy cái này TRƯỚC. Token tự lưu, hết hạn sau 1 giờ thì chạy lại."
+      }
+    },
+    {
+      "name": "2 · Danh sách món",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.code === 200);",
+              "const d = pm.response.json();",
+              "pm.test('đủ 771 món trong danh mục', () => d.totalItems === 771);",
+              "if (d.items && d.items.length) {",
+              "  pm.collectionVariables.set('foodId', d.items[0].id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/foods?pageSize=10&excludeUnsafe=false",
+          "host": ["{{baseUrl}}"],
+          "path": ["foods"],
+          "query": [
+            { "key": "pageSize", "value": "10" },
+            { "key": "excludeUnsafe", "value": "false", "description": "false = hiện cả món không hợp, kèm cờ isSafeForUser" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3 · Chi tiết một món",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": { "raw": "{{baseUrl}}/foods/{{foodId}}", "host": ["{{baseUrl}}"], "path": ["foods", "{{foodId}}"] },
+        "description": "Chạy 'Danh sách món' trước để foodId có giá trị.\n\nTrả về đủ dinh dưỡng và nhãn dị nguyên — đây là nơi màn sửa món của trang quản trị đọc dữ liệu, vì danh sách chỉ mang năng lượng."
+      }
+    },
+    {
+      "name": "4 · Hồ sơ sức khỏe",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": { "raw": "{{baseUrl}}/profile", "host": ["{{baseUrl}}"], "path": ["profile"] }
+      }
+    },
+    {
+      "name": "5 · Thực đơn hôm nay  ← chặng gọi sang ML",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = new Date();",
+              "const p = n => String(n).padStart(2, '0');",
+              "pm.collectionVariables.set('today',",
+              "  `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.code === 200);",
+              "const d = pm.response.json();",
+              "console.log('nguồn sinh:', d.generationSource);",
+              "// rule_based  = tài khoản chưa vuốt món nào (giai đoạn cold)",
+              "// content_based / hybrid / ml = đã có tín hiệu",
+              "pm.test('lệch năng lượng trong ±10%', () =>",
+              "  Math.abs(d.calorieDeviationPct) <= 10);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/meal-plans?date={{today}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["meal-plans"],
+          "query": [{ "key": "date", "value": "{{today}}" }]
+        },
+        "description": "Nếu trả 404 thì hôm nay chưa có thực đơn — chạy 'Sinh thực đơn' bên dưới."
+      }
+    },
+    {
+      "name": "6 · Sinh thực đơn",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = new Date();",
+              "const p = n => String(n).padStart(2, '0');",
+              "pm.collectionVariables.set('today',",
+              "  `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"planDate\": \"{{today}}\"\n}" },
+        "url": { "raw": "{{baseUrl}}/meal-plans", "host": ["{{baseUrl}}"], "path": ["meal-plans"] },
+        "description": "Cần hồ sơ sức khỏe trước, không thì 409 PROFILE_REQUIRED.\n\nĐây là lời gọi đi xa nhất: Postman → backend → ML → CSDL, rồi ngược lại."
+      }
+    },
+    {
+      "name": "7 · ML không token → 403",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// 403 là ĐÚNG. Cloud Run chặn ở cổng, trước khi request",
+              "// chạm tới ứng dụng — nên ML không ghi log gì cả.",
+              "pm.test('403 vì không có token Google', () => pm.response.code === 403);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{mlUrl}}/health", "host": ["{{mlUrl}}"], "path": ["health"] }
+      }
+    },
+    {
+      "name": "8 · ML có token → 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 403) {",
+              "  console.log('Chưa đặt mlToken. Chạy: gcloud auth print-identity-token');",
+              "}",
+              "pm.test('200', () => pm.response.code === 200);",
+              "pm.test('mô hình đã nạp', () =>",
+              "  pm.response.json().activeModel !== null);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{mlToken}}" }],
+        "url": { "raw": "{{mlUrl}}/health", "host": ["{{mlUrl}}"], "path": ["health"] },
+        "description": "Đặt biến mlToken trước:\n\n    gcloud auth print-identity-token\n\nDán kết quả vào tab Variables của collection. Token này cũng hết hạn sau khoảng 1 giờ.\n\nSo request này với request 7: CÙNG một URL, khác nhau mỗi cái header."
+      }
+    }
+  ]
+}

@@ -467,6 +467,33 @@ Directory, phải ghi đường dẫn tuyệt đối.
 
 ---
 
+## Việc đã hẹn, chưa làm
+
+Hai thứ người dùng nêu ngày 11/12, ghi ở đây để không trôi mất.
+
+### [ ] A · CRUD món ăn trong trang quản trị
+
+Màn danh mục hiện **chỉ sửa** số liệu dinh dưỡng của món đã có. Thiếu
+thêm món mới và gỡ món. Yêu cầu: làm đơn giản, đúng phạm vi đồ án.
+
+`POST /foods` đã có trong đặc tả (§7.5.3, món riêng của người dùng) và
+`PUT /admin/foods/{id}` đã có. Cần kiểm xem có endpoint tạo món **danh
+mục chung** chưa, hay phải thêm.
+
+### [ ] B · Ảnh món ăn — Cloudinary, và sinh ảnh hàng loạt
+
+Hai phần tách rời:
+
+1. **Lưu trữ.** Tích hợp Cloudinary; CSDL giữ URL chứ không giữ ảnh.
+   Cột `foods.image_url` đã có sẵn trong lược đồ và đang `NULL` gần hết.
+2. **Sinh ảnh.** Cần công cụ chạy tự động cho **771 món**, không ngồi
+   làm tay từng cái.
+
+Điều phải quyết trước khi viết công cụ: ảnh sinh bằng AI là **ảnh minh
+họa**, không phải ảnh chụp món thật. Nếu hội đồng hỏi, câu trả lời phải
+sẵn — và tốt nhất là chính giao diện nói ra, như cách màn thống kê nói
+rõ tài khoản nào là mô phỏng.
+
 ## Những chỗ tệp này chưa biết
 
 Nói ra để bạn không tưởng là đã tính hết:
