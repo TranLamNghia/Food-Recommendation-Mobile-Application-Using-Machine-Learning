@@ -929,6 +929,65 @@ Ghi lại để không sửa nhầm khi soát:
 
 ---
 
+### Ba cái bẫy khi đưa lên Cloud Run, cả ba đều hỏng âm thầm
+
+Không cái nào là lỗi của mã nguồn. Cả ba là lỗi **triển khai**, và điểm
+chung là thông điệp lỗi chỉ sai hướng.
+
+**1 · `.gcloudignore` nuốt mất thư mục mã nguồn.**
+
+```
+viết        data/
+nuốt luôn   backend/Api/Data/   (nơi có AppDbContext.cs)
+báo lỗi     40 dòng CS0246 'AppDbContext' could not be found
+```
+
+Hai nguyên nhân chồng lên nhau: mẫu không có `/` đầu thì khớp ở **mọi
+cấp**, và trên Windows gcloud so khớp **không phân biệt hoa thường**. Lỗi
+đọc như thiếu `using` trong C#, thực tế là tệp không được tải lên.
+
+Quy tắc: loại thư mục ở gốc thì viết `/ten/`, không viết `ten/`.
+
+**2 · Audience của token thừa một dấu gạch chéo.**
+
+`MlOptions.BaseUrl` **phải** kết thúc bằng `/`, nếu không
+`new Uri(base, "predict")` nuốt mất đoạn cuối. Nhưng Cloud Run so khớp
+audience **chính xác từng ký tự**: token ký cho `https://x.run.app/` bị từ
+chối ở dịch vụ công bố là `https://x.run.app`.
+
+Cách nó hỏng mới là phần đáng nhớ: Cloud Run trả `403` **ở cổng**, trước
+khi chạm tới ứng dụng. Dịch vụ ML **không ghi log gì cả** vì không có gì
+tới nơi, nên nhìn vào thì nó hoàn toàn khỏe mạnh — và đúng là nó khỏe.
+Backend trả `503 ML_UNAVAILABLE` theo đúng cơ chế suy giảm mềm, tức là
+không kêu ca. Năm endpoint hỏng, không nơi nào nói vì sao.
+
+Nay tách thành `MlOptions.Audience`, có phép kiểm riêng.
+
+**3 · BOM trong bí mật, do đường ống PowerShell.**
+
+```powershell
+$key | gcloud secrets create ml-key --data-file=-      # chèn BOM
+$key | Out-File -NoNewline -Encoding ascii             # sạch
+```
+
+PowerShell mã hóa chuỗi theo bảng mã console khi đẩy cho chương trình
+ngoài, và thêm `U+FEFF`. Hậu quả phía .NET:
+
+```
+Could not reach the ML service: Request headers must contain only ASCII characters.
+```
+
+Lời gọi không rời khỏi tiến trình. Cùng nguyên nhân đó làm
+`MySqlConnector` bị `Access denied` với mật khẩu CSDL, trong khi `pymysql`
+vẫn nối được — hai thư viện xử lý ký tự thừa khác nhau, nên triệu chứng
+trông như "sai mật khẩu" thay vì "sai bảng mã".
+
+Bằng chứng phân biệt: bí mật duy nhất tạo **qua tệp** là bí mật duy nhất
+chạy đúng ngay từ đầu.
+
+Quy tắc: dữ liệu phải chính xác từng byte thì **cho đi qua tệp**, không cho
+đi qua đường ống của PowerShell.
+
 ### Mô hình nạp lúc khởi động, và giữ lại giữa các lời gọi
 
 Đo trước khi sửa, trên tiến trình nguội:
