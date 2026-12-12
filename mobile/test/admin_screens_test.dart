@@ -211,6 +211,7 @@ const _foodDetail = <String, dynamic>{
   'category': {'id': 'c1', 'name': 'Món nước'},
   'dishRole': 'main',
   'spiceLevel': 1,
+  'imageUrl': 'https://res.cloudinary.com/demo/image/upload/chao-trai.jpg',
   'nutrition': {
     'servingSizeG': 400,
     'caloriesKcal': 207.0,
@@ -232,6 +233,7 @@ const _foodDetail = <String, dynamic>{
 AppSession _signedIn(
   String role, {
   void Function(Map<String, dynamic> body)? onPutFood,
+  void Function(Map<String, dynamic> body)? onPostFood,
 }) => AppSession(
   api: ApiClient(
     baseUrl: 'http://localhost:5055/api/v1',
@@ -241,7 +243,26 @@ AppSession _signedIn(
       if (path.endsWith('/auth/me')) return _json(_me(role));
       if (path.endsWith('/admin/stats/users')) return _json(_userStats);
       if (path.endsWith('/admin/stats/foods')) return _json(_foodStats);
-      if (path.endsWith('/admin/foods')) return _json(_foodsPage);
+      if (path.endsWith('/admin/foods')) {
+        // §7.11.9 — adding a dish. The mock holds the body so a test can
+        // see what was actually sent.
+        if (request.method == 'POST') {
+          onPostFood?.call(
+            jsonDecode(request.body) as Map<String, dynamic>,
+          );
+          return _json(
+            (_foodsPage['items'] as List).first as Map<String, dynamic>,
+            201,
+          );
+        }
+        return _json(_foodsPage);
+      }
+      if (path.endsWith('/food-categories')) {
+        return _json([
+          {'id': 'c1', 'name': 'Món nước'},
+          {'id': 'c2', 'name': 'Cơm'},
+        ]);
+      }
       if (path.endsWith('/admin/users')) {
         // The figures screen asks a second time, filtered, to find out how
         // many accounts are simulated. §7.11.3's `q` is the filter; the
@@ -425,6 +446,99 @@ void main() {
     });
   });
 
+  group('adding a dish to the catalogue', () {
+    /// §7.11.9. The screen offers no DELETE beside it, and that is the
+    /// point worth pinning: seven tables point at `foods` with
+    /// `ON DELETE CASCADE`, so removing a dish would erase it from the
+    /// eating history of everyone who ever ate it.
+    testWidgets('the catalogue screen offers Thêm món, and no delete', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(2400, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      final session = _signedIn('admin');
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, const AdminFoodsView()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Thêm món'), findsOneWidget);
+      for (final word in const ['Xóa', 'Xoá', 'Gỡ món']) {
+        expect(
+          find.text(word),
+          findsNothing,
+          reason: 'màn danh mục không được có nút xóa món: $word',
+        );
+      }
+    });
+
+    testWidgets('a new dish is sent with owner left to the server', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(2400, 2000);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      Map<String, dynamic>? sent;
+      final session = _signedIn('admin', onPostFood: (b) => sent = b);
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, const AdminFoodsView()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Thêm món'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Thêm món vào danh mục chung'),
+        findsOneWidget,
+        reason: 'form phải nói rõ đây là món CHUNG, không phải món riêng',
+      );
+
+      // Tên, rồi nhóm món lấy từ §7.3.3.
+      await tester.enterText(find.byType(TextField).first, 'Canh rong biển');
+      await tester.tap(find.text('Nhóm món'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Món nước').last);
+      await tester.pumpAndSettle();
+
+      // Năng lượng là ô bắt buộc duy nhất; nó là ô đầu của `_editable`.
+      final energy = find.widgetWithText(TextField, 'Năng lượng');
+      await tester.ensureVisible(energy);
+      await tester.enterText(energy, '90');
+
+      // Hai nút cùng chữ: một mở hộp thoại, một nằm trong hộp thoại.
+      // Chỉ đích danh cái trong hộp thoại, không dùng `.last` — thứ tự
+      // trong cây widget không phải điều đáng dựa vào.
+      final save = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.widgetWithText(FilledButton, 'Thêm món'),
+      );
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      final body = sent;
+      expect(body, isNotNull, reason: 'không gửi gì cả');
+      expect(body!['name'], 'Canh rong biển');
+      expect(body['categoryId'], 'c1');
+      expect(body['dishRole'], 'main');
+
+      // `owner_id` KHÔNG nằm trong thân: máy chủ đặt nó bằng NULL. Nếu
+      // giao diện gửi lên thì nó đã tự quyết một thứ không phải việc của
+      // nó, và món có thể thành món riêng của ai đó.
+      expect(body.containsKey('ownerId'), isFalse);
+
+      final nutrition = body['nutrition'] as Map<String, dynamic>;
+      expect(nutrition['calories'], 90);
+      // Ô để trống đi lên là `null`, không phải 0 — một số 0 gõ cho đủ sẽ
+      // được bộ lọc an toàn tin là số thật.
+      expect(nutrition.containsKey('purineMg'), isTrue);
+      expect(nutrition['purineMg'], isNull);
+    });
+  });
+
   group('where the training data came from', () {
     /// Fifty of the accounts are not people: `ObesityDataSet` bodies with
     /// tastes from `gen_taste_vectors.py`, per `ML_PIPELINE.md` §11.4.
@@ -559,6 +673,14 @@ void main() {
       // And the two genuinely empty columns stay empty: that is the gap
       // the screen exists to close, not a figure to invent.
       expect(find.textContaining('Đang trống'), findsWidgets);
+
+      // The photo is filled in too, from §7.5.2. Blank here would read as
+      // "this dish has no picture", and saving would then remove the one
+      // it has.
+      expect(
+        find.text('https://res.cloudinary.com/demo/image/upload/chao-trai.jpg'),
+        findsOneWidget,
+      );
     });
 
     /// The save must carry the whole dish, because §7.11.2 replaces it.
@@ -581,7 +703,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Fill in one of the two gaps and save.
-      await tester.enterText(find.byType(TextField).at(5), '2.5');
+      // Tìm theo NHÃN, không theo chỉ số: thêm một ô vào form là mọi
+      // chỉ số lệch đi, và phép kiểm hỏng vì lý do không liên quan.
+      final sugar = find.widgetWithText(TextField, 'Đường');
+      await tester.ensureVisible(sugar);
+      await tester.enterText(sugar, '2.5');
       await tester.ensureVisible(find.text('Lưu'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lưu'));
@@ -594,6 +720,15 @@ void main() {
       expect(body['dishRole'], 'main');
       expect(body['servingSizeG'], 400);
       expect(body['spiceLevel'], 1);
+
+      // The photo goes back with everything else. §7.11.2 replaces the
+      // dish, so a key left out is a photo deleted — and losing a dish's
+      // picture because somebody corrected its sodium would be silent.
+      expect(
+        body['imageUrl'],
+        'https://res.cloudinary.com/demo/image/upload/chao-trai.jpg',
+        reason: 'sửa một con số không được làm mất ảnh của món',
+      );
 
       // The one that matters most: the dish keeps its allergen tag. A body
       // without `tagIds` clears the tag table for this dish, and nothing

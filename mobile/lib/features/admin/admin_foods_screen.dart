@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/api/admin_api.dart';
+import '../../data/api/food_api.dart';
 import '../../data/api/failure.dart';
 import '../../data/session.dart';
 
@@ -132,6 +133,31 @@ class _AdminFoodsViewState extends State<AdminFoodsView> {
                     ),
                   ),
                 ),
+              const SizedBox(width: 12),
+              // §7.11.9. There is deliberately no "delete" beside it:
+              // seven tables point at `foods` with ON DELETE CASCADE, so
+              // removing a dish would erase it from the eating history of
+              // everyone who ever ate it. Retiring one is the switch
+              // inside the edit form, which leaves every past plan and
+              // diary line as it was.
+              FilledButton.icon(
+                // `minimumSize` is overridden because the app's theme sets
+                // `Size.fromHeight(60)` on every FilledButton — and
+                // `fromHeight` leaves the WIDTH infinite, which is right
+                // for a phone's full-width primary button and impossible
+                // inside a Row: the button asks for infinite width and
+                // layout fails outright rather than overflowing.
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
+                onPressed: () async {
+                  final added = await _CreateFoodSheet.open(context);
+                  if (added == true) _load();
+                },
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Thêm món'),
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -308,6 +334,7 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
   /// element alone would write `0` over the macros and delete every tag.
   AdminFoodDetail? _detail;
   ApiFailure? _loadError;
+  final _imageUrl = TextEditingController();
 
   @override
   void initState() {
@@ -347,6 +374,7 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
           final value = detail.nutrition[f.key];
           _fields[f.key]!.text = value == null ? '' : _trim(value);
         }
+        _imageUrl.text = detail.imageUrl ?? '';
       });
     } on ApiFailure catch (failure) {
       if (mounted) setState(() => _loadError = failure);
@@ -359,6 +387,7 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
 
   @override
   void dispose() {
+    _imageUrl.dispose();
     for (final c in _fields.values) {
       c.dispose();
     }
@@ -411,6 +440,10 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
         spiceLevel: detail.spiceLevel,
         description: detail.description,
         isActive: _isActive,
+        // Blank clears the photo. §7.11.2 replaces the dish, so there is
+        // no way to say "leave it as it was" — which is also the only way
+        // to take a wrong photo off.
+        imageUrl: _imageUrl.text.trim().isEmpty ? null : _imageUrl.text.trim(),
         nutrition: nutrition,
         // Sent back exactly as they came. Omitting them would clear the
         // dish's tag set, allergen tags included.
@@ -505,6 +538,20 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
                     fontSize: 19,
                     color: AppColors.textPrimary,
                     fontVariations: [FontVariation('wght', 800)],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _imageUrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Địa chỉ ảnh',
+                    hintText: 'https://res.cloudinary.com/…',
+                    helperText:
+                        'Để trống là món không có ảnh. Phải là '
+                        'https — bản phát hành của app chặn http.',
+                    helperMaxLines: 2,
+                    border: OutlineInputBorder(),
+                    isDense: true,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -740,4 +787,373 @@ class _Failed extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// §7.11.9 — adding a dish to the shared catalogue.
+///
+/// Reuses `_editable` for the nutrition fields rather than listing them
+/// again: the edit form and this one have to agree about which columns
+/// exist and what they are called, and two lists would not.
+///
+/// What it does NOT offer is a delete. That is in the specification's own
+/// words rather than an omission — `foods` is pointed at by seven tables
+/// with `ON DELETE CASCADE`, so removing a dish erases it from the eating
+/// history of everyone who ever ate it. The switch inside the edit form
+/// retires a dish instead, and says so.
+class _CreateFoodSheet extends StatefulWidget {
+  const _CreateFoodSheet._();
+
+  static Future<bool?> open(BuildContext context) => showDialog<bool>(
+    context: context,
+    builder: (_) => Dialog(
+      backgroundColor: AppColors.background,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: _CreateFoodSheet._(),
+      ),
+    ),
+  );
+
+  @override
+  State<_CreateFoodSheet> createState() => _CreateFoodSheetState();
+}
+
+class _CreateFoodSheetState extends State<_CreateFoodSheet> {
+  final _name = TextEditingController();
+  final _description = TextEditingController();
+  final _imageUrl = TextEditingController();
+  final _serving = TextEditingController(text: '100');
+  final _fields = <String, TextEditingController>{};
+
+  String? _categoryId;
+  String _dishRole = 'main';
+  int _spice = 0;
+  bool _saving = false;
+  String? _message;
+
+  List<FoodCategory>? _categories;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final f in _editable) {
+      _fields[f.key] = TextEditingController();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    final api = SessionScope.of(context).admin;
+    if (api == null) return;
+    try {
+      final rows = await api.categories();
+      if (mounted) setState(() => _categories = rows);
+    } on ApiFailure catch (failure) {
+      if (mounted) setState(() => _message = failure.message);
+    }
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    _imageUrl.dispose();
+    _serving.dispose();
+    for (final c in _fields.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final api = SessionScope.of(context).admin;
+    if (api == null) return;
+
+    final name = _name.text.trim();
+    if (name.length < 2) {
+      setState(() => _message = 'Tên món cần ít nhất 2 ký tự.');
+      return;
+    }
+    if (_categoryId == null) {
+      setState(() => _message = 'Chưa chọn nhóm món.');
+      return;
+    }
+    final serving = int.tryParse(_serving.text.trim());
+    if (serving == null || serving < 1 || serving > 5000) {
+      setState(() => _message = 'Khối lượng một suất từ 1 đến 5000 g.');
+      return;
+    }
+
+    // A field left blank is sent as `null`, never as 0: a 0 typed for
+    // "I do not know" is believed by the safety filter, and a dish with
+    // purine 0 sails past the gout threshold that should have held it.
+    final nutrition = <String, double?>{};
+    for (final f in _editable) {
+      final raw = _fields[f.key]!.text.trim().replaceAll(',', '.');
+      if (raw.isEmpty) {
+        nutrition[f.key] = null;
+        continue;
+      }
+      final value = double.tryParse(raw);
+      if (value == null) {
+        setState(() => _message = '${f.label}: không phải một con số.');
+        return;
+      }
+      nutrition[f.key] = value;
+    }
+    if (nutrition['calories'] == null) {
+      setState(() => _message = 'Năng lượng không được để trống.');
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _message = null;
+    });
+    try {
+      await api.createFood(
+        name: name,
+        categoryId: _categoryId!,
+        dishRole: _dishRole,
+        servingSizeG: serving,
+        spiceLevel: _spice,
+        description: _description.text.trim().isEmpty
+            ? null
+            : _description.text.trim(),
+        imageUrl: _imageUrl.text.trim().isEmpty ? null : _imageUrl.text.trim(),
+        nutrition: nutrition,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiFailure catch (failure) {
+      if (mounted) {
+        setState(() {
+          // The one worth its own sentence: `uq_food_name` is on
+          // `(COALESCE(owner_id, ''), name)`, so this collides with other
+          // SHARED dishes only — somebody's private dish of the same name
+          // is not the problem, and saying "đã tồn tại" alone would send
+          // the reader looking in the wrong place.
+          _message = failure.code == 'FOOD_ALREADY_EXISTS'
+              ? 'Danh mục chung đã có món tên này. Món riêng của người '
+                    'dùng trùng tên thì không sao — chỉ món chung mới đụng.'
+              : failure.message;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = _categories;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+            children: [
+              const Text(
+                'Thêm món vào danh mục chung',
+                style: TextStyle(
+                  fontSize: 19,
+                  color: AppColors.textPrimary,
+                  fontVariations: [FontVariation('wght', 800)],
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Món này vào danh mục mọi người dùng chung, không phải món '
+                'riêng của ai. Nó sẽ được chấm điểm và đưa vào thực đơn của '
+                'bất kỳ ai hợp.',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.45,
+                  color: AppColors.textTertiary,
+                ),
+              ),
+              const SizedBox(height: 18),
+              TextField(
+                controller: _name,
+                decoration: const InputDecoration(
+                  labelText: 'Tên món',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (categories == null)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  child: LinearProgressIndicator(),
+                )
+              else
+                DropdownButtonFormField<String>(
+                  initialValue: _categoryId,
+                  decoration: const InputDecoration(
+                    labelText: 'Nhóm món',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final c in categories)
+                      DropdownMenuItem(value: c.id, child: Text(c.name)),
+                  ],
+                  onChanged: (v) => setState(() => _categoryId = v),
+                ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _dishRole,
+                decoration: const InputDecoration(
+                  labelText: 'Vai trò trong bữa',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (final entry in _roleLabels.entries)
+                    DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _dishRole = v ?? 'main'),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _serving,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Khối lượng một suất',
+                        suffixText: 'g',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<int>(
+                      initialValue: _spice,
+                      decoration: const InputDecoration(
+                        labelText: 'Mức cay',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 0, child: Text('0 — không')),
+                        DropdownMenuItem(value: 1, child: Text('1 — nhẹ')),
+                        DropdownMenuItem(value: 2, child: Text('2 — vừa')),
+                        DropdownMenuItem(value: 3, child: Text('3 — rất cay')),
+                      ],
+                      onChanged: (v) => setState(() => _spice = v ?? 0),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _description,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Công thức (không bắt buộc)',
+                  hintText: 'Công thức: gạo tẻ 80g + thịt nạc 50g',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _imageUrl,
+                decoration: const InputDecoration(
+                  labelText: 'Địa chỉ ảnh (không bắt buộc)',
+                  hintText: 'https://res.cloudinary.com/…',
+                  helperText:
+                      'Phải là https — bản phát hành của app chặn '
+                      'http, ảnh sẽ không hiện trên điện thoại',
+                  helperMaxLines: 2,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const Divider(height: 28),
+              const Text(
+                'Số liệu dinh dưỡng một suất',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: AppColors.textPrimary,
+                  fontVariations: [FontVariation('wght', 700)],
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Chỉ năng lượng là bắt buộc. Ô để trống nghĩa là CHƯA BIẾT, '
+                'và bộ lọc an toàn sẽ bỏ qua món này ở những quy tắc cần số '
+                'đó — đừng điền 0 cho đủ.',
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.45,
+                  color: AppColors.textTertiary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              for (final f in _editable) ...[
+                TextField(
+                  controller: _fields[f.key],
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: f.label,
+                    suffixText: f.unit,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (_message case final String text) ...[
+                const SizedBox(height: 4),
+                Text(
+                  text,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.45,
+                    color: AppColors.dislike,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          child: Row(
+            children: [
+              TextButton(
+                onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                child: const Text('Hủy'),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(_saving ? 'Đang thêm…' : 'Thêm món'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

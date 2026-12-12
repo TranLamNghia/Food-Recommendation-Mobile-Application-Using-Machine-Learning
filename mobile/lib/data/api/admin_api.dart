@@ -5,6 +5,7 @@
 import 'api_client.dart';
 import 'failure.dart';
 import '../models/food_brief.dart';
+import 'food_api.dart';
 
 /// One account, as §7.11.3 lists it.
 ///
@@ -355,6 +356,7 @@ class AdminFoodDetail {
     required this.categoryId,
     required this.dishRole,
     required this.spiceLevel,
+    required this.imageUrl,
     required this.servingSizeG,
     required this.nutrition,
     required this.tagIds,
@@ -386,6 +388,7 @@ class AdminFoodDetail {
       categoryId: category['id'] as String? ?? '',
       dishRole: json['dishRole'] as String? ?? '',
       spiceLevel: (json['spiceLevel'] as num?)?.toInt() ?? 0,
+      imageUrl: json['imageUrl'] as String?,
       servingSizeG: (nutrition['servingSizeG'] as num?)?.toInt(),
       nutrition: figures,
       tagIds: [
@@ -402,6 +405,11 @@ class AdminFoodDetail {
   final String categoryId;
   final String dishRole;
   final int spiceLevel;
+
+  /// The dish's photo. `null` for most of the catalogue — 771 dishes and
+  /// almost none carries one yet.
+  final String? imageUrl;
+
   final int? servingSizeG;
 
   /// Keyed as the request expects; a `null` value means the column is
@@ -558,6 +566,57 @@ class AdminApi {
     return parsed(() => AdminFoodDetail.fromJson(json));
   }
 
+  /// §7.3.3 — the food groups, for the "add a dish" form.
+  ///
+  /// A lookup endpoint rather than an administration one: the groups are
+  /// the same list the app browses by, and a second copy under
+  /// `/admin/` would be a second thing to keep in step.
+  Future<List<FoodCategory>> categories() async {
+    final rows = await _client.getList('/food-categories');
+    return parsed(() => [
+      for (final row in rows)
+        FoodCategory.fromJson(row as Map<String, dynamic>),
+    ]);
+  }
+
+  /// §7.11.9 — add a dish to the SHARED catalogue.
+  ///
+  /// Not `POST /foods`, which writes a dish belonging to the caller and
+  /// visible to nobody else. This one writes `owner_id = NULL`: a dish
+  /// every plan for every user is built from.
+  ///
+  /// [nutrition] is keyed as the request expects. Energy is required; a
+  /// key left out stays empty in the database rather than becoming 0,
+  /// because a 0 typed for "I do not know" is believed by the safety
+  /// filter.
+  Future<AdminFood> createFood({
+    required String name,
+    required String categoryId,
+    required String dishRole,
+    required int servingSizeG,
+    required Map<String, double?> nutrition,
+    int spiceLevel = 0,
+    String? description,
+    String? imageUrl,
+    List<int> tagIds = const [],
+  }) async {
+    final json = await _client.post(
+      '/admin/foods',
+      body: {
+        'name': name,
+        'categoryId': categoryId,
+        'dishRole': dishRole,
+        'servingSizeG': servingSizeG,
+        'spiceLevel': spiceLevel,
+        'description': ?description,
+        'imageUrl': ?imageUrl,
+        'tagIds': tagIds,
+        'nutrition': nutrition,
+      },
+    );
+    return parsed(() => AdminFood.fromJson(json));
+  }
+
   /// §7.11.2 — replace one dish.
   ///
   /// Every argument is required, and that is the endpoint's shape, not a
@@ -575,6 +634,7 @@ class AdminApi {
     required Map<String, double?> nutrition,
     required List<int> tagIds,
     String? description,
+    String? imageUrl,
   }) async {
     final json = await _client.put(
       '/admin/foods/$id',
@@ -586,6 +646,9 @@ class AdminApi {
         'spiceLevel': spiceLevel,
         'isActive': isActive,
         'description': ?description,
+        // Sent even when null: §7.11.2 REPLACES the dish, so leaving the
+        // key out is how a photo is removed, not how it is kept.
+        'imageUrl': imageUrl,
         'tagIds': tagIds,
         // Null-valued keys are kept on purpose: a column the dish really
         // has no figure for must go back as `null`, not be dropped, or the
