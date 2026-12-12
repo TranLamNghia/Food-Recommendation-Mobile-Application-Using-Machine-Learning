@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Api.Catalogue;
+using Api.Http;
 using Api.Profile;
 
 namespace Api.Admin;
@@ -49,6 +50,9 @@ public sealed class AdminFoodListItemDto
     public int? ServingSizeG { get; init; }
     public decimal? CaloriesKcal { get; init; }
 
+    /// <summary>The dish's photo, or <c>null</c> — most have none.</summary>
+    public string? ImageUrl { get; init; }
+
     /// <summary>
     /// The nutrition columns that are <c>NULL</c> for this dish, by their
     /// schema names.
@@ -77,6 +81,35 @@ public sealed class AdminFoodListItemDto
 /// "high purine"), and it has no <c>isActive</c> at all. An administrator
 /// sets any tag and publishes or retires the dish.</para>
 /// </summary>
+/// <summary>
+/// §7.11.9's body: §7.5.3's, plus the recipe line.
+/// </summary>
+///
+/// <remarks>
+/// <para>Inherited rather than copied, so the two cannot drift. The one
+/// field added is <c>Description</c>: a catalogue dish carries its recipe
+/// there — "Công thức: sữa đặc 50g + cùi dừa 48g + nước 122g" — and
+/// §7.5.3 has no place for it because a user typing their own dish is not
+/// writing the catalogue.</para>
+/// </remarks>
+public sealed class AdminCreateFoodRequest : CreateFoodRequest
+{
+    [StringLength(500, ErrorMessage = "Mô tả tối đa 500 ký tự")]
+    public string? Description { get; init; }
+
+    /// <summary>
+    /// Where the dish's photo lives — a Cloudinary URL, or nothing.
+    ///
+    /// <para>The column holds a URL, never the bytes. A 50 KB photo per
+    /// dish is 38 MB across the catalogue, and a database is the most
+    /// expensive place to keep a file that never changes and is never
+    /// queried.</para>
+    /// </summary>
+    [StringLength(500, ErrorMessage = "Địa chỉ ảnh tối đa 500 ký tự")]
+    [HttpsUrl]
+    public string? ImageUrl { get; init; }
+}
+
 public sealed class AdminFoodUpdateRequest
 {
     [Required(ErrorMessage = "Thiếu tên món")]
@@ -100,6 +133,18 @@ public sealed class AdminFoodUpdateRequest
 
     [StringLength(500, ErrorMessage = "Mô tả tối đa 500 ký tự")]
     public string? Description { get; init; }
+
+    /// <summary>
+    /// Where the dish's photo lives — a Cloudinary URL, or nothing.
+    ///
+    /// <para>The column holds a URL, never the bytes. A 50 KB photo per
+    /// dish is 38 MB across the catalogue, and a database is the most
+    /// expensive place to keep a file that never changes and is never
+    /// queried.</para>
+    /// </summary>
+    [StringLength(500, ErrorMessage = "Địa chỉ ảnh tối đa 500 ký tự")]
+    [HttpsUrl]
+    public string? ImageUrl { get; init; }
 
     /// <summary>
     /// Publishing state. Retiring a dish is the catalogue's soft delete, and

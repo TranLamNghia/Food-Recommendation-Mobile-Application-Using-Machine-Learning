@@ -272,7 +272,11 @@ public sealed class FoodMarkResponse
 /// is checked here so an out-of-range number is a <c>400</c> naming the
 /// field, not a <c>500</c> from MySQL.</para>
 /// </summary>
-public sealed class CreateFoodRequest
+// Not `sealed`: `Api.Admin.AdminCreateFoodRequest` extends it with the
+// recipe line that §7.11.9 needs and §7.5.3 has no place for. Inherited
+// rather than copied, because two shapes for one concept drift apart and
+// the field that drifts is always the one nobody tests.
+public class CreateFoodRequest
 {
     [Required(ErrorMessage = "Thiếu tên món")]
     [StringLength(200, MinimumLength = 2,

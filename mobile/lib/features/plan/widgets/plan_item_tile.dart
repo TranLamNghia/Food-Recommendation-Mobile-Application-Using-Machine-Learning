@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/dish_look.dart';
+import '../../../core/widgets/dish_image.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/meal_plan.dart';
@@ -207,28 +207,11 @@ class _Thumbnail extends StatelessWidget {
       child: SizedBox(
         width: 62,
         height: 62,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: food.gradient,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: food.imageAsset == null
-              ? Center(
-                  child: Text(food.emoji, style: const TextStyle(fontSize: 26)),
-                )
-              : Image.asset(
-                  food.imageAsset!,
-                  fit: BoxFit.cover,
-                  // The placeholder image is shared across several
-                  // dishes, so a translucent gradient is laid over it to keep
-                  // the tiles distinguishable by colour.
-                  color: food.gradient.last.withValues(alpha: 0.25),
-                  colorBlendMode: BlendMode.overlay,
-                ),
-        ),
+        // No colour wash over the photo any more. It existed because the
+        // one bundled placeholder was shared by every dish, so tiles were
+        // told apart by tint rather than by picture; now each dish has its
+        // own, and tinting it would only make the food look wrong.
+        child: DishImage(food: food, iconSize: 26),
       ),
     );
   }

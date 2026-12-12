@@ -49,7 +49,7 @@ Cloudflare vẫn dùng được, nhưng cho **trang quản trị** — xem mục
 > Chưa chọn xong thì đừng làm tiếp. Các mục sau viết theo Railway; đổi nhà
 > cung cấp thì lệnh đổi nhưng ý nghĩa từng mục giữ nguyên.
 
-### [ ] 0.2 Chấp nhận là sẽ tốn tiền
+### [x] 0.2 Chấp nhận là sẽ tốn tiền
 
 Ba tiến trình chạy liên tục. Gói miễn phí của mọi nền tảng đều **cho service
 ngủ khi rảnh** — và chuyện ngủ đó gây ra lỗi thật, xem mục 3.1.
@@ -104,7 +104,7 @@ do nền tảng tạo sẵn.
 > Nhưng **lược đồ không phải dữ liệu**: 25 bảng rỗng cũng cho ra đúng hình
 > này. Mục 1.3 bên dưới mới là phần có dữ liệu, và nó chưa được kiểm.
 
-### [ ] 1.3 Nạp dữ liệu danh mục
+### [x] 1.3 Nạp dữ liệu danh mục
 
 771 món, 13 bệnh lý, 20 quy tắc, bảng tham chiếu RDA. Không có chúng thì
 app đăng nhập được nhưng không sinh nổi thực đơn.
@@ -177,7 +177,7 @@ Việc này **bạn làm**, tôi không thay được: cần người thật đi
 
 ## Phần 2 — Khóa bí mật
 
-### [ ] 2.1 Hiểu vì sao mục này tồn tại
+### [x] 2.1 Hiểu vì sao mục này tồn tại
 
 Kho mã này **công khai**. Có bốn khóa, và không khóa nào được nằm trong mã:
 
@@ -188,7 +188,7 @@ Kho mã này **công khai**. Có bốn khóa, và không khóa nào được n�
 | `MYSQL_PASSWORD` | vào CSDL | mất tất cả |
 | `USDA_API_KEY` | tra cứu dinh dưỡng | nhẹ nhất, nhưng vẫn là của bạn |
 
-### [ ] 2.2 Đổi cách sinh khóa
+### [x] 2.2 Đổi cách sinh khóa
 
 **Vấn đề:** hiện `tools/run_backend.py` sinh `JWT_SIGNING_KEY` rồi **ghi vào
 tệp `.env`**. Trên nền tảng không có tệp `.env`, và hệ thống tệp thường bị
@@ -206,7 +206,7 @@ python -c "import base64,secrets; print(base64.b64encode(secrets.token_bytes(48)
 > Khóa trên máy và khóa trên mạng **phải khác nhau**. Dùng chung là một lần
 > lộ thì mất cả hai.
 
-### [ ] 2.3 Backend và ML phải có cùng `ML_INTERNAL_KEY`
+### [x] 2.3 Backend và ML phải có cùng `ML_INTERNAL_KEY`
 
 Backend gửi nó trong header `X-Internal-Key`; ML service kiểm. Lệch một ký
 tự là mọi lời gọi sinh thực đơn hỏng.
@@ -310,7 +310,7 @@ Nó cũng tự đổi sang `0.0.0.0` khi thấy `PORT`: trong container,
 `localhost` là chính container, còn proxy chuyển tiếp thì ở ngoài — nghe
 loopback ở đó là không phục vụ ai.
 
-### [ ] 3.4 Backend gọi ML bằng địa chỉ nào
+### [x] 3.4 Backend gọi ML bằng địa chỉ nào
 
 Trên máy là `http://127.0.0.1:8077`. Trên nền tảng, hai service là hai máy
 khác nhau — phải là địa chỉ nội bộ nền tảng cấp, đặt qua `ML_SERVICE_URL`.
@@ -323,7 +323,7 @@ khác nhau — phải là địa chỉ nội bộ nền tảng cấp, đặt qua
 
 ## Phần 4 — Hai giao diện
 
-### [ ] 4.1 Trang quản trị
+### [x] 4.1 Trang quản trị
 
 Đây là **tệp tĩnh**, dựng sẵn rồi tải lên. Rẻ và dễ nhất trong cả tệp này.
 
@@ -360,7 +360,7 @@ Dấu `/` ở cuối bị cắt tự động — CORS so khớp chính xác, tr�
 `https://a.com` còn chính sách giữ `https://a.com/` thì không bao giờ khớp,
 và đó là cách viết sai phổ biến nhất. 11 phép kiểm, `dotnet test` **294**.
 
-### [ ] 4.3 App điện thoại — bản phát hành chỉ đi HTTPS
+### [x] 4.3 App điện thoại — bản phát hành chỉ đi HTTPS
 
 Bạn nói đúng từ đầu: **HTTPS là bắt buộc.** Android chặn HTTP thường từ API
 28. Tệp cho phép HTTP (`network_security_config.xml`) **chỉ nằm trong thư
@@ -369,7 +369,7 @@ mục `debug`** — tôi đã kiểm. Bản phát hành không có đường nà
 Nghĩa là: backend **phải** có HTTPS trước khi dựng bản phát hành. Không có
 cách đi vòng, và cũng không nên tìm.
 
-### [ ] 4.4 Dựng lại app trỏ về máy chủ thật
+### [x] 4.4 Dựng lại app trỏ về máy chủ thật
 
 **Bẫy:** địa chỉ máy chủ được **nung vào lúc biên dịch**
 (`String.fromEnvironment('API_BASE_URL')`, đã kiểm). Không phải thứ đọc lúc
@@ -384,7 +384,7 @@ flutter build apk --release \
 
 ## Phần 5 — Kiểm trước khi gọi là xong
 
-### [ ] 5.1 Chạy bộ kiểm trên máy chủ thật
+### [x] 5.1 Chạy bộ kiểm trên máy chủ thật
 
 ```bash
 python tools/smoke_backend.py --base https://<backend>/api/v1
@@ -401,7 +401,7 @@ thật, đi hết: hồ sơ → vuốt khảo sát → xem thực đơn → ghi 
 Bốn lỗi tìm được hôm nay đều **chỉ lộ ra khi chạy thật**, không lỗi nào bị
 bộ kiểm bắt trước.
 
-### [ ] 5.3 Xác nhận không còn tài khoản rác
+### [x] 5.3 Xác nhận không còn tài khoản rác
 
 ```sql
 SELECT COUNT(*) FROM users WHERE email LIKE '%@example.test';
@@ -471,7 +471,7 @@ Directory, phải ghi đường dẫn tuyệt đối.
 
 Hai thứ người dùng nêu ngày 11/12, ghi ở đây để không trôi mất.
 
-### [ ] A · CRUD món ăn trong trang quản trị
+### [x] A · CRUD món ăn trong trang quản trị
 
 Màn danh mục hiện **chỉ sửa** số liệu dinh dưỡng của món đã có. Thiếu
 thêm món mới và gỡ món. Yêu cầu: làm đơn giản, đúng phạm vi đồ án.

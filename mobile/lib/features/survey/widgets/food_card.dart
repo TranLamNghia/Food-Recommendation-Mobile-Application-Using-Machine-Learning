@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/dish_image.dart';
+
 import '../../../data/models/food_brief.dart';
-import '../../../core/dish_look.dart';
 import 'dish_icon.dart';
 
 /// The dish card — built from the `Card` node (5:32) in Figma.
@@ -84,8 +85,6 @@ class _Image extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final asset = food.imageAsset;
-
     // The image is scaled up slightly and then shifted with the swipe. The
     // scaling has to come first, or its edge would show as it moves.
     Widget withParallax(Widget child) => Transform.scale(
@@ -93,35 +92,12 @@ class _Image extends StatelessWidget {
       child: Transform.translate(offset: parallax * -10, child: child),
     );
 
-    if (asset == null) {
-      // No dish photo yet: fall back to the gradient background with an
-      // icon, so the card still reads rather than showing an empty box.
-      return withParallax(
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: food.gradient,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Center(
-            child: Text(food.emoji, style: const TextStyle(fontSize: 76)),
-          ),
-        ),
-      );
-    }
-
-    return withParallax(
-      Image.asset(
-        asset,
-        fit: BoxFit.cover,
-        // The blue background of the `Image` layer in Figma, visible
-        // while the photo loads.
-        errorBuilder: (context, error, stack) =>
-            const ColoredBox(color: Color(0xFF006EFF)),
-      ),
-    );
+    // DishImage already walks photo → bundled asset → role gradient, so
+    // the card no longer decides any of that for itself. The blue box the
+    // Figma layer used while an asset loaded is gone with it: a gradient
+    // the dish actually owns reads better than a colour that means
+    // "loading" and looks like a bug when it lingers.
+    return withParallax(DishImage(food: food, iconSize: 76));
   }
 }
 

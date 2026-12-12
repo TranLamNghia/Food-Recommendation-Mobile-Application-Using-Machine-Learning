@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/dish_image.dart';
+
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/api/failure.dart';
-import '../../core/dish_look.dart';
 import '../../data/mock/mock_ingredients.dart';
 import '../../data/models/food_brief.dart';
 import '../../data/models/food_detail.dart';
@@ -34,9 +35,9 @@ class FoodDetailScreen extends StatefulWidget {
   final FoodBrief dish;
 
   static Future<void> open(BuildContext context, FoodBrief dish) =>
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => FoodDetailScreen(dish: dish)),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => FoodDetailScreen(dish: dish)));
 
   @override
   State<FoodDetailScreen> createState() => _FoodDetailScreenState();
@@ -281,7 +282,9 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                     : Icons.bookmark_border_rounded,
                 color: loved ? AppColors.accentInk : AppColors.textPrimary,
                 tooltip: loved ? 'Bỏ khỏi món đã lưu' : 'Lưu món này',
-                onTap: _saving ? null : () => _write(() => session.toggleLoved(food)),
+                onTap: _saving
+                    ? null
+                    : () => _write(() => session.toggleLoved(food)),
               ),
               const SizedBox(width: 8),
             ],
@@ -291,6 +294,14 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
             sliver: SliverList.list(
               children: [
+                // Only where the photo is large enough to study. On a 48 px
+                // thumbnail nobody reads ingredients off the picture, and a
+                // disclaimer under every tile in a list of 771 would be
+                // noise that teaches people to skip it.
+                if (food.imageUrl != null && food.imageUrl!.isNotEmpty) ...[
+                  const DishImageNotice(),
+                  const SizedBox(height: 14),
+                ],
                 Text(
                   food.name,
                   style: const TextStyle(
@@ -387,9 +398,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                 const SizedBox(height: 14),
                 _NeverAgainCard(
                   banned: banned,
-                  onChanged: _saving
-                      ? null
-                      : (v) => _setNeverAgain(session, v),
+                  onChanged: _saving ? null : (v) => _setNeverAgain(session, v),
                 ),
               ],
             ),
@@ -407,25 +416,7 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: food.gradient,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: food.imageAsset == null
-          ? Center(
-              child: Text(food.emoji, style: const TextStyle(fontSize: 96)),
-            )
-          : Image.asset(
-              food.imageAsset!,
-              fit: BoxFit.cover,
-              color: food.gradient.last.withValues(alpha: 0.25),
-              colorBlendMode: BlendMode.overlay,
-            ),
-    );
+    return DishImage(food: food, iconSize: 96);
   }
 }
 
@@ -801,7 +792,10 @@ class _LoadFailed extends StatelessWidget {
             const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+              child: TextButton(
+                onPressed: onRetry,
+                child: const Text('Thử lại'),
+              ),
             ),
           ],
         ],

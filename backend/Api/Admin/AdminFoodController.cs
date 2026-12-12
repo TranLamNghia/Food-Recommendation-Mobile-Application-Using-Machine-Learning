@@ -195,6 +195,174 @@ public sealed class AdminFoodController(
         });
     }
 
+    // ── §7.11.9 — adding a dish to the shared catalogue ───────────────
+
+    /// <summary>
+    /// <c>POST /admin/foods</c> — a new dish in the shared catalogue.
+    /// </summary>
+    ///
+    /// <remarks>
+    /// <para><b>Not the same as <c>POST /foods</c>.</b> That one writes a
+    /// dish belonging to the caller (<c>owner_id = &lt;user&gt;</c>): their
+    /// own recipe, visible to nobody else, never scored for anybody else.
+    /// This one writes <c>owner_id = NULL</c>, which the schema's own
+    /// comment defines as a dish the administrators keep — part of the 771
+    /// every plan is built from.</para>
+    ///
+    /// <para>The request body is <see cref="CreateFoodRequest"/>, reused
+    /// rather than copied. Two shapes for one concept drift apart, and the
+    /// field that drifts is always the one nobody tests.</para>
+    ///
+    /// <para><b>There is deliberately no delete.</b> Seven tables point at
+    /// <c>foods</c> with <c>ON DELETE CASCADE</c> — including
+    /// <c>food_diary</c> and <c>meal_plan_items</c> — so removing a dish
+    /// would erase it from the eating history of everyone who ever ate it.
+    /// Retiring a dish is <c>isActive = false</c> through §7.11.2, which
+    /// stops it being suggested and leaves every past plan and diary line
+    /// exactly as it was. The schema says the same thing in its own words:
+    /// "XÓA MỀM ... KHÔNG dùng DELETE".</para>
+    /// </remarks>
+    [HttpPost]
+    public async Task<IActionResult> Create(
+        AdminCreateFoodRequest req, CancellationToken ct = default)
+    {
+        var name = req.Name!.Trim();
+        if (name.Length < 2)
+        {
+            return Invalid("name", "Tên món dài từ 2 đến 200 ký tự");
+        }
+
+        var categoryId = req.CategoryId!.Trim();
+        var category = await db.FoodCategories
+            .FirstOrDefaultAsync(c => c.Id == categoryId, ct);
+        if (category is null)
+        {
+            return Invalid("categoryId", "Nhóm món không tồn tại");
+        }
+
+        // Any tag, not just allergen and diet. `POST /foods` limits a
+        // user's own dish to those two because the others -- cooking
+        // method, texture, the rest -- describe the catalogue's own
+        // vocabulary, which is this screen's to curate.
+        var tagIds = (req.TagIds ?? []).Distinct().ToList();
+        if (tagIds.Count > 0)
+        {
+            var known = await db.Tags
+                .Where(tag => tagIds.Contains(tag.Id))
+                .Select(tag => tag.Id)
+                .ToListAsync(ct);
+            var unknown = tagIds.Except(known).ToList();
+            if (unknown.Count > 0)
+            {
+                return Invalid(
+                    "tagIds",
+                    $"Nhãn không tồn tại: {string.Join(", ", unknown)}");
+            }
+        }
+
+        // `uq_food_name` is on `(COALESCE(owner_id, ''), name)`, so a
+        // shared dish collides with other SHARED dishes only -- a user may
+        // keep a private "Phở bò" of their own. Checked in the database
+        // rather than in C#, because the key compares under the column's
+        // collation and a C# comparison would disagree about case and
+        // accents.
+        if (await db.Foods.AnyAsync(
+                f => f.OwnerId == null && f.Name == name, ct))
+        {
+            return Fail(409, ErrorCode.FoodAlreadyExists,
+                        "Danh mục chung đã có món trùng tên");
+        }
+
+        var n = req.Nutrition!;
+        var now = Clock.Now;
+        var food = new Foods
+        {
+            Id = Guid.NewGuid().ToString(),
+            CategoryId = categoryId,
+            Name = name,
+            Description = string.IsNullOrWhiteSpace(req.Description)
+                ? null
+                : req.Description.Trim(),
+            ImageUrl = Trimmed(req.ImageUrl),
+            SpiceLevel = (byte)(req.SpiceLevel ?? 0),
+            DishRole = req.DishRole!,
+            PopularityScore = 0m,
+            IsActive = true,
+            // THE line that makes this a catalogue dish.
+            OwnerId = null,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+
+        // Two saves inside one transaction, the dish first: the entities
+        // carry no navigation between them, so EF does not know
+        // `food_nutrition` depends on `foods` and may try to insert it
+        // first, which the foreign key refuses.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        db.Foods.Add(food);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // Two requests with the same name, both past the check above.
+            await tx.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            if (await db.Foods.AnyAsync(
+                    f => f.OwnerId == null && f.Name == name, ct))
+            {
+                return Fail(409, ErrorCode.FoodAlreadyExists,
+                            "Danh mục chung đã có món trùng tên");
+            }
+            throw;
+        }
+
+        db.FoodNutrition.Add(new FoodNutrition
+        {
+            Id = Guid.NewGuid().ToString(),
+            FoodId = food.Id,
+            ServingSizeG = (ushort)req.ServingSizeG!.Value,
+            CaloriesKcal = Round2(n.Calories!.Value),
+            // The three macros are `NOT NULL DEFAULT 0`; everything else
+            // stays NULL when it was not given, because a 0 typed for "I
+            // do not know" is believed by the safety filter.
+            ProteinG = Round2(n.ProteinG ?? 0m),
+            CarbsG = Round2(n.CarbsG ?? 0m),
+            FatG = Round2(n.FatG ?? 0m),
+            FiberG = Round2(n.FiberG),
+            SugarG = Round2(n.SugarG),
+            SodiumMg = Round2(n.SodiumMg),
+            PurineMg = Round2(n.PurineMg),
+            UpdatedAt = now,
+        });
+        foreach (var tag in tagIds)
+        {
+            db.FoodTags.Add(new FoodTags { FoodId = food.Id, TagId = tag });
+        }
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+
+        log.LogInformation(
+            "Admin {Admin} added {Food} to the shared catalogue",
+            UserId, food.Id);
+
+        var nutrition = await db.FoodNutrition
+            .FirstAsync(x => x.FoodId == food.Id, ct);
+        return StatusCode(
+            StatusCodes.Status201Created,
+            Row(food, category.Name, nutrition));
+    }
+
+    private static string? Trimmed(string? v)
+        => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+
+    private static decimal Round2(decimal v)
+        => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+
+    private static decimal? Round2(decimal? v)
+        => v is { } x ? Round2(x) : null;
+
     // ── §7.11.2 — the edit ────────────────────────────────────────────
 
     /// <summary>
@@ -251,6 +419,10 @@ public sealed class AdminFoodController(
         food.Description = string.IsNullOrWhiteSpace(req.Description)
             ? null
             : req.Description.Trim();
+        // Blank clears the photo, which is the only way to take one off a
+        // dish: §7.11.2 replaces the whole record, so a field left out of
+        // the body is a field being set to nothing.
+        food.ImageUrl = Trimmed(req.ImageUrl);
         food.IsActive = req.IsActive!.Value;
         food.UpdatedAt = now;
 
@@ -326,6 +498,7 @@ public sealed class AdminFoodController(
             SpiceLevel = food.SpiceLevel,
             IsActive = food.IsActive,
             OwnerId = food.OwnerId,
+            ImageUrl = food.ImageUrl,
             ServingSizeG = n is null ? null : n.ServingSizeG,
             CaloriesKcal = n?.CaloriesKcal,
             MissingNutrients = Missing(n),
