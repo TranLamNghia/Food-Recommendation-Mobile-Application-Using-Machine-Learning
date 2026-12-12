@@ -266,7 +266,7 @@ Hệ số nhân TDEE tương ứng `activityLevel`: `1.200` · `1.375` · `1.550
 
 ## 6. Bảng tổng hợp toàn bộ endpoint
 
-**43 endpoint công khai + 10 endpoint nội bộ.**
+**44 endpoint công khai + 10 endpoint nội bộ.**
 
 Mười ba endpoint được bổ sung sau khi vẽ flowchart cho cả mười tám use case
 (`BAOCAO/Diagram.mdj`, nhánh `Flowchart`). Trước đó đặc tả chỉ phủ mười use
@@ -360,7 +360,7 @@ lần nữa mà không ai biết.
 |---|---|---|---|---|
 | 35 | Ghi cân nặng | `POST` | `/body-logs` | 🔒 |
 
-### Quản trị — 8
+### Quản trị — 9
 
 Toàn bộ nhóm này đòi `role = "admin"`; thiếu thì trả `403 ADMIN_REQUIRED`.
 
@@ -374,6 +374,7 @@ Toàn bộ nhóm này đòi `role = "admin"`; thiếu thì trả `403 ADMIN_REQU
 | 41 | Số liệu món ăn | `GET` | `/admin/stats/foods` | 🛡️ |
 | 42 | Bệnh lý kèm quy tắc | `GET` | `/admin/conditions` | 🛡️ |
 | 43 | Thêm hoặc sửa quy tắc | `PUT` | `/admin/condition-rules/{id}` | 🛡️ |
+| 44 | Thêm món vào danh mục chung | `POST` | `/admin/foods` | 🛡️ |
 
 ### ML Service nội bộ — 10
 
@@ -2216,7 +2217,7 @@ thêm `missingNutrients` liệt kê những cột đang `NULL`.
 
 ### 7.11.2 Cập nhật món — `PUT /admin/foods/{id}`
 
-**Body:** như 7.5.3, thêm `isActive` và `tagIds` (mảng, thay toàn bộ nhãn cũ).
+**Body:** như 7.5.3, thêm `isActive`, `imageUrl` và `tagIds` (mảng, thay toàn bộ nhãn cũ).
 
 **Status codes:** `200` · `400 VALIDATION_FAILED` · `403 ADMIN_REQUIRED` ·
 `404 NOT_FOUND`
@@ -2366,6 +2367,53 @@ thêm `missingNutrients` liệt kê những cột đang `NULL`.
 > `note` dẫn nguồn phải khai đúng mức; khai sai trả `400`, không trả `422`.
 
 ---
+### 7.11.9 Thêm món vào danh mục chung — `POST /admin/foods`
+
+**Body:** như 7.5.3, thêm `description` (mô tả, tối đa 500 ký tự) và `imageUrl`.
+
+**Status codes:** `201` · `400 VALIDATION_FAILED` · `403 ADMIN_REQUIRED` ·
+`409 FOOD_ALREADY_EXISTS`
+
+> **Khác `POST /foods` ở đúng một chỗ, và chỗ đó đổi hẳn ý nghĩa.** 7.5.3 tạo
+> món **riêng của người gọi** (`owner_id = <user>`): không ai khác thấy, không
+> ai khác được chấm điểm theo nó. Endpoint này tạo món `owner_id = NULL` —
+> theo quy ước của lược đồ, đó là món **do quản trị viên quản lý**, và nó vào
+> thẳng danh mục mà mọi thực đơn của mọi người được dựng từ đó.
+
+> Thân request dùng lại kiểu của 7.5.3 bằng **kế thừa**, không chép. Hai hình
+> dạng cho một khái niệm sẽ trôi xa nhau, và trường trôi đi luôn là trường
+> không ai kiểm.
+
+> **Nhãn: mọi loại, không riêng `allergen` và `diet`.** 7.5.3 giới hạn hai
+> loại đó vì món riêng của một người không nên động tới từ vựng của danh mục.
+> Màn quản trị thì ngược lại — nó chính là nơi từ vựng đó được quản.
+
+> `uq_food_name` đi theo `(COALESCE(owner_id, ''), name)`, nên món chung chỉ
+> đụng tên với **món chung khác**. Một người vẫn giữ được món riêng tên
+> `Phở bò` của họ.
+
+> **`imageUrl` phải là `https://`, hoặc để trống.** Không phải sở thích:
+> bản phát hành của app **chặn cleartext** — Android chặn từ API 28, và tệp
+> cho phép http chỉ nằm trong `src/debug/`. Một món có ảnh `http://` sẽ
+> **không hiện ảnh** trên điện thoại thật, và **không bên nào ghi log** về
+> việc đó. Chặn ngay lúc nhập là chỗ cuối cùng cái sai này còn rẻ.
+
+> CSDL giữ **địa chỉ**, không giữ ảnh. Năm mươi KB mỗi món nhân 771 là 38 MB
+> trong một bảng không bao giờ truy vấn tới chúng — CSDL là nơi đắt nhất để
+> cất một tệp không đổi.
+
+> Để trống `imageUrl` là **xóa ảnh**, vì cả 7.11.2 lẫn 7.11.9 thay toàn bộ
+> bản ghi. Đó cũng là cách duy nhất gỡ một tấm ảnh sai.
+
+> **Không có endpoint xóa món, và đó là chủ ý.** Bảy bảng trỏ tới `foods` bằng
+> `ON DELETE CASCADE`, trong đó có `food_diary` và `meal_plan_items` — xóa một
+> món là xóa nó khỏi lịch sử ăn uống của tất cả những ai từng ăn. Cách gỡ một
+> món khỏi hệ thống là `isActive = false` qua 7.11.2: nó thôi được gợi ý, còn
+> mọi thực đơn và nhật ký đã có giữ nguyên. Lược đồ nói đúng điều này bằng
+> chữ của nó: *"XÓA MỀM … KHÔNG dùng DELETE"*.
+
+---
+
 
 # 8. API nội bộ — ML Service
 
