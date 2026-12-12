@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/dish_look.dart';
+import '../../../core/widgets/dish_image.dart';
+
 
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/food.dart';
@@ -171,9 +172,10 @@ class ReplaceSheet extends StatelessWidget {
                       // at the portions that would actually be served, which
                       // the difference of two standard servings is not.
                       // Offline, that difference is the best this side has.
-                      deltaKcal: (option.deltaKcal ??
-                              option.food.kcal - item.food.kcal)
-                          .round(),
+                      deltaKcal:
+                          (option.deltaKcal ??
+                                  option.food.kcal - item.food.kcal)
+                              .round(),
                       keepsWithinTolerance: option.keepsWithinTolerance,
                       dish: option.dish,
                       blocking: chan,
@@ -259,18 +261,10 @@ class _AlternativeTile extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(11),
-                child: Container(
+                child: SizedBox(
                   width: 46,
                   height: 46,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: food.gradient,
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(food.emoji, style: const TextStyle(fontSize: 21)),
+                  child: DishImage(food: food, iconSize: 21),
                 ),
               ),
               const SizedBox(width: 12),
@@ -301,27 +295,29 @@ class _AlternativeTile extends StatelessWidget {
                       ),
                     ),
                     if (chan != null)
-                    // §7.6.4 says whether the DAY would still be inside
-                    // ±10 % after the swap. Shown, and deliberately not
-                    // acted on: the dish stays selectable, because a user
-                    // may well prefer one that costs them some accuracy —
-                    // and that is their call to make with the cost in front
-                    // of them. `null` means nobody computed it (offline),
-                    // and then nothing is said.
-                    if (keepsWithinTolerance == false)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Text(
-                          'Đổi món này thì cả ngày lệch quá 10 % so với hạn '
-                          'mức',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.4,
-                            color: AppColors.unknown,
-                            fontVariations: const [FontVariation('wght', 600)],
+                      // §7.6.4 says whether the DAY would still be inside
+                      // ±10 % after the swap. Shown, and deliberately not
+                      // acted on: the dish stays selectable, because a user
+                      // may well prefer one that costs them some accuracy —
+                      // and that is their call to make with the cost in front
+                      // of them. `null` means nobody computed it (offline),
+                      // and then nothing is said.
+                      if (keepsWithinTolerance == false)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(
+                            'Đổi món này thì cả ngày lệch quá 10 % so với hạn '
+                            'mức',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              height: 1.4,
+                              color: AppColors.unknown,
+                              fontVariations: const [
+                                FontVariation('wght', 600),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
                     if (chan != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 3),

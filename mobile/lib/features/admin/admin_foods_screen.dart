@@ -9,6 +9,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/dish_image.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/api/admin_api.dart';
@@ -216,6 +218,7 @@ class _FoodTable extends StatelessWidget {
             ),
             columnSpacing: 28,
             columns: const [
+              DataColumn(label: Text('ẢNH')),
               DataColumn(label: Text('MÓN')),
               DataColumn(label: Text('VAI TRÒ')),
               DataColumn(label: Text('NHÓM')),
@@ -228,6 +231,18 @@ class _FoodTable extends StatelessWidget {
               for (final food in foods)
                 DataRow(
                   cells: [
+                    // A 36 px thumbnail, so 771 generated pictures can be
+                    // skimmed for the wrong ones without opening each dish.
+                    DataCell(
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: DishImage(food: food.brief, iconSize: 18),
+                        ),
+                      ),
+                    ),
                     DataCell(Text(food.brief.name)),
                     DataCell(
                       Text(

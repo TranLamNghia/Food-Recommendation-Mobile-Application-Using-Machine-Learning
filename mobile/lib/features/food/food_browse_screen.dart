@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/dish_look.dart';
+import '../../core/widgets/dish_image.dart';
+
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/api/failure.dart';
@@ -549,19 +550,13 @@ class _DishRow extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: dish.gradient,
-                    ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: DishImage(food: dish, iconSize: 24),
                   ),
-                  child: Text(dish.emoji, style: const TextStyle(fontSize: 24)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
