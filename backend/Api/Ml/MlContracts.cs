@@ -188,6 +188,55 @@ public sealed record MlRebuildResponse
     public string UpdatedAt { get; init; } = string.Empty;
 }
 
+/// <summary>
+/// §8.3 — rebuild <c>ml_training_samples</c> from every signal in the
+/// database. Every field is optional.
+/// </summary>
+public sealed record MlBuildDatasetRequest
+{
+    /// <summary>
+    /// <c>ml_training_samples.dataset_version</c>, at most <b>15</b>
+    /// characters — not the column's 20. Training names its model
+    /// <c>{algorithm}-{dataset}-{n}</c> into <c>ml_models.version</c>,
+    /// which is also 20 wide, so a dataset name that fills its own column
+    /// overflows that one on a background thread, long after the 202.
+    ///
+    /// <para><c>null</c> lets the ML service name it for the minute, which
+    /// is what a schedule wants: a fresh frozen version each run.</para>
+    /// </summary>
+    public string? Version { get; init; }
+
+    public double NegativeRatio { get; init; } = 0.5;
+
+    /// <summary><c>catalogue</c> | <c>shown</c>.</summary>
+    public string NegativePool { get; init; } = MlNegativePool.Catalogue;
+
+    public int Folds { get; init; } = 5;
+    public int Seed { get; init; } = 42;
+}
+
+/// <summary>Where a random negative may be drawn from.</summary>
+public static class MlNegativePool
+{
+    public const string Catalogue = "catalogue";
+    public const string Shown = "shown";
+
+    public static readonly string[] All = [Catalogue, Shown];
+}
+
+public sealed record MlBuildDatasetResponse
+{
+    public string JobId { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+    public string StartedAt { get; init; } = string.Empty;
+
+    /// <summary>
+    /// The version the job is writing — echoed because the caller may not
+    /// have chosen it, and it is what the next <c>train</c> call needs.
+    /// </summary>
+    public string DatasetVersion { get; init; } = string.Empty;
+}
+
 public sealed record MlTrainRequest
 {
     public required string DatasetVersion { get; init; }

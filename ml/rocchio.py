@@ -88,11 +88,59 @@ def empty_profile(space: FeatureSpace) -> PreferenceProfile:
     return PreferenceProfile(tuple([0.0] * space.length), 0.0, 0)
 
 
+def rating_weight(rating: int) -> float:
+    """A 1-5 star rating as a Rocchio weight in [-1, +1].
+
+        5 -> +1.0    4 -> +0.5    3 -> 0.0    2 -> -0.5    1 -> -1.0
+
+    ## Why this is not `label_from_rating`
+
+    `build_dataset.label_from_rating` maps the same stars to **[0, 1]**,
+    because a training label is a probability of liking. Rocchio wants
+    something different: a **signed** pull. The vector is built by moving
+    toward what is liked and away from what is not, so the midpoint has to
+    sit at zero, not at 0.5. Feed labels in and 3 stars would drag the
+    profile halfway toward the dish — a shrug counted as approval.
+
+    Three stars contributes nothing to the direction, exactly as a
+    `neutral` swipe does, while still counting as a signal.
+    """
+    if not 1 <= rating <= 5:
+        raise ValueError(f"rating must be 1-5, got {rating}")
+    return (rating - 3) / 2
+
+
 def build_profile(
     space: FeatureSpace,
     swipes: Sequence[tuple[Food, str]],
 ) -> PreferenceProfile:
-    """Build `p_u` from a sequence of `(food, action)` swipes.
+    """Build `p_u` from a sequence of `(food, action)` swipes."""
+    signals: list[tuple[Food, float | None]] = []
+    for food, action in swipes:
+        if action not in WEIGHTS:
+            raise ValueError(
+                f"invalid action: {action!r} — must be one of {tuple(WEIGHTS)}"
+            )
+        signals.append((food, WEIGHTS[action]))
+    return build_profile_from_signals(space, signals)
+
+
+def build_profile_from_signals(
+    space: FeatureSpace,
+    signals: Sequence[tuple[Food, float | None]],
+) -> PreferenceProfile:
+    """Build `p_u` from `(food, weight)` pairs, whatever produced them.
+
+    Swipes and star ratings both land here. They arrive already converted —
+    `WEIGHTS` for a swipe, `rating_weight` for a rating — because the one
+    thing Rocchio needs from a signal is a number in [-1, +1], and keeping
+    the conversion outside means a third source can be added without
+    touching this function.
+
+    A weight of `None` is a signal that says nothing (`unknown`) and is
+    skipped entirely. A weight of `0.0` counts toward `n_signals` but moves
+    the vector nowhere: the user did look at the dish and did have an
+    opinion, and that opinion was "no opinion".
 
     When the denominator is zero — a session of nothing but `neutral` — keep
     the empty vector instead of dividing by zero: every food then scores 0.5
@@ -103,12 +151,7 @@ def build_profile(
     sum_abs_weight = 0.0
     used = 0
 
-    for food, action in swipes:
-        if action not in WEIGHTS:
-            raise ValueError(
-                f"invalid action: {action!r} — must be one of {tuple(WEIGHTS)}"
-            )
-        w = WEIGHTS[action]
+    for food, w in signals:
         if w is None:
             continue
 

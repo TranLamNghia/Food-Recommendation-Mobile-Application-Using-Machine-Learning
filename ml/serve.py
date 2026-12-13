@@ -65,10 +65,13 @@ from .features import (
     load_foods,
 )
 from .rocchio import (
+    WEIGHTS,
     PreferenceProfile,
     alpha,
     build_profile,
+    build_profile_from_signals,
     empty_profile,
+    rating_weight,
     stage as stage_for,
 )
 
@@ -682,11 +685,28 @@ def debug_explanation(
 
 
 def rebuild_profile(cn, user_id: str, *, write: bool = True) -> PreferenceProfile:
-    """Recompute `user_preference_profiles` from `interactions`, then store it.
+    """Recompute `user_preference_profiles` from every signal, then store it.
 
     Serves `POST /profiles/{userId}/rebuild`. Called after onboarding
-    completes, and **required** again whenever the user declares a new
-    condition or changes diet.
+    completes, after **every rating**, and **required** again whenever the
+    user declares a new condition or changes diet.
+
+    ## Two sources, and why the second one was missing
+
+    `interactions` holds the survey swipes. `feedbacks` holds the stars a
+    user gives a dish after eating it. For a long while this function read
+    only the first, while `FeedbackController` called it after saving each
+    rating — committing the row first, with a comment saying the ML service
+    needed to read it. The rebuild then recomputed the same vector from the
+    same swipes and reported success, so a rating changed nothing and the
+    logs said it had.
+
+    The consequence was not subtle. The survey yields 28-29 signals and
+    `alpha` needs 30 before the trained model is blended in at all, so
+    every user sat one or two signals short of a threshold they had no way
+    left to cross: ratings were the only remaining source, and ratings did
+    not count. The model was trained, evaluated, and never once used to
+    build a plan.
 
     ## F1 has to run again here, even though it ran at import time
 
@@ -716,19 +736,49 @@ def rebuild_profile(cn, user_id: str, *, write: bool = True) -> PreferenceProfil
     # The foods F1 permits, under the user's CURRENT conditions.
     permitted = {d["id"] for d in allowed_foods(cn, user_id=user_id)}
 
+    # Two sources, merged in time order. `interactions` is the survey; it
+    # is everything the user has, right up until they eat something.
+    signals: list[tuple[Any, Any, float | None]] = []
+
     with cn.cursor() as cur:
         cur.execute(
-            "SELECT food_id, action FROM interactions WHERE user_id = %s "
-            "ORDER BY interacted_at, id",
+            "SELECT food_id, action, interacted_at, id FROM interactions "
+            "WHERE user_id = %s ORDER BY interacted_at, id",
             (user_id,),
         )
-        swipes = [
-            (foods_by_id[d["food_id"]], d["action"])
-            for d in cur.fetchall()
-            if d["food_id"] in foods_by_id and d["food_id"] in permitted
-        ]
+        for d in cur.fetchall():
+            if d["food_id"] in foods_by_id and d["food_id"] in permitted:
+                signals.append(
+                    (d["interacted_at"], d["id"],
+                     foods_by_id[d["food_id"]], WEIGHTS[d["action"]])
+                )
 
-    profile = build_profile(space, swipes)
+        # `feedbacks` has no UNIQUE (user_id, food_id) — on purpose, so a
+        # dish can be rated again when taste changes. Keep only the LATEST
+        # rating per dish: counting an old 1 star beside a new 5 star would
+        # have them cancel, and the vector would read "no opinion" about
+        # the one dish the user has the clearest opinion on.
+        cur.execute(
+            "SELECT fb.food_id, fb.rating, fb.created_at, fb.id "
+            "FROM feedbacks fb "
+            "JOIN (SELECT food_id, MAX(created_at) AS at "
+            "      FROM feedbacks WHERE user_id = %s GROUP BY food_id) last "
+            "  ON last.food_id = fb.food_id AND last.at = fb.created_at "
+            "WHERE fb.user_id = %s ORDER BY fb.created_at, fb.id",
+            (user_id, user_id),
+        )
+        for d in cur.fetchall():
+            # Two ratings in the same second survive the MAX join; the last
+            # id wins, and the loop runs in id order, so overwrite.
+            if d["food_id"] in foods_by_id and d["food_id"] in permitted:
+                signals.append(
+                    (d["created_at"], d["id"],
+                     foods_by_id[d["food_id"]],
+                     rating_weight(int(d["rating"])))
+                )
+
+    signals.sort(key=lambda s: (s[0], s[1]))
+    profile = build_profile_from_signals(space, [(f, w) for _, _, f, w in signals])
     if not write:
         return profile
 

@@ -90,7 +90,21 @@ public interface IMlClient
         string userId, CancellationToken ct = default);
 
     /// <summary>
-    /// Retrain, asynchronously (§8.3). A <c>202</c> means the job started,
+    /// Rebuild the training set, asynchronously (§8.3). A <c>202</c> means
+    /// the job started.
+    ///
+    /// <para>Must finish before <see cref="TrainAsync"/> is worth calling:
+    /// training fits a model to a <c>dataset_version</c> that already
+    /// exists, so without this the same frozen rows are refitted and every
+    /// rating collected since the last build stays invisible to the model.
+    /// The ML service holds <b>one lock across both</b>, so calling them
+    /// back to back answers <c>409</c>.</para>
+    /// </summary>
+    Task<MlResult<MlBuildDatasetResponse>> BuildDatasetAsync(
+        MlBuildDatasetRequest request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Retrain, asynchronously (§8.4). A <c>202</c> means the job started,
     /// not that a model exists.
     /// </summary>
     Task<MlResult<MlTrainResponse>> TrainAsync(
@@ -290,6 +304,37 @@ public sealed class MlClient : IMlClient
             HttpMethod.Post, path, body: null, needsKey: true, ct);
     }
 
+    public Task<MlResult<MlBuildDatasetResponse>> BuildDatasetAsync(
+        MlBuildDatasetRequest request, CancellationToken ct = default)
+    {
+        if (!MlNegativePool.All.Contains(request.NegativePool))
+        {
+            return Task.FromResult(MlResult<MlBuildDatasetResponse>.Fail(
+                MlFailureKind.BadRequest, null, "UNKNOWN_NEGATIVE_POOL",
+                $"Unknown negative pool '{request.NegativePool}'. "
+                + "ml/build_dataset.py implements: "
+                + string.Join(", ", MlNegativePool.All)));
+        }
+
+        // Checked here rather than left to the service. The ML side
+        // enforces the same 15, but a caller who learns the limit from a
+        // 400 reads it now; a caller who learns it from a background
+        // DataError does not learn it at all.
+        if (request.Version is { Length: > 15 })
+        {
+            return Task.FromResult(MlResult<MlBuildDatasetResponse>.Fail(
+                MlFailureKind.BadRequest, null, "VERSION_TOO_LONG",
+                "A dataset version holds at most 15 characters, so that "
+                + "`{algorithm}-{version}-{n}` still fits "
+                + "`ml_models.version`, which is 20."));
+        }
+
+        // Same reasoning as TrainAsync: the wait is for the
+        // acknowledgement, not for the work.
+        return SendAsync<MlBuildDatasetResponse>(
+            HttpMethod.Post, "dataset/build", request, needsKey: true, ct);
+    }
+
     public Task<MlResult<MlTrainResponse>> TrainAsync(
         MlTrainRequest request, CancellationToken ct = default)
     {
@@ -302,7 +347,7 @@ public sealed class MlClient : IMlClient
                 + string.Join(", ", MlAlgorithm.All)));
         }
 
-        // Training takes minutes, but the response does not: §8.3 answers
+        // Training takes minutes, but the response does not: §8.4 answers
         // `202` and runs the job on a background thread. So the ordinary 2 s
         // budget is right here too — what is being waited on is the
         // acknowledgement, not the model.

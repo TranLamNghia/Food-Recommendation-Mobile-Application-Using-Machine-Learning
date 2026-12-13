@@ -266,7 +266,7 @@ Hệ số nhân TDEE tương ứng `activityLevel`: `1.200` · `1.375` · `1.550
 
 ## 6. Bảng tổng hợp toàn bộ endpoint
 
-**44 endpoint công khai + 10 endpoint nội bộ.**
+**46 endpoint công khai + 11 endpoint nội bộ.**
 
 Mười ba endpoint được bổ sung sau khi vẽ flowchart cho cả mười tám use case
 (`BAOCAO/Diagram.mdj`, nhánh `Flowchart`). Trước đó đặc tả chỉ phủ mười use
@@ -375,8 +375,10 @@ Toàn bộ nhóm này đòi `role = "admin"`; thiếu thì trả `403 ADMIN_REQU
 | 42 | Bệnh lý kèm quy tắc | `GET` | `/admin/conditions` | 🛡️ |
 | 43 | Thêm hoặc sửa quy tắc | `PUT` | `/admin/condition-rules/{id}` | 🛡️ |
 | 44 | Thêm món vào danh mục chung | `POST` | `/admin/foods` | 🛡️ |
+| 45 | Dựng lại tập huấn luyện | `POST` | `/admin/models/dataset` | 🛡️ |
+| 46 | Huấn luyện mô hình | `POST` | `/admin/models/train` | 🛡️ |
 
-### ML Service nội bộ — 10
+### ML Service nội bộ — 11
 
 | # | Tên | Method | Đường dẫn | Quyền |
 |---|---|---|---|---|
@@ -390,6 +392,7 @@ Toàn bộ nhóm này đòi `role = "admin"`; thiếu thì trả `403 ADMIN_REQU
 | I8 | Chọn bộ thẻ khảo sát | `POST` | `/survey-deck` | ⚙️ |
 | I9 | Ngưỡng dinh dưỡng theo ngày | `POST` | `/daily-limits` | ⚙️ |
 | I10 | Thử quy tắc bệnh lý chưa lưu | `POST` | `/condition-rules/preview` | ⚙️ |
+| I11 | Dựng lại tập huấn luyện | `POST` | `/dataset/build` | ⚙️ |
 
 > **Sáu endpoint I5–I10 phát sinh khi xây, không có trong bản đặc tả đầu.**
 > Tất cả đều cùng một lý do: thuật toán bốn bước, bộ lọc F1 và bảng
@@ -2415,6 +2418,99 @@ thêm `missingNutrients` liệt kê những cột đang `NULL`.
 ---
 
 
+### 7.11.10 Dựng lại tập huấn luyện — `POST /admin/models/dataset`
+
+| | |
+|---|---|
+| **Quyền** | 🛡️ Admin |
+| **Method** | `POST /admin/models/dataset` |
+
+Chuyển tiếp sang §8.3 của ML Service. Đọc lại toàn bộ tín hiệu đang có —
+đánh giá, vuốt khảo sát, nhật ký, thực đơn — rồi ghi một `dataset_version`
+mới vào `ml_training_samples`.
+
+**Body** — mọi trường không bắt buộc.
+
+```json
+{ "version": "ds-2612130113", "negativeRatio": 0.5,
+  "negativePool": "catalogue", "folds": 5, "seed": 42 }
+```
+
+Bỏ trống `version` thì ML Service tự đặt theo phút hiện tại. Đó là cách dùng
+đúng cho lịch chạy tự động: mỗi lần một version mới, không trùng, và đọc
+được thứ tự bằng mắt.
+
+**Response `202 Accepted`**
+
+```json
+{ "jobId": "dataset-20261213-011319", "status": "queued",
+  "startedAt": "2026-12-13T01:13:19+07:00",
+  "datasetVersion": "ds-2612130113" }
+```
+
+**Status codes:** `202` · `400` · `401` · `403` · `409` · `422` · `503`
+
+> **`version` tối đa 15 ký tự, không phải 20 như độ rộng cột.** Huấn luyện
+> đặt tên mô hình là `{thuật toán}-{version}-{n}` rồi ghi vào
+> `ml_models.version`, cũng rộng 20. Một version lấp đầy cột của chính nó
+> làm tràn cột kia — và tràn **trong luồng nền**, rất lâu sau khi endpoint
+> này đã trả `202`, dưới dạng `Data too long` không ai đang theo dõi.
+
+---
+
+### 7.11.11 Huấn luyện mô hình — `POST /admin/models/train`
+
+| | |
+|---|---|
+| **Quyền** | 🛡️ Admin |
+| **Method** | `POST /admin/models/train` |
+
+Chuyển tiếp sang §8.4.
+
+**Body**
+
+```json
+{ "datasetVersion": "ds-2612130113", "algorithm": "gradient_boosting",
+  "activate": false }
+```
+
+`datasetVersion` **bắt buộc**, cố ý không có mặc định: một mặc định kiểu
+"bản mới nhất" sẽ khớp lại dữ liệu hôm qua mỗi khi bước dựng thất bại, rồi
+báo thành công cho một lượt chạy không học được gì.
+
+**Response `202 Accepted`**
+
+```json
+{ "jobId": "train-20261213-013049", "status": "queued",
+  "startedAt": "2026-12-13T01:30:49+07:00" }
+```
+
+**Status codes:** `202` · `400` · `401` · `403` · `404` · `409` · `503`
+
+> **Vì sao hai endpoint này tồn tại ở backend.** Cả hai việc đã có sẵn trên
+> ML Service (§8.3, §8.4). Nhưng ML Service chạy với
+> `--no-allow-unauthenticated`: chỉ service account của backend gọi được,
+> nên một bộ lập lịch nằm ngoài Google Cloud bị chặn **ở cổng** — `403` do
+> nền tảng sinh ra, trước khi mã ứng dụng chạy, trông không giống lỗi phân
+> quyền bên trong hệ thống chút nào.
+>
+> Đường còn lại là phát một tệp khóa service account cho bộ lập lịch. Đó là
+> một khóa sống lâu, cho một dự án có kho mã công khai, và là **cách thứ
+> hai** để chứng minh danh tính bên cạnh JWT quản trị vốn đã chạy. Hai
+> endpoint này không cần thêm loại bí mật nào: quản trị viên đăng nhập như
+> mọi khi, còn ML Service vẫn đóng.
+
+> **Thứ tự bắt buộc, và phải đợi.** Huấn luyện khớp mô hình vào một
+> `dataset_version` **đã tồn tại**. Gọi 7.11.11 một mình thì nó khớp lại
+> đúng bộ dữ liệu đã đóng băng — mọi đánh giá thu được từ lần dựng trước vẫn
+> vô hình, lượt chạy tốn y như vậy, và **không chỗ nào báo rằng chẳng học
+> được gì**. Dựng trước, đợi xong, rồi mới huấn luyện.
+>
+> Cả hai trả `202` rồi chạy nền, và ML Service giữ **một khóa dùng chung cho
+> cả hai**, nên gọi liền tay sẽ nhận `409`.
+
+---
+
 # 8. API nội bộ — ML Service
 
 Chỉ **Backend** gọi các endpoint này. Không lộ ra Internet, không đi qua Gateway. Xác thực bằng khóa dùng chung trong header:
@@ -2492,7 +2588,26 @@ Trả `401` nếu thiếu hoặc sai khóa.
 | **Loại** | ⚙️ Internal |
 | **Method** | `POST /profiles/{userId}/rebuild` |
 
-Gọi sau khi hoàn tất onboarding, hoặc khi `featureVersion` thay đổi.
+Gọi sau khi hoàn tất onboarding, **sau mỗi lần đánh giá món**, hoặc khi
+`featureVersion` thay đổi.
+
+Dựng lại từ **hai nguồn**, trộn theo thứ tự thời gian:
+
+| nguồn | trọng số | |
+|---|---|---|
+| `interactions` | `like` +1 · `neutral` 0 · `dislike` −1 | các lượt vuốt khảo sát |
+| `feedbacks` | `(sao − 3) / 2`, tức 5★ +1 … 1★ −1 | đánh giá sau khi ăn |
+
+> Một món được đánh giá nhiều lần thì **chỉ lần gần nhất** được tính. Bảng
+> `feedbacks` cố ý không có `UNIQUE (user_id, food_id)` để người dùng đổi ý
+> được; đếm cả lần cũ lẫn lần mới sẽ khiến một đánh giá 1★ cũ và 5★ mới
+> triệt tiêu nhau, và vector đọc thành "không có ý kiến" về đúng món người
+> ta có ý kiến rõ nhất.
+
+> Trọng số của đánh giá **không phải** nhãn huấn luyện. `build_dataset` quy
+> sao về `[0, 1]` vì nhãn là xác suất thích; Rocchio cần một lực **có dấu**,
+> nên điểm giữa phải nằm ở 0. Dùng nhãn thì 3★ sẽ kéo vector nửa đường về
+> phía một món người dùng chỉ nhún vai.
 
 **Response `200 OK`**
 
@@ -2512,7 +2627,75 @@ Gọi sau khi hoàn tất onboarding, hoặc khi `featureVersion` thay đổi.
 
 ---
 
-### 8.3 Huấn luyện lại mô hình
+### 8.3 Dựng lại tập huấn luyện
+
+| | |
+|---|---|
+| **Tên** | Dựng lại tập huấn luyện |
+| **Loại** | ⚙️ Internal |
+| **Method** | `POST /dataset/build` |
+
+Đọc lại toàn bộ tín hiệu đang có trong CSDL — đánh giá, vuốt khảo sát, nhật
+ký, thực đơn — rồi ghi một `dataset_version` mới vào `ml_training_samples`.
+
+**Đây là nửa còn thiếu của vòng huấn luyện.** `POST /train` khớp mô hình vào
+một `dataset_version` **đã có sẵn**; trước khi có endpoint này thì không có
+cách nào tạo ra version mới qua HTTP, nên một vòng lặp tự động gọi `/train`
+liên tục chỉ khớp đi khớp lại đúng bộ dữ liệu đã đóng băng. Mọi đánh giá thu
+được sau lần dựng gần nhất **không bao giờ tới được mô hình**.
+
+**Body** — mọi trường đều không bắt buộc.
+
+```json
+{ "version": "ds-261213-0113", "negativeRatio": 0.5,
+  "negativePool": "catalogue", "folds": 5, "seed": 42 }
+```
+
+Bỏ trống `version` thì server tự đặt theo phút hiện tại, dạng
+`ds-yymmdd-HHMMSS`. Đó là cách dùng đúng cho vòng lặp tự động: mỗi lần chạy
+được một version mới, không bao giờ trùng, và thứ tự đọc được bằng mắt.
+
+**Response `202 Accepted`**
+
+```json
+{ "jobId": "dataset-20261213-011319", "status": "queued",
+  "startedAt": "2026-12-13T01:13:19+07:00",
+  "datasetVersion": "ds-261213-011319" }
+```
+
+**Status codes:** `202` · `401` · `409` · `422`
+
+> **`409 DATASET_EXISTS` — một `dataset_version` chỉ được ghi MỘT LẦN.**
+> `ml_models.n_train` và mọi dòng `ml_evaluations` đều trỏ tới một
+> `dataset_version`. Ghi đè lên nó khiến các con số đã lưu mô tả một tập dữ
+> liệu không còn tồn tại — đúng những con số Chương 3 dựa vào. Dòng lệnh
+> `build_dataset --apply` thì xóa rồi ghi đè, vì đó là lựa chọn của người
+> gõ; qua HTTP thì bị từ chối.
+
+> **`409 TRAINING_IN_PROGRESS` dùng CHUNG khóa với `/train`.** Hai việc này
+> trông như rời nhau nhưng không phải: dựng tập dữ liệu mở đầu bằng việc xóa
+> sạch các dòng của version nó sắp ghi, mà huấn luyện thì đọc đúng những
+> dòng đó. Chạy song song thì huấn luyện đọc phải tập dữ liệu dở dang, vẫn
+> chạy xong, vẫn ghi `ml_models.n_train` — và con số đó sai, không chỗ nào
+> báo.
+
+> **`422 NO_SIGNALS`** khi cả `feedbacks` lẫn `interactions` đều rỗng. Dựng
+> lúc đó chỉ ra một tập toàn mẫu âm ngẫu nhiên.
+
+**Trình tự cho một vòng lặp tự động**
+
+```
+POST /dataset/build            → datasetVersion
+POST /train  { datasetVersion, activate: true }
+POST /meal-plans { planDate, regenerate: true }     (qua backend)
+```
+
+Phải đợi việc trước xong rồi mới gọi việc sau — cả hai đều trả `202` ngay và
+chạy nền, nên gọi liền tay sẽ nhận `409`.
+
+---
+
+### 8.4 Huấn luyện lại mô hình
 
 | | |
 |---|---|
@@ -2538,7 +2721,7 @@ Chạy bất đồng bộ, thường do lịch định kỳ kích hoạt.
 
 ---
 
-### 8.4 Kiểm tra sống
+### 8.5 Kiểm tra sống
 
 | | |
 |---|---|
@@ -2566,7 +2749,7 @@ Khi chưa có mô hình nào hoạt động:
 
 ---
 
-### 8.5 Sinh thực đơn một ngày — `POST /plan`
+### 8.6 Sinh thực đơn một ngày — `POST /plan`
 
 | | |
 |---|---|
@@ -2597,7 +2780,7 @@ NO_SCOREABLE_CANDIDATE` (F1 không để lại món nào)
 > có số liệu**, nên Bước 4 không thể kiểm. Trả ra chứ không im lặng: một ngưỡng
 > không kiểm được mà báo "đã thỏa" là con số sai duy nhất không ai phát hiện.
 
-### 8.6 Kết luận an toàn của món — `POST /foods/safety`
+### 8.7 Kết luận an toàn của món — `POST /foods/safety`
 
 | | |
 |---|---|
@@ -2616,7 +2799,7 @@ quy tắc nào, nhãn nào, chất nào vượt bao nhiêu) · `nFoodsBeforeF1` 
 > Phục vụ 7.5.1 và 7.5.2. Backend **không** tự kết luận an toàn: `severity_min`,
 > ranh giới cứng/mềm và luật thiếu số liệu đều nằm trong `ml/f1_filter.py`.
 
-### 8.7 Đếm món còn lại — `POST /candidates/count`
+### 8.8 Đếm món còn lại — `POST /candidates/count`
 
 | | |
 |---|---|
@@ -2637,7 +2820,7 @@ hồ sơ **chưa lưu**)
 > Nhận được `conditions` **chưa lưu** là điểm chính: màn lọc dần phải đếm khi
 > người dùng còn đang khai, trước khi có bản ghi nào trong `user_conditions`.
 
-### 8.8 Chọn bộ thẻ khảo sát — `POST /survey-deck`
+### 8.9 Chọn bộ thẻ khảo sát — `POST /survey-deck`
 
 | | |
 |---|---|
@@ -2657,7 +2840,7 @@ hồ sơ **chưa lưu**)
 > một món bị dị ứng rồi ghi nhận "thích" là tự tạo ra tín hiệu sai.
 > `nCategories` trả ra để thấy bộ thẻ có phủ đủ nhóm món hay không.
 
-### 8.9 Ngưỡng dinh dưỡng theo ngày — `POST /daily-limits`
+### 8.10 Ngưỡng dinh dưỡng theo ngày — `POST /daily-limits`
 
 | | |
 |---|---|
@@ -2676,7 +2859,7 @@ sinh ra nó) · `eaten` · `planned` · `elapsedMs`.
 > một món mặn vẫn được phép nếu cả ngày vẫn dưới vạch. Endpoint này trả số để
 > 7.2.3 hiện lên, còn quyết định thuộc Bước 4.
 
-### 8.10 Thử quy tắc bệnh lý chưa lưu — `POST /condition-rules/preview`
+### 8.11 Thử quy tắc bệnh lý chưa lưu — `POST /condition-rules/preview`
 
 | | |
 |---|---|
@@ -2700,7 +2883,7 @@ trống = quy tắc mới) · `ruleType` · `tagId` · `nutrient` · `comparator
 > `CHECK` trong lược đồ, nên phép thử để chính chúng từ chối. `ml/db.connect`
 > mở kết nối với `autocommit=False`, và `finally` luôn `rollback()` — một quy
 > tắc y tế lọt ra là danh mục của người thật bị thu hẹp mà không ai yêu cầu.
-> `tools/smoke_ml_api.py` §8.10 đếm số dòng `condition_rules` trước và sau sáu
+> `tools/smoke_ml_api.py` §8.11 đếm số dòng `condition_rules` trước và sau sáu
 > lần gọi để chốt điều đó.
 
 > `ruleId` có vì khi **sửa** một quy tắc, nếu không gửi nó thì phép thử đo

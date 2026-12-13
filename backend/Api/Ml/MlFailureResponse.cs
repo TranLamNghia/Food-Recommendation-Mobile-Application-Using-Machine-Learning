@@ -132,7 +132,7 @@ public static class MlFailureResponse
             // `BadRequest` means this backend sent a body the ML service
             // refused; `DatasetNotFound` and `TrainingInProgress` belong to
             // the admin retrain path, which has to handle them itself rather
-            // than reach this helper — §8.3 answers `409`, and telling an
+            // than reach this helper — §8.4 answers `409`, and telling an
             // administrator "lỗi máy chủ" when a training run is simply
             // already going would hide the real reason.
             //
