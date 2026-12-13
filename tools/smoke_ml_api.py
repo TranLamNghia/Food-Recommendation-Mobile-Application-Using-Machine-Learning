@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""End-to-end test of the ML Service's 10 internal endpoints, against the real
+"""End-to-end test of the ML Service's 11 internal endpoints, against the real
 database.
 
 The counterpart of `tools/smoke_backend.py` for the ML layer, and needed for
@@ -212,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     # -- GET /health --
-    print("\n§8.4  GET /health")
+    print("\n§8.5  GET /health")
     status, body = call("GET", "/health")
     equals("health returns 200", status, 200)
     check(
@@ -432,7 +432,7 @@ def main(argv: list[str] | None = None) -> int:
     # is checked against the response alone: a plan that looks like a plan
     # but repeats a dish, misses a required role, or quietly breaches a
     # medical threshold is the failure worth a smoke test.
-    print("\n§8.5  POST /plan")
+    print("\n§8.6  POST /plan")
     status, body = call(
         "POST", "/plan",
         {"userId": uid, "planDate": "2026-11-18", "seed": 1},
@@ -577,7 +577,7 @@ def main(argv: list[str] | None = None) -> int:
         f"got {sorted(kept & set(dropped))}",
     )
 
-    print("\n§8.5  plan — the error cases")
+    print("\n§8.6  plan — the error cases")
     status, body = call("POST", "/plan", {"userId": uid})
     equals("a missing key gives 401", status, 401)
     status, body = call(
@@ -602,7 +602,7 @@ def main(argv: list[str] | None = None) -> int:
     # checked by the answer it must give without one, which is the answer
     # that keeps a day-level figure from being computed against a single
     # meal.
-    print("\n§8.5  plan — mealTypes")
+    print("\n§8.6  plan — mealTypes")
     status, body = call(
         "POST", "/plan",
         {"userId": uid, "planDate": "2026-11-18",
@@ -659,7 +659,7 @@ def main(argv: list[str] | None = None) -> int:
     # from, so the properties worth checking are the ones that make a deck
     # worth swiping: the right size, no repeats, spread across categories,
     # and the same deck twice for the same user.
-    print("\n§8.6  POST /survey-deck")
+    print("\n§8.9  POST /survey-deck")
     status, body = call("POST", "/survey-deck", {"userId": uid, "size": 30},
                         key=key)
     equals("survey-deck returns 200", status, 200)
@@ -722,7 +722,7 @@ def main(argv: list[str] | None = None) -> int:
         ids[:20],
     )
 
-    print("\n§8.6  survey-deck - the error cases")
+    print("\n§8.9  survey-deck - the error cases")
     status, body = call("POST", "/survey-deck", {"userId": uid})
     equals("a missing key gives 401", status, 401)
     status, body = call(
@@ -745,7 +745,7 @@ def main(argv: list[str] | None = None) -> int:
     # checking are the ones that make the number trustworthy: it never
     # grows when a condition is added, it counts the HARD rules only, and it
     # ignores whatever the user has already saved.
-    print("\n§8.7  POST /candidates/count")
+    print("\n§8.8  POST /candidates/count")
     status, body = call("POST", "/candidates/count", {"conditions": []},
                         key=key)
     equals("count returns 200", status, 200)
@@ -825,7 +825,7 @@ def main(argv: list[str] | None = None) -> int:
         f"{narrowed} conditions have hard tag rules",
     )
 
-    print("\n§8.7  candidates/count - the error cases")
+    print("\n§8.8  candidates/count - the error cases")
     status, body = call("POST", "/candidates/count", {"conditions": []})
     equals("a missing key gives 401", status, 401)
     status, body = call(
@@ -950,7 +950,7 @@ def main(argv: list[str] | None = None) -> int:
     # user can see", and if that call subtracted blocks too, a blocked dish
     # would be reported as `unknownFoodIds` - "no such food" about a dish the
     # same response holds a reason for.
-    print("\n§8.8  foods/safety - a dish the user blocked")
+    print("\n§8.7  foods/safety - a dish the user blocked")
     blocked_dish = safe[0]
     status, before_scores = call("POST", "/predict", {"userId": uid}, key=key)
     equals("scoring before the block returns 200", status, 200)
@@ -1188,8 +1188,38 @@ def main(argv: list[str] | None = None) -> int:
     equals("daily limits require the key", status, 401)
 
 
+    # -- POST /dataset/build --
+    print("\n\u00a78.3  POST /dataset/build")
+    status, _ = call("POST", "/dataset/build", {})
+    equals("building a dataset requires the key", status, 401)
+
+    status, body = call(
+        "POST", "/dataset/build", {"version": "v1"}, key=key)
+    equals(
+        "a dataset_version that already has rows is refused, because "
+        "ml_models.n_train and ml_evaluations point at it",
+        status, 409)
+    equals("the error code is DATASET_EXISTS", error_code(body),
+           "DATASET_EXISTS")
+
+    status, _ = call(
+        "POST", "/dataset/build", {"version": "x" * 21}, key=key)
+    equals(
+        "a version wider than the column's 20 characters is refused here "
+        "rather than truncated by MySQL",
+        status, 422)
+
+    status, _ = call(
+        "POST", "/dataset/build", {"negativeRatio": -1}, key=key)
+    equals("a negative ratio below zero is refused", status, 422)
+
+    status, _ = call(
+        "POST", "/dataset/build", {"negativePool": "nowhere"}, key=key)
+    equals("an unknown negative pool is refused", status, 422)
+
+
     # -- POST /train --
-    print("\n§8.3  POST /train")
+    print("\n§8.4  POST /train")
     status, body = call(
         "POST",
         "/train",
@@ -1210,13 +1240,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if dataset:
         print(
-            f"\n§8.3  a real training run on dataset_version = "
+            f"\n§8.4  a real training run on dataset_version = "
             f"{dataset['v']!r} ({dataset['n']} samples)"
         )
         before_train = _models()
         serving_before = _serving_version()
 
-        # §8.3's lock, tested the way `TrainingRegistry`'s own docstring
+        # §8.4's lock, tested the way `TrainingRegistry`'s own docstring
         # states the race: **two simultaneous** `POST /train` requests, where
         # without the lock both would read the flag as free and both would
         # write `ml_models`.
@@ -1286,7 +1316,7 @@ def main(argv: list[str] | None = None) -> int:
         # `ml_models` row and a `.joblib` file. Ten runs of the checker leave
         # ten junk models, and `load_active_model` refuses to serve when more
         # than one row has `is_active = 1`.
-        print("\n§8.3  the training run must really run, then be cleaned up")
+        print("\n§8.4  the training run must really run, then be cleaned up")
         created = _wait_for_new_model(before_train, seconds=90)
         check(
             "a new model appeared in ml_models — the 202 was not an empty "
@@ -1307,10 +1337,10 @@ def main(argv: list[str] | None = None) -> int:
             check("the model the checker created was cleaned up",
                   _delete_model(created))
     else:
-        print("\n§8.3  skipping the real training run — no ml_training_samples")
+        print("\n§8.4  skipping the real training run — no ml_training_samples")
 
     # -- §7.11.8's dry run -------------------------------------------------
-    print("\n§8.10  POST /condition-rules/preview")
+    print("\n§8.11  POST /condition-rules/preview")
     rules_before = _count("SELECT COUNT(*) FROM condition_rules")
 
     status, body = call("POST", "/condition-rules/preview",
@@ -1394,7 +1424,7 @@ def main(argv: list[str] | None = None) -> int:
         for x in _failures:
             print("  -", x)
         return 1
-    print(f"{_checks}/{_checks} checks passed — the 10 internal endpoints "
+    print(f"{_checks}/{_checks} checks passed — the 11 internal endpoints "
           f"behave per the specification.")
     return 0
 

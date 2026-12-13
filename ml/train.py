@@ -144,14 +144,25 @@ def _next_version(cn, algorithm: str, dataset: str) -> str:
         )
         existing = {d["version"] for d in cur.fetchall()}
     i = 1
-    while f"{prefix}{i}" in existing:
-        i += 1
-        if len(f"{prefix}{i}") > 20:
+    while True:
+        # Checked BEFORE the name is used, not only after a collision bumps
+        # it. The guard used to sit inside the loop body, so a first run
+        # whose prefix was already too long sailed past it and failed deep
+        # in the insert, as `DataError: Data too long for column 'version'`
+        # on a background thread — a 202 that quietly never produced a
+        # model. `dataset_version` is itself 20 characters wide, so a
+        # perfectly legal dataset name can overflow this one.
+        candidate = f"{prefix}{i}"
+        if len(candidate) > 20:
             raise RuntimeError(
-                f"Out of room for a version with prefix {prefix!r} "
-                f"(the column holds only 20 characters)."
+                f"No room for version {candidate!r}: `ml_models.version` "
+                f"holds 20 characters. A dataset_version must leave room "
+                f"for the algorithm prefix and the counter — keep it to "
+                f"{20 - len(SHORT_CODE[algorithm]) - 3} characters or fewer."
             )
-    return f"{prefix}{i}"
+        if candidate not in existing:
+            return candidate
+        i += 1
 
 
 def _split_indices(fs: FeatureSet) -> tuple[list[int], list[int]]:

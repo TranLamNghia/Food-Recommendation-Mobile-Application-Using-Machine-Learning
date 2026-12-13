@@ -673,22 +673,35 @@ class FoodSafetyResponse(BaseModel):
 
 
 class TrainingRegistry:
-    """Training job state. One at a time, per §8.3 (`409`).
+    """Long-job state. One at a time, per §8.3 and §8.4 (`409`).
 
     Guarded by a `threading.Lock` rather than a boolean flag: two
     simultaneous `POST /train` requests would both read the flag as `False`
     and both set it, and two training runs would then write `ml_models` at
     once — the kind of bug that only appears under load.
+
+    ## Why building a dataset takes the SAME lock
+
+    They look like separate jobs on separate tables, and they are not.
+    `build_dataset --apply` begins by deleting every row of the version it
+    is writing, and training reads exactly those rows. Run them at once and
+    training sees a half-written dataset: it still finishes, still writes
+    `ml_models.n_train`, and the number is simply wrong, with nothing
+    anywhere to say so.
+
+    One lock for both, therefore, and `kind` so the 409 can say which job
+    the caller is waiting on rather than just "busy".
     """
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self.running: dict[str, Any] | None = None
 
-    def acquire(self, job_id: str, started_at: str) -> bool:
+    def acquire(self, job_id: str, started_at: str,
+                kind: str = "train") -> bool:
         if not self._lock.acquire(blocking=False):
             return False
-        self.running = {"jobId": job_id, "startedAt": started_at}
+        self.running = {"jobId": job_id, "startedAt": started_at, "kind": kind}
         return True
 
     def release(self) -> None:
@@ -1656,7 +1669,8 @@ def train(request: TrainRequest) -> TrainResponse:
             detail={
                 "code": "TRAINING_IN_PROGRESS",
                 "message": (
-                    f"A training run is already in progress "
+                    f"A {current.get('kind', 'train')} job is already in "
+                    f"progress "
                     f"({current.get('jobId')}, started "
                     f"{current.get('startedAt')})."
                 ),
@@ -1667,6 +1681,180 @@ def train(request: TrainRequest) -> TrainResponse:
         target=_run_training, args=(job_id, request), name=job_id, daemon=True
     ).start()
     return TrainResponse(jobId=job_id, status="queued", startedAt=now.isoformat())
+
+
+class BuildDatasetRequest(BaseModel):
+    """The `/dataset/build` body. Every field optional."""
+
+    #: `ml_training_samples.dataset_version`.
+    #:
+    #: **15 characters, not the column's 20.** Training names its model
+    #: `{algorithm}-{dataset}-{n}` into `ml_models.version`, which is also
+    #: 20 wide, so a dataset name that fills its own column overflows that
+    #: one — and it does so on a background thread, long after this call
+    #: answered 202. Refusing it here turns a model that silently never
+    #: appears into an error the caller reads immediately.
+    #:
+    #: Omitted means one named for the minute it was built, which is what
+    #: an automated loop wants: a fresh frozen version each time, in an
+    #: order anybody reading the table can follow.
+    version: str | None = Field(default=None, min_length=1, max_length=15)
+
+    #: Negatives per user as a ratio of that person's signal count.
+    negativeRatio: float = Field(default=0.5, ge=0.0, le=10.0)
+
+    #: Where a random negative may come from. `catalogue` is the default and
+    #: `shown` restricts it to food somebody has actually seen — a trade,
+    #: not a fix; see `random_negatives`.
+    negativePool: Literal["catalogue", "shown"] = "catalogue"
+
+    folds: int = Field(default=5, ge=2, le=20)
+    seed: int = Field(default=42)
+
+
+class BuildDatasetResponse(BaseModel):
+    jobId: str
+    status: str
+    startedAt: str
+
+    #: The version the job is writing. Echoed because the caller may not
+    #: have chosen it, and it is what `POST /train` needs next.
+    datasetVersion: str
+
+
+def _run_build_dataset(
+    job_id: str, version: str, request: BuildDatasetRequest
+) -> None:
+    """Run `ml.build_dataset` on a background thread, as `/train` does."""
+    try:
+        from ml import build_dataset as build_module
+
+        args = [
+            "--version", version,
+            "--random-neg-ratio", str(request.negativeRatio),
+            "--neg-pool", request.negativePool,
+            "--folds", str(request.folds),
+            "--seed", str(request.seed),
+            "--apply",
+        ]
+        code = build_module.main(args)
+        print(f"[dataset {job_id}] finished, exit code {code}", flush=True)
+    except Exception as e:  # pragma: no cover
+        print(f"[dataset {job_id}] ERROR: {type(e).__name__}: {e}", flush=True)
+    finally:
+        training.release()
+
+
+@app.post(
+    "/dataset/build",
+    response_model=BuildDatasetResponse,
+    status_code=202,
+    dependencies=[Depends(check_key)],
+)
+def build_dataset_endpoint(
+    request: BuildDatasetRequest | None = None,
+) -> BuildDatasetResponse:
+    """Rebuild `ml_training_samples` from every signal now in the database.
+
+    The missing half of the retraining loop. `POST /train` fits a model to
+    a dataset version that already exists; nothing over HTTP could create
+    one, so an automated loop calling `/train` repeatedly refitted the same
+    frozen rows and learned nothing new. Ratings collected since the last
+    build never reached the model.
+
+    ## A version is written once and never again
+
+    `build_dataset --apply` opens by deleting every row of the version it
+    is about to write. On the command line that is a person's choice. Over
+    HTTP it is a silent way to invalidate work: `ml_models.n_train` and
+    every row of `ml_evaluations` point at a `dataset_version`, and
+    rewriting those rows leaves the recorded numbers describing data that
+    no longer exists. Chapter 3 rests on exactly those numbers.
+
+    So an existing version is refused here — `409 DATASET_EXISTS` — and the
+    default version name carries the minute, so a loop never has to choose
+    one and never collides.
+    """
+    request = request or BuildDatasetRequest()
+    now = now_vn()
+
+    # 13 characters, which leaves `gb-<this>-1` at 18 of the 20 that
+    # `ml_models.version` holds, and room for a two-digit counter.
+    version = request.version or f"ds-{now:%y%m%d%H%M}"
+
+    cn = connect(None)
+    try:
+        with cn.cursor() as cur:
+            cur.execute(
+                "SELECT COUNT(*) n FROM ml_training_samples "
+                "WHERE dataset_version = %s",
+                (version,),
+            )
+            if int(cur.fetchone()["n"]) > 0:
+                raise HTTPException(
+                    status_code=409,
+                    detail={
+                        "code": "DATASET_EXISTS",
+                        "message": (
+                            f"dataset_version {version!r} already has rows. "
+                            f"A version is frozen once written, because "
+                            f"ml_models.n_train and ml_evaluations refer to "
+                            f"it. Build a new version instead, or omit "
+                            f"`version` to get one named for this minute."
+                        ),
+                    },
+                )
+
+        # Nothing to learn from is worth saying plainly, rather than
+        # producing an empty version that `/train` would then reject with a
+        # message pointing back here.
+        with cn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) n FROM feedbacks")
+            feedback_rows = int(cur.fetchone()["n"])
+            cur.execute("SELECT COUNT(*) n FROM interactions")
+            swipe_rows = int(cur.fetchone()["n"])
+        if feedback_rows + swipe_rows == 0:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "NO_SIGNALS",
+                    "message": (
+                        "There is no rating and no swipe in the database, "
+                        "so a dataset built now would hold nothing but "
+                        "random negatives."
+                    ),
+                },
+            )
+    finally:
+        cn.close()
+
+    job_id = f"dataset-{now:%Y%m%d-%H%M%S}"
+    if not training.acquire(job_id, now.isoformat(), kind="dataset"):
+        current = training.running or {}
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "TRAINING_IN_PROGRESS",
+                "message": (
+                    f"A {current.get('kind', 'train')} job is already in "
+                    f"progress ({current.get('jobId')}, started "
+                    f"{current.get('startedAt')})."
+                ),
+            },
+        )
+
+    threading.Thread(
+        target=_run_build_dataset,
+        args=(job_id, version, request),
+        name=job_id,
+        daemon=True,
+    ).start()
+    return BuildDatasetResponse(
+        jobId=job_id,
+        status="queued",
+        startedAt=now.isoformat(),
+        datasetVersion=version,
+    )
 
 
 class DailyLimitsRequest(BaseModel):

@@ -90,7 +90,7 @@ public interface IMlClient
         string userId, CancellationToken ct = default);
 
     /// <summary>
-    /// Retrain, asynchronously (§8.3). A <c>202</c> means the job started,
+    /// Retrain, asynchronously (§8.4). A <c>202</c> means the job started,
     /// not that a model exists.
     /// </summary>
     Task<MlResult<MlTrainResponse>> TrainAsync(
@@ -302,7 +302,7 @@ public sealed class MlClient : IMlClient
                 + string.Join(", ", MlAlgorithm.All)));
         }
 
-        // Training takes minutes, but the response does not: §8.3 answers
+        // Training takes minutes, but the response does not: §8.4 answers
         // `202` and runs the job on a background thread. So the ordinary 2 s
         // budget is right here too — what is being waited on is the
         // acknowledgement, not the model.
