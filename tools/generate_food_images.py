@@ -149,6 +149,39 @@ def access_token() -> str:
     return token
 
 
+class Token:
+    """A gcloud access token that renews itself.
+
+    A gcloud token lives about an hour. This job runs for eleven, and the
+    first version read the token once before the loop and used it for the
+    whole run: 67 dishes succeeded, then **620 failed in a row** with
+    `401 Request had invalid authentication credentials`. One hour of work,
+    ten hours of a loop politely retrying with a dead credential.
+
+    The errors even looked plausible. 401 is not 429, so the backoff did
+    not slow down, and every line of the log said the same thing in a
+    language that reads like a configuration problem rather than a clock.
+
+    Renewed at 45 minutes, which leaves a quarter of an hour of slack
+    against a dish that takes a minute — and forced again whenever a call
+    comes back 401, because the hour is a guess and the 401 is a fact.
+    """
+
+    #: Shorter than the hour gcloud gives, by enough to cover one slow dish.
+    LIFETIME_S = 45 * 60
+
+    def __init__(self) -> None:
+        self._value = ""
+        self._born = 0.0
+
+    def get(self, *, force: bool = False) -> str:
+        age = time.time() - self._born
+        if force or not self._value or age > self.LIFETIME_S:
+            self._value = access_token()
+            self._born = time.time()
+        return self._value
+
+
 def generate(prompt: str, token: str, timeout: int = 180) -> bytes:
     """Gọi Vertex AI, trả về byte ảnh PNG."""
     url = (f"https://aiplatform.googleapis.com/v1/projects/{PROJECT}"
@@ -186,7 +219,7 @@ class QuotaBlocked(RuntimeError):
     """Vertex AI trả 429 — gọi quá nhanh, không phải gọi sai."""
 
 
-def generate_with_backoff(prompt: str, token: str, retries: int) -> bytes:
+def generate_with_backoff(prompt: str, token: Token, retries: int) -> bytes:
     """Gọi `generate`, lùi dần rồi thử lại khi bị chặn hạn mức.
 
     Hạn mức ở đây tính theo PHÚT, không theo ngày: lần chạy đầu 768 món
@@ -200,8 +233,13 @@ def generate_with_backoff(prompt: str, token: str, retries: int) -> bytes:
     wait = 15.0
     for attempt in range(retries + 1):
         try:
-            return generate(prompt, token)
+            return generate(prompt, token.get())
         except urllib.error.HTTPError as exc:
+            # 401 is a stale token, not a refusal. Renew and go straight
+            # back — no backoff, because nothing is overloaded.
+            if exc.code == 401 and attempt < retries:
+                token.get(force=True)
+                continue
             if exc.code != 429 or attempt == retries:
                 raise
             time.sleep(wait)
@@ -323,7 +361,9 @@ def main() -> int:
                 return 0
     print()
 
-    token = "" if args.dry_run else access_token()
+    token = Token()
+    if not args.dry_run:
+        token.get()          # fail now, not after the first dish
     done = failed = 0
 
     for i, (food_id, name, role, description) in enumerate(rows, 1):
