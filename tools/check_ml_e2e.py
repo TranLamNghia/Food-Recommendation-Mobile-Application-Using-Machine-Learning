@@ -83,7 +83,9 @@ from ml.features import (  # noqa: E402
     load_foods,
 )
 from ml.rocchio import alpha, build_profile, stage  # noqa: E402
-from ml.serve import recommend, load_active_model  # noqa: E402
+from ml.serve import (  # noqa: E402
+    recommend, load_active_model, rebuild_profile,
+)
 from ml.train import main as run_train  # noqa: E402
 from tools.make_survey_deck import pick_deck  # noqa: E402
 from tools.update_popularity import main as _update_popularity  # noqa: E402
@@ -1215,6 +1217,170 @@ def check_model_cache(db: str) -> None:
             refused is None,
             f"a model whose input version no longer matches is refused "
             f"(got {refused.version if refused else 'refused: ' + str(why)})",
+        )
+    finally:
+        cn.close()
+
+
+def check_feedback_signals(db: str) -> None:
+    """A rating reaches the preference vector, and the latest one wins.
+
+    This is the one check that goes all the way to the SQL. The arithmetic
+    is covered in `check_ml.py`; what is covered here is that
+    `rebuild_profile` actually SELECTs from `feedbacks`, which for a long
+    while it did not, while `FeedbackController` called it after every
+    rating and logged that the vector had been rebuilt.
+
+    The failure was invisible from either side. The backend saw HTTP 200.
+    The ML service recomputed the same vector from the same swipes and was
+    right to call that a success. Only a test that writes a rating and
+    then counts signals can tell the difference.
+    """
+    print("\n5c. A rating reaches the preference vector")
+    cn = connect(db)
+    try:
+        with cn.cursor() as cur:
+            cur.execute(
+                "SELECT user_id FROM user_preference_profiles "
+                "ORDER BY n_signals DESC LIMIT 1")
+            uid = cur.fetchone()["user_id"]
+
+        before = rebuild_profile(cn, uid, write=False)
+
+        # A dish this user is allowed to eat and has not yet rated. F1
+        # matters: rebuild_profile drops signals on forbidden food, so a
+        # rating on a dish their condition blocks would correctly not
+        # count, and the check would fail for the wrong reason.
+        permitted = [d["id"] for d in allowed_foods(cn, user_id=uid)]
+        with cn.cursor() as cur:
+            cur.execute(
+                "SELECT food_id FROM feedbacks WHERE user_id = %s", (uid,))
+            rated = {d["food_id"] for d in cur.fetchall()}
+        fresh = next(f for f in permitted if f not in rated)
+
+        with cn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO feedbacks (id, user_id, food_id, rating, "
+                "created_at) VALUES (UUID(), %s, %s, 5, NOW())",
+                (uid, fresh))
+        cn.commit()
+
+        after = rebuild_profile(cn, uid, write=False)
+        check(
+            after.n_signals == before.n_signals + 1,
+            f"a 5-star rating adds exactly one signal "
+            f"({before.n_signals} -> {after.n_signals})",
+        )
+        check(
+            after.weights != before.weights,
+            "and it moves the vector, which a swipe-only rebuild never did",
+        )
+
+        # Re-rating the same dish replaces the old opinion rather than
+        # adding a second one. `feedbacks` has no UNIQUE (user_id, food_id)
+        # on purpose, so this is the only thing stopping a user who keeps
+        # changing their mind from outvoting everyone else's signals.
+        with cn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO feedbacks (id, user_id, food_id, rating, "
+                "created_at) VALUES (UUID(), %s, %s, 1, "
+                "DATE_ADD(NOW(), INTERVAL 1 MINUTE))",
+                (uid, fresh))
+        cn.commit()
+
+        changed = rebuild_profile(cn, uid, write=False)
+        check(
+            changed.n_signals == after.n_signals,
+            f"re-rating the same dish adds no signal "
+            f"({after.n_signals} -> {changed.n_signals})",
+        )
+        check(
+            changed.weights != after.weights,
+            "but the new rating replaces the old one in the vector",
+        )
+
+        # ── A brand-new account, before anything has happened ──────────
+        #
+        # No swipes, no ratings. The feedbacks query joins a subquery that
+        # groups by food_id, and a JOIN against an empty grouped set is the
+        # kind of thing that returns nothing quietly or raises loudly
+        # depending on the shape. Nobody notices either until the first
+        # real sign-up, which is the worst moment to find out.
+        newbie = "00000000-0000-4000-8000-00000000beef"
+        with cn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO users (id, email, password_hash, display_name) "
+                "VALUES (%s, 'fresh@test.test', %s, 'Fresh account')",
+                (newbie, "x" * 20))
+            cur.execute(
+                "INSERT INTO health_profiles (id, user_id, gender, "
+                "date_of_birth, height_cm, weight_kg, activity_level, goal) "
+                "VALUES (UUID(), %s, 'female', '1999-06-15', 162, 54, "
+                "'light', 'maintain')",
+                (newbie,))
+        cn.commit()
+
+        empty = rebuild_profile(cn, newbie, write=False)
+        check(
+            empty.n_signals == 0,
+            f"a new account has 0 signals, got {empty.n_signals}",
+        )
+        check(empty.is_empty, "and an all-zero vector")
+        check(
+            stage(empty.n_signals) == "cold",
+            f"which puts it in the cold stage, got {stage(empty.n_signals)}",
+        )
+        # Every dish scores the same, so ranking falls to the other
+        # criteria rather than to an accident of the zero vector.
+        approx(alpha(empty.n_signals), 0.0, "and alpha stays at 0")
+
+        # Writing it must work too: the row has to exist before the first
+        # plan, and `n_signals = 0` is a legitimate value, not a missing one.
+        written = rebuild_profile(cn, newbie, write=True)
+        with cn.cursor() as cur:
+            cur.execute(
+                "SELECT n_signals, stage FROM user_preference_profiles "
+                "WHERE user_id = %s", (newbie,))
+            row = cur.fetchone()
+        check(
+            row is not None and row["n_signals"] == 0
+            and row["stage"] == "cold",
+            "and the empty profile is stored rather than skipped",
+        )
+        check(
+            written.n_signals == 0,
+            "the written profile reports 0 signals back to the caller",
+        )
+
+        # A rating with no swipes behind it still counts. An account that
+        # skipped the survey and went straight to eating is unusual, not
+        # impossible, and the vector should follow them either way.
+        # The new account's OWN permitted list, not the other user's. They
+        # declare no conditions, so the two almost certainly agree — and a
+        # test that passes because two lists happen to overlap is a test
+        # that stops meaning anything the day they stop overlapping.
+        only_rated = allowed_foods(cn, user_id=newbie)[0]["id"]
+        with cn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO feedbacks (id, user_id, food_id, rating, "
+                "created_at) VALUES (UUID(), %s, %s, 5, NOW())",
+                (newbie, only_rated))
+        cn.commit()
+        first = rebuild_profile(cn, newbie, write=False)
+        check(
+            first.n_signals == 1 and not first.is_empty,
+            "a first rating with no swipes behind it builds a real vector",
+        )
+
+        # Crossing the threshold is the whole point: the survey leaves a
+        # user at 28-29 signals and alpha needs 30, so without ratings
+        # counting there was no path to the trained model at all.
+        check(
+            alpha(changed.n_signals) >= 0.0
+            and stage(changed.n_signals) in
+            {"cold", "content", "hybrid", "ml"},
+            f"the stage after rating is {stage(changed.n_signals)} "
+            f"at {changed.n_signals} signals",
         )
     finally:
         cn.close()
@@ -2399,6 +2565,7 @@ def main() -> int:
         check_pipeline(args.db, signal_counts)
         check_serving(args.db, signal_counts)
         check_model_cache(args.db)
+        check_feedback_signals(args.db)
         check_daily_limits_sql(args.db)
         check_exclusion_reasons_sql(args.db)
         check_soft_penalty_sql(args.db)

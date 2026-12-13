@@ -84,7 +84,10 @@ from ml.features import (  # noqa: E402
     cosine_similarity,
     round_kcal,
 )
-from ml.rocchio import alpha, build_profile, stage, empty_profile  # noqa: E402
+from ml.rocchio import (  # noqa: E402
+    alpha, build_profile, build_profile_from_signals, stage, empty_profile,
+    rating_weight,
+)
 
 from ml.popularity import POSITIVE_STARS, from_samples, wilson_lower_bound  # noqa: E402
 
@@ -498,6 +501,62 @@ def check_rocchio() -> None:
     check(
         profile.to_json()["feature_version"] == FEATURE_VERSION,
         "to_json records the feature version alongside",
+    )
+
+    # ── Star ratings as Rocchio weights ──────────────────────────────────
+    #
+    # A rating has to arrive as a SIGNED pull, not as a training label.
+    # `label_from_rating` sends 3 stars to 0.5, which as a weight would drag
+    # the profile halfway toward a dish the user shrugged at.
+    approx(rating_weight(5), 1.0, "5 stars pulls like a `like` swipe")
+    approx(rating_weight(1), -1.0, "1 star pushes like a `dislike` swipe")
+    approx(rating_weight(3), 0.0, "3 stars moves the vector nowhere")
+    approx(rating_weight(4), 0.5, "4 stars pulls half as hard as 5")
+    approx(rating_weight(2), -0.5, "2 stars pushes half as hard as 1")
+    raises(
+        lambda: rating_weight(0), ValueError, "0 stars raises ValueError")
+    raises(
+        lambda: rating_weight(6), ValueError, "6 stars raises ValueError")
+
+    # A 5-star rating and a `like` swipe on the same dish are the same pull,
+    # which is what lets the two sources share one vector.
+    rated = build_profile_from_signals(space, [(foods[0], rating_weight(5))])
+    approx(
+        rated.score(space, foods[0]), one_like.score(space, foods[0]),
+        "a 5-star rating moves the vector exactly as a `like` swipe does",
+    )
+
+    # The point of the whole fix: a rating is a SIGNAL. Before this, a user
+    # could rate every dish they ate and stay stuck below α's threshold of
+    # 30, because the survey gives 28-29 and nothing else counted.
+    # 29 swipes is what the survey leaves a user with, near enough.
+    swipes_only = build_profile(space, [(foods[0], "like")] * 29)
+    plus_rating = build_profile_from_signals(
+        space, [(foods[0], 1.0)] * 29 + [(foods[1], rating_weight(4))],
+    )
+    check(
+        swipes_only.n_signals == 29 and plus_rating.n_signals == 30,
+        "a rating raises n_signals, so α can finally leave zero",
+    )
+    approx(alpha(swipes_only.n_signals), 0.0, "29 signals: α still 0")
+    check(
+        alpha(plus_rating.n_signals) >= 0.0
+        and stage(plus_rating.n_signals) != stage(swipes_only.n_signals),
+        "crossing 30 moves the user out of the content-only stage",
+    )
+
+    # 3 stars says "I have no opinion", which is not the same as saying
+    # nothing. It counts toward n_signals and leaves the direction alone.
+    shrug = build_profile_from_signals(
+        space, [(foods[0], 1.0), (foods[1], rating_weight(3))])
+    only_like = build_profile_from_signals(space, [(foods[0], 1.0)])
+    check(
+        shrug.n_signals == 2 and only_like.n_signals == 1,
+        "a 3-star rating counts as a signal",
+    )
+    approx(
+        shrug.score(space, foods[0]), only_like.score(space, foods[0]),
+        "but a 3-star rating does not move the vector",
     )
 
 

@@ -128,6 +128,14 @@ public sealed class FeedbackController(
         // be committed before the call — and a rating is the user's, not the
         // model's: losing it because a service was down would be the wrong
         // way round. `profileUpdated` reports what actually happened.
+        //
+        // That "reads the row" was aspirational for a long while:
+        // `rebuild_profile` selected from `interactions` only, so this call
+        // recomputed the same vector from the same swipes and returned 200.
+        // The rating was stored and counted for training, but the vector and
+        // `n_signals` never moved, which left every user parked below the
+        // threshold of 30 that α needs before the trained model is blended
+        // in at all. It reads `feedbacks` now.
         var rebuilt = await ml.RebuildProfileAsync(uid, ct);
         if (!rebuilt.Ok)
         {
