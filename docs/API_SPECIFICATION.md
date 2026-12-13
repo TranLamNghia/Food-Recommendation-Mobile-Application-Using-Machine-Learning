@@ -266,7 +266,7 @@ Hệ số nhân TDEE tương ứng `activityLevel`: `1.200` · `1.375` · `1.550
 
 ## 6. Bảng tổng hợp toàn bộ endpoint
 
-**44 endpoint công khai + 10 endpoint nội bộ.**
+**46 endpoint công khai + 11 endpoint nội bộ.**
 
 Mười ba endpoint được bổ sung sau khi vẽ flowchart cho cả mười tám use case
 (`BAOCAO/Diagram.mdj`, nhánh `Flowchart`). Trước đó đặc tả chỉ phủ mười use
@@ -375,8 +375,10 @@ Toàn bộ nhóm này đòi `role = "admin"`; thiếu thì trả `403 ADMIN_REQU
 | 42 | Bệnh lý kèm quy tắc | `GET` | `/admin/conditions` | 🛡️ |
 | 43 | Thêm hoặc sửa quy tắc | `PUT` | `/admin/condition-rules/{id}` | 🛡️ |
 | 44 | Thêm món vào danh mục chung | `POST` | `/admin/foods` | 🛡️ |
+| 45 | Dựng lại tập huấn luyện | `POST` | `/admin/models/dataset` | 🛡️ |
+| 46 | Huấn luyện mô hình | `POST` | `/admin/models/train` | 🛡️ |
 
-### ML Service nội bộ — 10
+### ML Service nội bộ — 11
 
 | # | Tên | Method | Đường dẫn | Quyền |
 |---|---|---|---|---|
@@ -2415,6 +2417,99 @@ thêm `missingNutrients` liệt kê những cột đang `NULL`.
 
 ---
 
+
+### 7.11.10 Dựng lại tập huấn luyện — `POST /admin/models/dataset`
+
+| | |
+|---|---|
+| **Quyền** | 🛡️ Admin |
+| **Method** | `POST /admin/models/dataset` |
+
+Chuyển tiếp sang §8.3 của ML Service. Đọc lại toàn bộ tín hiệu đang có —
+đánh giá, vuốt khảo sát, nhật ký, thực đơn — rồi ghi một `dataset_version`
+mới vào `ml_training_samples`.
+
+**Body** — mọi trường không bắt buộc.
+
+```json
+{ "version": "ds-2612130113", "negativeRatio": 0.5,
+  "negativePool": "catalogue", "folds": 5, "seed": 42 }
+```
+
+Bỏ trống `version` thì ML Service tự đặt theo phút hiện tại. Đó là cách dùng
+đúng cho lịch chạy tự động: mỗi lần một version mới, không trùng, và đọc
+được thứ tự bằng mắt.
+
+**Response `202 Accepted`**
+
+```json
+{ "jobId": "dataset-20261213-011319", "status": "queued",
+  "startedAt": "2026-12-13T01:13:19+07:00",
+  "datasetVersion": "ds-2612130113" }
+```
+
+**Status codes:** `202` · `400` · `401` · `403` · `409` · `422` · `503`
+
+> **`version` tối đa 15 ký tự, không phải 20 như độ rộng cột.** Huấn luyện
+> đặt tên mô hình là `{thuật toán}-{version}-{n}` rồi ghi vào
+> `ml_models.version`, cũng rộng 20. Một version lấp đầy cột của chính nó
+> làm tràn cột kia — và tràn **trong luồng nền**, rất lâu sau khi endpoint
+> này đã trả `202`, dưới dạng `Data too long` không ai đang theo dõi.
+
+---
+
+### 7.11.11 Huấn luyện mô hình — `POST /admin/models/train`
+
+| | |
+|---|---|
+| **Quyền** | 🛡️ Admin |
+| **Method** | `POST /admin/models/train` |
+
+Chuyển tiếp sang §8.4.
+
+**Body**
+
+```json
+{ "datasetVersion": "ds-2612130113", "algorithm": "gradient_boosting",
+  "activate": false }
+```
+
+`datasetVersion` **bắt buộc**, cố ý không có mặc định: một mặc định kiểu
+"bản mới nhất" sẽ khớp lại dữ liệu hôm qua mỗi khi bước dựng thất bại, rồi
+báo thành công cho một lượt chạy không học được gì.
+
+**Response `202 Accepted`**
+
+```json
+{ "jobId": "train-20261213-013049", "status": "queued",
+  "startedAt": "2026-12-13T01:30:49+07:00" }
+```
+
+**Status codes:** `202` · `400` · `401` · `403` · `404` · `409` · `503`
+
+> **Vì sao hai endpoint này tồn tại ở backend.** Cả hai việc đã có sẵn trên
+> ML Service (§8.3, §8.4). Nhưng ML Service chạy với
+> `--no-allow-unauthenticated`: chỉ service account của backend gọi được,
+> nên một bộ lập lịch nằm ngoài Google Cloud bị chặn **ở cổng** — `403` do
+> nền tảng sinh ra, trước khi mã ứng dụng chạy, trông không giống lỗi phân
+> quyền bên trong hệ thống chút nào.
+>
+> Đường còn lại là phát một tệp khóa service account cho bộ lập lịch. Đó là
+> một khóa sống lâu, cho một dự án có kho mã công khai, và là **cách thứ
+> hai** để chứng minh danh tính bên cạnh JWT quản trị vốn đã chạy. Hai
+> endpoint này không cần thêm loại bí mật nào: quản trị viên đăng nhập như
+> mọi khi, còn ML Service vẫn đóng.
+
+> **Thứ tự bắt buộc, và phải đợi.** Huấn luyện khớp mô hình vào một
+> `dataset_version` **đã tồn tại**. Gọi 7.11.11 một mình thì nó khớp lại
+> đúng bộ dữ liệu đã đóng băng — mọi đánh giá thu được từ lần dựng trước vẫn
+> vô hình, lượt chạy tốn y như vậy, và **không chỗ nào báo rằng chẳng học
+> được gì**. Dựng trước, đợi xong, rồi mới huấn luyện.
+>
+> Cả hai trả `202` rồi chạy nền, và ML Service giữ **một khóa dùng chung cho
+> cả hai**, nên gọi liền tay sẽ nhận `409`.
+
+---
 
 # 8. API nội bộ — ML Service
 
