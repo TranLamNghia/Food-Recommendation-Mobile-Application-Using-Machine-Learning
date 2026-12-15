@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/dish_image.dart';
 
-
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/food.dart';
 import '../../../core/format.dart';
+import '../../../data/api/failure.dart';
 import '../../../data/models/food_brief.dart';
+import '../../../data/models/food_query.dart';
+import '../../../data/session.dart';
 import '../../../data/models/meal_plan.dart';
 import '../../../data/rules/day_budget.dart';
 import 'day_budget_card.dart' show nutrientLabel;
@@ -17,7 +21,7 @@ import 'day_budget_card.dart' show nutrientLabel;
 /// in the **same role** as the serving being replaced — a soup has to be
 /// swapped for a soup, or the meal's structure breaks after a single user
 /// action.
-class ReplaceSheet extends StatelessWidget {
+class ReplaceSheet extends StatefulWidget {
   const ReplaceSheet({
     super.key,
     required this.item,
@@ -41,6 +45,9 @@ class ReplaceSheet extends StatelessWidget {
   /// be selectable — including the very dish sitting in the plan.
   final DayBudget budgetAfterRemoval;
 
+  @override
+  State<ReplaceSheet> createState() => _ReplaceSheetState();
+
   /// Opens the sheet and returns the dish the user chose, or `null` if
   /// they dismissed it.
   static Future<FoodBrief?> show(
@@ -59,6 +66,67 @@ class ReplaceSheet extends StatelessWidget {
         budgetAfterRemoval: budgetAfterRemoval,
       ),
     );
+  }
+}
+
+class _ReplaceSheetState extends State<ReplaceSheet> {
+  /// What the free-text box has found, or `null` while the box is empty.
+  ///
+  /// The suggested list answers "what fits this slot and suits your
+  /// taste". It cannot answer "I want cháo today" — a dish of another
+  /// role, or one the model ranks low, is simply absent, and a list with
+  /// no way out reads as the system refusing. So the box searches the
+  /// whole catalogue, and the allowance check below still runs on every
+  /// result: free choice, not free rein.
+  List<FoodBrief>? _found;
+  String _text = '';
+  bool _searching = false;
+  ApiFailure? _error;
+  Timer? _debounce;
+  int _generation = 0;
+
+  MealPlanItem get item => widget.item;
+  List<ReplaceOption> get alternatives => widget.alternatives;
+  DayBudget get budgetAfterRemoval => widget.budgetAfterRemoval;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onTyped(String text) {
+    _text = text;
+    _debounce?.cancel();
+    if (text.trim().isEmpty) {
+      setState(() {
+        _found = null;
+        _error = null;
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 300), _search);
+  }
+
+  Future<void> _search() async {
+    final generation = ++_generation;
+    setState(() {
+      _searching = true;
+      _error = null;
+    });
+    try {
+      final page = await SessionScope.of(context)
+          .searchFoods(FoodQuery(text: _text, safeOnly: false));
+      if (!mounted || generation != _generation) return;
+      setState(() => _found = page.items);
+    } on ApiFailure catch (failure) {
+      if (!mounted || generation != _generation) return;
+      setState(() => _error = failure);
+    } finally {
+      if (mounted && generation == _generation) {
+        setState(() => _searching = false);
+      }
+    }
   }
 
   /// The first HARD allowance [food] does not fit, or `null` if it fits
@@ -87,6 +155,21 @@ class ReplaceSheet extends StatelessWidget {
 
   /// Candidates that fit come first; within each group the existing
   /// score order is kept.
+  /// What the list shows: search results when the box has text, the
+  /// suggested alternatives otherwise.
+  ///
+  /// A found dish carries no score and no energy delta — §7.5.1 returns a
+  /// card, not a recommendation — so the tile falls back to the difference
+  /// of two standard servings, the same figure it uses offline.
+  List<ReplaceOption> get _visible {
+    final found = _found;
+    if (found == null) return _ordered;
+    return [
+      for (final f in found)
+        if (f.id != item.food.id) ReplaceOption(food: f),
+    ];
+  }
+
   List<ReplaceOption> get _ordered {
     final vua = <ReplaceOption>[];
     final khong = <ReplaceOption>[];
@@ -131,25 +214,58 @@ class ReplaceSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Chỉ hiện món cùng vai trò "${item.food.dishRole.toLowerCase()}" '
-                    'để bữa ăn giữ nguyên cấu trúc. Xếp theo mức hợp gu của bạn.',
+                    _found == null
+                        ? 'Gợi ý món cùng vai trò "'
+                              '${item.food.dishRole.toLowerCase()}", xếp theo '
+                              'mức hợp gu của bạn. Hoặc tự tìm món khác bên dưới.'
+                        : 'Kết quả tìm trong toàn bộ kho món. Món vượt hạn '
+                              'mức vẫn hiện, kèm lý do, nhưng không chọn được.',
                     style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    onChanged: _onTyped,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: 'Tìm món khác…',
+                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      suffixIcon: _searching
+                          ? const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            )
+                          : null,
+                      border: const OutlineInputBorder(),
+                    ),
                   ),
                 ],
               ),
             ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: Text(
+                  _error!.message,
+                  style: const TextStyle(fontSize: 13, color: AppColors.danger),
+                ),
+              ),
             if (budgetAfterRemoval.hard.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: _BudgetStrip(budget: budgetAfterRemoval),
               ),
-            if (alternatives.isEmpty)
+            if (_visible.isEmpty)
               const Padding(
                 padding: EdgeInsets.fromLTRB(20, 28, 20, 34),
                 child: Text(
-                  'Kho món hiện chưa còn lựa chọn nào khác cùng vai trò. '
-                  'Khi tập dữ liệu mở rộng lên 300–500 món thì mục này sẽ '
-                  'luôn có phương án thay thế.',
+                  'Không có món nào khớp. Thử một từ khóa khác, hoặc xóa '
+                  'ô tìm để xem lại các gợi ý cùng vai trò.',
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.5,
@@ -161,9 +277,9 @@ class ReplaceSheet extends StatelessWidget {
               Flexible(
                 child: ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                  itemCount: _ordered.length,
+                  itemCount: _visible.length,
                   itemBuilder: (context, i) {
-                    final option = _ordered[i];
+                    final option = _visible[i];
                     final chan = _blockingLimit(option);
                     return _AlternativeTile(
                       food: option.food,
@@ -201,7 +317,7 @@ class ReplaceSheet extends StatelessWidget {
 class _AlternativeTile extends StatelessWidget {
   const _AlternativeTile({
     required this.food,
-    required this.score,
+    this.score,
     required this.deltaKcal,
     required this.blocking,
     required this.budget,
@@ -211,7 +327,7 @@ class _AlternativeTile extends StatelessWidget {
   });
 
   final FoodBrief food;
-  final double score;
+  final double? score;
   final int deltaKcal;
 
   /// The whole dish, offline only — what [_missing] reads.
@@ -360,9 +476,9 @@ class _AlternativeTile extends StatelessWidget {
                   size: 17,
                   color: AppColors.neutral,
                 )
-              else
+              else if (score != null)
                 Text(
-                  '${(score * 100).round()}%',
+                  '${(score! * 100).round()}%',
                   style: const TextStyle(
                     fontSize: 14,
                     color: AppColors.primaryDark,
