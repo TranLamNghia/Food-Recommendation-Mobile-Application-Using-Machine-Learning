@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/dish_look.dart';
+import '../../core/widgets/dish_image.dart';
+
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/api/failure.dart';
@@ -925,7 +926,14 @@ class _DiaryTile extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 12, 4, 4),
               child: Row(
                 children: [
-                  Text(entry.food.emoji, style: const TextStyle(fontSize: 22)),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(9),
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: DishImage(food: entry.food, iconSize: 20),
+                    ),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -1174,9 +1182,13 @@ class _EditEntrySheetState extends State<_EditEntrySheet> {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Text(
-                      entry.food.emoji,
-                      style: const TextStyle(fontSize: 28),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: SizedBox(
+                        width: 52,
+                        height: 52,
+                        child: DishImage(food: entry.food, iconSize: 26),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1651,9 +1663,13 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
                         final food = _matches[i];
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: Text(
-                            food.emoji,
-                            style: const TextStyle(fontSize: 24),
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: DishImage(food: food, iconSize: 20),
+                            ),
                           ),
                           title: Text(
                             food.name,

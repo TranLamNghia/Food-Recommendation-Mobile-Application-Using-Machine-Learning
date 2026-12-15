@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/dish_image.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../data/api/failure.dart';
@@ -80,10 +82,7 @@ class _SurveyIntroScreenState extends State<SurveyIntroScreen> {
           opacity: animation,
           child: ScaleTransition(
             scale: Tween(begin: 0.94, end: 1.0).animate(
-              CurvedAnimation(
-                parent: animation,
-                curve: AppMotion.emphasized,
-              ),
+              CurvedAnimation(parent: animation, curve: AppMotion.emphasized),
             ),
             child: child,
           ),
@@ -131,7 +130,20 @@ class _SurveyIntroScreenState extends State<SurveyIntroScreen> {
               ),
               const Expanded(child: Center(child: _GestureDemo())),
               const _LegendGrid(),
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
+              // Said here, before the first card, because this is where the
+              // photos start carrying weight: a person swiping on a picture
+              // is judging the picture. The dish detail screen says the same
+              // thing, but by then the swiping is over.
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: BoxDecoration(
+                  color: AppColors.accentSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const DishImageNotice(color: AppColors.accentInk),
+              ),
+              const SizedBox(height: 18),
               FilledButton(
                 onPressed: _loading ? null : _start,
                 child: _loading
