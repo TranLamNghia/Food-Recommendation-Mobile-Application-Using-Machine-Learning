@@ -118,10 +118,7 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
           // A refusal is shown as itself. `_NoPlan` says "there is no plan
           // yet", which for a user whose conditions leave no feasible day
           // would be the wrong story entirely.
-          (_, _, final ApiFailure f) => _PlanFailed(
-            failure: f,
-            onRetry: _load,
-          ),
+          (_, _, final ApiFailure f) => _PlanFailed(failure: f, onRetry: _load),
           _ => _NoPlan(complete: session.profile.isComplete),
         },
       ),
@@ -233,11 +230,7 @@ class _PlanFailed extends StatelessWidget {
 }
 
 class _PlanBody extends StatelessWidget {
-  const _PlanBody({
-    required this.session,
-    required this.plan,
-    this.summary,
-  });
+  const _PlanBody({required this.session, required this.plan, this.summary});
 
   final AppSession session;
   final DailyPlan plan;
@@ -339,6 +332,20 @@ Future<void> _regenerate(BuildContext context) async {
       ? 'hôm nay'
       : 'ngày ${day.day}/${day.month}';
 
+  // Which meals the server will NOT rebuild, counted before the call.
+  //
+  // §7.6.2 keeps a meal that already has an eaten dish and rebuilds the
+  // rest. The screen used to report every outcome as "đã sinh lại thực
+  // đơn", which on a day with two meals eaten was half true and read as
+  // though nothing had happened — the reason this was reported as a bug at
+  // all. Counting here, before anything changes, lets the message say what
+  // the call actually did.
+  final kept =
+      session.plan?.slots
+          .where((m) => m.items.any((i) => i.status == MealItemStatus.eaten))
+          .length ??
+      0;
+
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
@@ -366,14 +373,18 @@ Future<void> _regenerate(BuildContext context) async {
     // Explicitly the day that was named in the question, not whatever
     // `_selectedDay` happens to be by the time the dialog closes.
     final built = await session.regeneratePlan(date: day);
+    final String message;
+    if (!built) {
+      message = 'Chưa đủ thông tin hồ sơ để dựng thực đơn';
+    } else if (kept == 0) {
+      message = 'Đã sinh lại thực đơn $label';
+    } else {
+      message = 'Đã sinh lại $label, giữ nguyên $kept bữa đã ăn';
+    }
     messenger.showSnackBar(
       SnackBar(
-        content: Text(
-          built
-              ? 'Đã sinh lại thực đơn $label'
-              : 'Chưa đủ thông tin hồ sơ để dựng thực đơn',
-        ),
-        duration: const Duration(seconds: 2),
+        content: Text(message),
+        duration: Duration(seconds: kept == 0 ? 2 : 4),
       ),
     );
   } on ApiFailure catch (failure) {
