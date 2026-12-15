@@ -40,7 +40,6 @@ class AccountScreen extends StatelessWidget {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
@@ -206,12 +205,6 @@ class AccountScreen extends StatelessWidget {
                     hint: 'Một lời nhắc sau mỗi bữa nếu bạn chưa ghi nhật ký.',
                     value: session.mealReminders,
                     onChanged: (v) => session.mealReminders = v,
-                  ),
-                  _Toggle(
-                    label: 'Tổng kết tuần',
-                    hint: 'Mỗi Chủ nhật: tuân thủ thực đơn và cân nặng.',
-                    value: session.weeklySummary,
-                    onChanged: (v) => session.weeklySummary = v,
                   ),
                 ],
               ),
