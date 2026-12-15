@@ -79,7 +79,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Iterable, Sequence
 
-from .f1_filter import (
+from ml.steps.f1_filter import (
     CITABLE_EVIDENCE,
     EVIDENCE_LABELS,
     NUTRIENT_COLUMNS,
@@ -385,7 +385,7 @@ def status(
             raise ValueError(
                 f"`condition_rules` has a threshold for nutrient "
                 f"`{nutrient}` that `NUTRIENT_COLUMNS` does not declare — "
-                "update `ml/f1_filter.py`"
+                "update `ml/steps/f1_filter.py`"
             )
         limits.append(
             DailyLimit(

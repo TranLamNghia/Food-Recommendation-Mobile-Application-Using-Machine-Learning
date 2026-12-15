@@ -53,18 +53,18 @@ from typing import Any, Sequence
 import joblib
 import numpy as np
 
-from . import scoring
-from .dataset import UserProfile, build_feature_row, feature_names, load_user_profiles
-from .db import connect, use_utf8
-from .f1_filter import allowed_foods
-from .features import (
+from ml.core import scoring
+from ml.core.dataset import UserProfile, build_feature_row, feature_names, load_user_profiles
+from ml.core.db import connect, use_utf8
+from ml.steps.f1_filter import allowed_foods
+from ml.core.features import (
     FEATURE_VERSION,
     MODEL_INPUT_VERSION,
     FeatureSpace,
     Food,
     load_foods,
 )
-from .rocchio import (
+from ml.core.rocchio import (
     WEIGHTS,
     PreferenceProfile,
     alpha,
@@ -75,7 +75,7 @@ from .rocchio import (
     stage as stage_for,
 )
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 
 #: The `meal_plans.generation_source` matching each stage.
 SOURCE_BY_STAGE = {
@@ -221,7 +221,7 @@ def load_active_model(
     # The scale the model was fitted on. Refused rather than guessed when it
     # is absent: without it there is no way to build the vector this model
     # expects, and rebuilding from the live catalogue is exactly the silent
-    # error `ml/train.py`'s header warns about.
+    # error `ml/training/train.py`'s header warns about.
     stored = payload.get("feature_space")
     if not stored:
         return None, (

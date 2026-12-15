@@ -26,7 +26,7 @@ places:
 When **serving** there is no leak: popularity is computed from the past and
 applied to future users. The leak appears only in offline evaluation, where
 "past" and "future" are split by user rather than by time. So `from_samples`
-exists precisely for `ml/evaluate.py`.
+exists precisely for `ml/training/evaluate.py`.
 
 ## Definition: count PEOPLE, not events
 
@@ -174,7 +174,7 @@ def from_samples(
 
     Rebuilt from `ml_training_samples` rather than reading
     `foods.popularity_score`: the sample table is the only thing
-    `ml/evaluate.py` should look at, and it already carries `label`, so
+    `ml/training/evaluate.py` should look at, and it already carries `label`, so
     "positive signal" reduces to `label >= positive_threshold`.
 
     `random_neg` is excluded from the count. A random negative is a food that

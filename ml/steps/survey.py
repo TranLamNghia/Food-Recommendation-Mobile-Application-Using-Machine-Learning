@@ -54,7 +54,7 @@ Building it from the filtered subset would give each user a different space —
 different min/max per dimension, different category dimensions — and then two
 users' preference vectors would not be comparable, and neither would be
 comparable with the model's feature rows. This is the same trap as in
-`ml/plan.py`; it is why `pool` and `foods` are separate variables here.
+`ml/steps/plan.py`; it is why `pool` and `foods` are separate variables here.
 
 ## A known limitation, reported rather than hidden
 
@@ -78,9 +78,9 @@ import math
 from dataclasses import dataclass, field
 from typing import Sequence
 
-from ml.f1_filter import Condition, allowed_foods
-from ml.features import FeatureSpace, Food, load_foods
-from ml.menu_builder import MEAL_STRUCTURE
+from ml.steps.f1_filter import Condition, allowed_foods
+from ml.core.features import FeatureSpace, Food, load_foods
+from ml.steps.menu_builder import MEAL_STRUCTURE
 
 #: The deck size range of §7.4.1, and its default. The lower bound is also
 #: what `minRequired` is measured against: fewer than 20 opinionated swipes

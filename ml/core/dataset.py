@@ -42,7 +42,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Sequence
 
-from .features import FeatureSpace, Food, cosine_similarity
+from ml.core.features import FeatureSpace, Food, cosine_similarity
 
 GENDERS = ("male", "female", "other")
 ACTIVITY_LEVELS = ("sedentary", "light", "moderate", "active", "very_active")
@@ -127,11 +127,11 @@ def _user_block(profile: UserProfile) -> list[float]:
     the same user carries the **same** `n_signals`. A feature constant across
     the whole candidate set adds the same amount to every score, so the order
     does not change — it cannot affect a recommendation, however large its
-    coefficient. `n_signals` has a real job elsewhere: `ml/scoring.py` uses it
+    coefficient. `n_signals` has a real job elsewhere: `ml/core/scoring.py` uses it
     as the blend coefficient alpha. That is where it belongs.
 
     **2. In the training set it is an IDENTIFIER OF THE SAMPLE SOURCE.**
-    `ml/build_dataset.py` stamps each `random_neg` sample with that user's
+    `ml/training/build_dataset.py` stamps each `random_neg` sample with that user's
     `latest_signal_at` — the time of their **last** signal — so its profile
     snapshot is always the fully-populated profile, while `swipe` samples
     carry a running count. Measured over the 50 simulated users:
@@ -204,7 +204,7 @@ def build_feature_row(
 
     This function is the only place that knows the column order, and it is
     called from **two** places: `load_feature_set` when building the training
-    set, and `ml/serve.py` when scoring for a real user. If each joined its
+    set, and `ml/steps/serve.py` when scoring for a real user. If each joined its
     own, the model would be trained on one column order and infer on another
     — the same class of bug as the Dart and Python feature extractors
     drifting apart, and just as silent: the matrix still has the right number
@@ -231,7 +231,7 @@ def build_feature_row(
 
     `foods.popularity_score` is still computed and still used: Stage 0 ranks
     with `w*popularity + (1-w)*macro_fit` for people who have no signals
-    yet, and `ml/evaluate.py` keeps the `popularity` baseline that §10.1
+    yet, and `ml/training/evaluate.py` keeps the `popularity` baseline that §10.1
     requires. Only the **model input** lost it, so the stage that has no
     other information can use it while the stage that does cannot lean on
     it.

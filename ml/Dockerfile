@@ -7,7 +7,7 @@
 # That is not a style choice. This service cannot be packaged from `ml/`
 # alone, because it reaches outside that folder in three places:
 #
-#     ml/db.py:16              imports `_env` from tools/
+#     ml/core/db.py:16              imports `_env` from tools/
 #     tools/run/run_ml_service.py  IS the launcher, and lives outside ml/
 #     requirements.txt         sits at the repository root
 #
@@ -36,7 +36,7 @@ COPY ml/ ml/
 COPY tools/ tools/
 
 # THE MODEL. `ml_models.artifact_path` in the database holds a path, not a
-# model, and `ml/serve.py` resolves it against this directory. The file is
+# model, and `ml/steps/serve.py` resolves it against this directory. The file is
 # copied by `COPY ml/` above; this comment exists because the day somebody
 # trims that line to save space is the day every call starts answering 503
 # and nothing says why -- the backend degrades to rule-based scoring in

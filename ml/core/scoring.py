@@ -4,8 +4,8 @@
 Why this is its own file. The preference score is computed in **two
 different places**:
 
-    ml/evaluate.py  — during evaluation, to produce the Chapter 3 figures
-    ml/serve.py     — during serving, to build a plan for a real user
+    ml/training/evaluate.py  — during evaluation, to produce the Chapter 3 figures
+    ml/steps/serve.py     — during serving, to build a plan for a real user
 
 If each implemented its own formula, the reported numbers would no longer
 describe the running system. And that is the kind of drift **nobody
@@ -28,9 +28,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
-from .f1_filter import SoftRule
-from .features import cosine_similarity
-from .rocchio import alpha
+from ml.steps.f1_filter import SoftRule
+from ml.core.features import cosine_similarity
+from ml.core.rocchio import alpha
 
 #: The split between popularity and macro fit in Stage 0.
 #:
@@ -233,7 +233,7 @@ def penalty(
             raise ValueError(
                 f"`penalty` accepts per_serving rules only, got {rule.scope!r} "
                 f"({rule.condition} - {rule.nutrient}). per_meal belongs to "
-                f"Step 4, per_day to ml/daily_limits.py"
+                f"Step 4, per_day to ml/steps/daily_limits.py"
             )
         value = measurements.get(rule.nutrient)
         if value is None:
@@ -331,7 +331,7 @@ def meal_penalty(
                 f"`meal_penalty` accepts per_meal rules only, got "
                 f"{rule.scope!r} ({rule.condition} - {rule.nutrient}). "
                 f"per_serving belongs to `penalty`, per_day to "
-                f"ml/daily_limits.py"
+                f"ml/steps/daily_limits.py"
             )
         if rule.nutrient not in totals:
             unverified.append(rule.nutrient)

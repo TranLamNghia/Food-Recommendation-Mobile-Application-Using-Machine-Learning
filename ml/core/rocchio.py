@@ -13,7 +13,7 @@ reach:
 1.  `profile_snapshot` when building the training set — it has to be the
     vector **at the moment the signal was collected**, so the swipe history
     has to be replayed in chronological order on the server. See
-    `ml/build_dataset.py`.
+    `ml/training/build_dataset.py`.
 2.  The `content_based` baseline during evaluation — the very baseline this
     project has to beat `rule_based` and `popularity` with.
 
@@ -30,7 +30,7 @@ import math
 from dataclasses import dataclass
 from typing import Any, Sequence
 
-from .features import FEATURE_VERSION, FeatureSpace, Food, cosine_similarity
+from ml.core.features import FEATURE_VERSION, FeatureSpace, Food, cosine_similarity
 
 #: `interactions.action` -> Rocchio weight. `None` means drop from the
 #: computation: "I have never tried this" is nothing like "I find it

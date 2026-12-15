@@ -556,7 +556,7 @@ def soft_rules_by_scope(rules: Sequence[SoftRule]) -> dict[str, list[SoftRule]]:
 
         per_serving — decidable one food at a time, the scoring step does it
         per_meal    — needs the meal total, belongs to Step 4
-        per_day     — needs the day's total, belongs to `ml/daily_limits.py`
+        per_day     — needs the day's total, belongs to `ml/steps/daily_limits.py`
 
     Applying a `per_meal` rule per food is wrong in both directions: it misses
     the case where the meal total is exceeded although no single food exceeds
@@ -564,7 +564,7 @@ def soft_rules_by_scope(rules: Sequence[SoftRule]) -> dict[str, list[SoftRule]]:
     So this splits them, each layer receives only what it can decide, and
     `unenforced_rules` says plainly which part nobody has taken on.
 
-    The `per_meal` list is no longer the dead one: `ml/menu_builder.py` reads
+    The `per_meal` list is no longer the dead one: `ml/steps/menu_builder.py` reads
     it through `ml/scoring.meal_penalty`.
     """
     result: dict[str, list[SoftRule]] = {
@@ -635,7 +635,7 @@ class ExclusionReason:
         limit" when the truth is "we do not know" is false, so the two have to
         be separated.
 
-        Note the opposite direction in `ml/daily_limits.py`: a missing measurement
+        Note the opposite direction in `ml/steps/daily_limits.py`: a missing measurement
         at a PER-SERVING threshold EXCLUDES, while at a PER-DAY limit it adds
         0 and raises a flag. Two opposite choices for one reason: per serving
         the question is "is this food safe", so not knowing means not passing;

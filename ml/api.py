@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """ML Service — the internal endpoints of `API_SPECIFICATION.md` §8.
 
-Before this file, `ml/serve.py` was a **Python library**: runnable from the
+Before this file, `ml/steps/serve.py` was a **Python library**: runnable from the
 command line, but with no way for a C# backend to reach it. That was one of
 the two missing seams between the system's three layers, and it blocked
 backend waves 4, 5 and 6 — taste survey, meal plan, recommendations — rather
@@ -87,39 +87,39 @@ from pydantic import BaseModel, Field
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ml.db import connect  # noqa: E402
-from ml.f1_filter import (  # noqa: E402
+from ml.core.db import connect  # noqa: E402
+from ml.steps.f1_filter import (  # noqa: E402
     conditions_for_user,
     SEVERITY_ORDER,
     Condition,
     allowed_foods,
     exclusion_reasons,
 )
-from ml.daily_limits import (  # noqa: E402
+from ml.steps.daily_limits import (  # noqa: E402
     NutrientTotals,
     status as limit_status,
 )
-from ml.features import FEATURE_VERSION, FeatureSpace, load_foods  # noqa: E402
-from ml.plan import PlanInputError, build_daily_plan  # noqa: E402
-from ml.rocchio import alpha, stage as stage_for  # noqa: E402
-from ml.serve import (  # noqa: E402
+from ml.core.features import FEATURE_VERSION, FeatureSpace, load_foods  # noqa: E402
+from ml.steps.plan import PlanInputError, build_daily_plan  # noqa: E402
+from ml.core.rocchio import alpha, stage as stage_for  # noqa: E402
+from ml.steps.serve import (  # noqa: E402
     load_active_model,
     rebuild_profile,
     recommend,
     warm_model,
 )
-from ml.survey import (  # noqa: E402
+from ml.steps.survey import (  # noqa: E402
     DECK_DEFAULT,
     DECK_MAX,
     DECK_MIN,
     build_deck,
     candidate_counts,
 )
-from ml.time_vn import now_vn  # noqa: E402
+from ml.core.time_vn import now_vn  # noqa: E402
 
 KEY_ENV = "ML_INTERNAL_KEY"
 
-#: The algorithms accepted by `POST /train`, exactly the three `ml/train.py`
+#: The algorithms accepted by `POST /train`, exactly the three `ml/training/train.py`
 #: implements.
 ALGORITHMS = ("logistic_regression", "random_forest", "gradient_boosting")
 
@@ -718,7 +718,7 @@ training = TrainingRegistry()
 def _run_training(job_id: str, request: TrainRequest) -> None:
     """Run `ml.train` on a background thread. Errors are logged, not fatal."""
     try:
-        from ml import train as train_module
+        from ml.training import train as train_module
 
         args = [
             "--dataset",
@@ -1727,7 +1727,7 @@ def _run_build_dataset(
 ) -> None:
     """Run `ml.build_dataset` on a background thread, as `/train` does."""
     try:
-        from ml import build_dataset as build_module
+        from ml.training import build_dataset as build_module
 
         args = [
             "--version", version,
@@ -1901,7 +1901,7 @@ class DailyLimitOut(BaseModel):
     #: Sent because the two figures are a **lower bound** without it. A day
     #: whose purine is unknown for twenty of its dishes is not a day under
     #: the limit, and a screen that showed "còn 250 mg" would be stating
-    #: something nobody measured. `ml/daily_limits.py` adds 0 for a missing
+    #: something nobody measured. `ml/steps/daily_limits.py` adds 0 for a missing
     #: value and raises this count instead of excluding the dish, because
     #: blocking on absent data would exclude 611 of 771 foods.
     missingEaten: int

@@ -58,17 +58,18 @@ import numpy as np
 from sklearn.metrics import f1_score, roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
-from . import popularity, scoring
-from .dataset import (
+from ml.steps import popularity
+from ml.core import scoring
+from ml.core.dataset import (
     LIKE_THRESHOLD,
     FeatureSet,
     load_feature_set,
     load_space,
     summary,
 )
-from .db import connect, use_utf8
-from .rocchio import alpha
-from .train import HYPERPARAMS, _classifier
+from ml.core.db import connect, use_utf8
+from ml.core.rocchio import alpha
+from ml.training.train import HYPERPARAMS, _classifier
 
 VARIANTS = ("popularity", "rule_based", "content_based", "hybrid", "ml")
 
@@ -82,7 +83,7 @@ K_VALUES = (5, 10)
 
 #
 # The four functions below **implement no formula**: they only call
-# `ml/scoring.py` for each sample. That is deliberate — `ml/serve.py` calls
+# `ml/core/scoring.py` for each sample. That is deliberate — `ml/steps/serve.py` calls
 # the same functions when serving real users, so the numbers reported in
 # Chapter 3 and the scores users actually receive come from the same code. If
 # each side reimplemented the formula they could drift apart unnoticed: both
