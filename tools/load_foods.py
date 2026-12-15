@@ -22,8 +22,8 @@ your own eyes before running, and the SQL file also runs on another machine
 that has no Python.
 
 Prerequisites:
-    db/migrations/001_dataset_readiness.sql
-    db/migrations/002_food_name_unique.sql
+    db/migrations/applied/001_dataset_readiness.sql
+    db/migrations/applied/002_food_name_unique.sql
 """
 
 from __future__ import annotations
@@ -214,8 +214,8 @@ def build_script(rows: list[dict]) -> str:
         "-- Source: data/foods/*.csv",
         "--",
         "-- Run these first:",
-        "--   db/migrations/001_dataset_readiness.sql",
-        "--   db/migrations/002_food_name_unique.sql",
+        "--   db/migrations/applied/001_dataset_readiness.sql",
+        "--   db/migrations/applied/002_food_name_unique.sql",
         "",
         "SET NAMES utf8mb4;",
         "START TRANSACTION;",

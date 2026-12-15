@@ -1,4 +1,4 @@
-// OFFLINE: the Dart copy of step 1, held in parity with ml/limits.py.
+// OFFLINE: the Dart copy of step 1, held in parity with ml/daily_limits.py.
 import '../models/diary_day.dart';
 import '../models/food.dart';
 import 'evidence_level.dart';

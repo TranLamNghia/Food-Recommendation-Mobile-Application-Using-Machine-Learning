@@ -546,3 +546,10 @@ ml/artifacts/*
 # Sản phẩm build của trang quản trị, chép từ mobile/build/web lúc deploy.
 # deploy/admin/.gcloudignore giữ cho gcloud vẫn tải nó lên.
 /deploy/admin/web/
+
+
+# Temporary files
+figma.md
+output.txt
+UI.txt
+REFACTOR_PLAN.md
