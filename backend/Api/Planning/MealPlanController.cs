@@ -444,7 +444,7 @@ public sealed class MealPlanController(
             db.MealPlanItems.RemoveRange(drop);
             await db.SaveChangesAsync(ct);
 
-            WriteItems(plan, result, mealTypes, now);
+            MealPlanWriter.WriteItems(db, plan, result, mealTypes, now);
             await db.SaveChangesAsync(ct);
 
             await MealPlanMapper.RecomputeActualsAsync(db, plan, ct);
@@ -454,7 +454,7 @@ public sealed class MealPlanController(
 
         await db.Entry(plan).ReloadAsync(ct);
 
-        var violations = Violations(result);
+        var violations = MealPlanWriter.Violations(result);
         if (plan.CalorieDeviationPct is { } deviation
             && Math.Abs(deviation) > MealPlanMapper.ToleranceP)
         {
@@ -572,7 +572,7 @@ public sealed class MealPlanController(
             // still one atomic write.
             await db.SaveChangesAsync(ct);
 
-            WriteItems(plan, result, Enums.MealType, now);
+            MealPlanWriter.WriteItems(db, plan, result, Enums.MealType, now);
             await db.SaveChangesAsync(ct);
 
             // Totals from the rows just written, not from the ML answer, so
@@ -609,7 +609,7 @@ public sealed class MealPlanController(
         // (null) until it is reloaded.
         await db.Entry(plan).ReloadAsync(ct);
 
-        var violations = Violations(result);
+        var violations = MealPlanWriter.Violations(result);
         if (violations.Count > 0)
         {
             log.LogWarning(
@@ -695,64 +695,6 @@ public sealed class MealPlanController(
         return (result, null);
     }
 
-    /// <summary>
-    /// Adds the <c>meal_plan_items</c> rows for <paramref name="meals"/>.
-    /// Does not save: the caller is inside the transaction that also writes
-    /// the plan's totals.
-    /// </summary>
-    private void WriteItems(
-        MealPlans plan,
-        MlPlanResponse result,
-        IReadOnlyCollection<string> meals,
-        DateTime now)
-    {
-        foreach (var meal in result.Meals.Where(m => meals.Contains(m.MealType)))
-        {
-            foreach (var item in meal.Items)
-            {
-                db.MealPlanItems.Add(new MealPlanItems
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    MealPlanId = plan.Id,
-                    FoodId = item.FoodId,
-                    MealType = meal.MealType,
-                    // Taken from the answer rather than hard-coded to 1.00.
-                    // Step 4 chooses dishes and not portions, so it is 1.00
-                    // for everything it picks; reading the field keeps that
-                    // a fact about the answer instead of an assumption, and
-                    // the energy check in GenerateAsync is what reports a
-                    // disagreement.
-                    PortionMultiplier = Math.Clamp(
-                        Math.Round((decimal)item.Portion, 2,
-                                   MidpointRounding.AwayFromZero),
-                        0.1m, 5m),
-                    PredictedScore = Math.Round(
-                        (decimal)item.PredictedScore, 4,
-                        MidpointRounding.AwayFromZero),
-                    Status = MealItemStatus.Suggested,
-                    ExplorationDelta = item.ExplorationDelta is { } d
-                        ? Math.Round((decimal)d, 3,
-                                     MidpointRounding.AwayFromZero)
-                        : null,
-                    Position = (byte)Math.Clamp(item.Position, 0, 255),
-                    CreatedAt = now,
-                });
-            }
-        }
-    }
-
-    private static List<NutrientViolationDto> Violations(
-        MlPlanResponse result)
-        => result.NutrientViolations
-            .Select(v => new NutrientViolationDto
-            {
-                Nutrient = v.Nutrient,
-                Comparator = v.Comparator,
-                Threshold = Figures.Round2(v.Threshold),
-                Actual = Figures.Round2(v.Actual),
-                Condition = v.Condition,
-            })
-            .ToList();
 
     private ObjectResult Report(MlFailure failure)
     {
