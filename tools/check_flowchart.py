@@ -320,7 +320,7 @@ def check_tables(schema: str) -> list[str]:
 def _columns_by_table(schema: str) -> dict[str, set[str]]:
     """{table name: set of column names} extracted from db/schema.sql.
 
-    Types and constraints are not needed — `tools/check_schema_sql.py` already
+    Types and constraints are not needed — `tools/check/check_schema_sql.py` already
     compares every column against the live database. Here it only matters
     whether a column name EXISTS or not.
     """

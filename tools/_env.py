@@ -9,7 +9,7 @@ A variable already present in the environment always wins over the `.env`
 file. That way, running in CI or trying a different key quickly needs only an
 environment variable, with no file to edit:
 
-    USDA_API_KEY=abc python tools/fill_gaps_usda.py
+    USDA_API_KEY=abc python tools/data/fill_gaps_usda.py
 """
 
 from __future__ import annotations
