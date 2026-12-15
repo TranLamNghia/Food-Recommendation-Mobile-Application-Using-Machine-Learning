@@ -11,6 +11,9 @@ semicolon that genuinely ends a statement.
 Run:
     python tools/run_sql.py db/schema.sql
     python tools/run_sql.py db/seed.sql --database nutrition_rec
+
+    python tools/run_sql.py --database nutrition_rec \
+        -q "SELECT email FROM users WHERE role='admin'"
 """
 
 from __future__ import annotations
@@ -87,12 +90,23 @@ def split_statements(sql: str) -> list[str]:
 def main() -> int:
     _env.use_utf8()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("files", nargs="+", type=Path)
+    parser.add_argument("files", nargs="*", type=Path)
+    parser.add_argument(
+        "-q", "--query", default=None,
+        help="run ONE statement given here instead of reading files, and "
+             "print the rows it returns. For looking something up without "
+             "writing a throwaway .sql file",
+    )
     parser.add_argument(
         "--database", default=None,
         help="select this database first; omit if the file does CREATE/USE itself",
     )
     args = parser.parse_args()
+
+    if not args.files and not args.query:
+        parser.error("give a .sql file, or -q with one statement")
+    if args.files and args.query:
+        parser.error("-q runs one statement; it does not combine with files")
 
     try:
         import pymysql
@@ -112,6 +126,25 @@ def main() -> int:
         with conn.cursor() as cur:
             if args.database:
                 cur.execute(f"USE `{args.database}`")
+
+            # One statement, typed at the prompt. Reads only: the rows are
+            # printed and nothing is committed unless the statement itself
+            # wrote something, which `--query` is not meant for.
+            if args.query:
+                cur.execute(args.query)
+                rows = cur.fetchall()
+                if cur.description:
+                    cols = [d[0] for d in cur.description]
+                    print(" | ".join(cols))
+                    print("-" * 60)
+                    for row in rows:
+                        print(" | ".join("NULL" if v is None else str(v)
+                                         for v in row))
+                    print(f"\n{len(rows)} row(s)")
+                else:
+                    print(f"{cur.rowcount} row(s) affected")
+                conn.commit()
+                return 0
 
             for path in args.files:
                 statements = split_statements(path.read_text(encoding="utf-8"))
