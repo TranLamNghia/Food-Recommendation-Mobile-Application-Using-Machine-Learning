@@ -1,3 +1,4 @@
+using Api.Nutrition;
 using Api.Shared;
 using Api.Catalogue;
 using Api.Data;
@@ -315,17 +316,17 @@ public sealed class AdminFoodController(
             Id = Guid.NewGuid().ToString(),
             FoodId = food.Id,
             ServingSizeG = (ushort)req.ServingSizeG!.Value,
-            CaloriesKcal = Round2(n.Calories!.Value),
+            CaloriesKcal = Figures.Round2(n.Calories!.Value),
             // The three macros are `NOT NULL DEFAULT 0`; everything else
             // stays NULL when it was not given, because a 0 typed for "I
             // do not know" is believed by the safety filter.
-            ProteinG = Round2(n.ProteinG ?? 0m),
-            CarbsG = Round2(n.CarbsG ?? 0m),
-            FatG = Round2(n.FatG ?? 0m),
-            FiberG = Round2(n.FiberG),
-            SugarG = Round2(n.SugarG),
-            SodiumMg = Round2(n.SodiumMg),
-            PurineMg = Round2(n.PurineMg),
+            ProteinG = Figures.Round2(n.ProteinG ?? 0m),
+            CarbsG = Figures.Round2(n.CarbsG ?? 0m),
+            FatG = Figures.Round2(n.FatG ?? 0m),
+            FiberG = Figures.Round2(n.FiberG),
+            SugarG = Figures.Round2(n.SugarG),
+            SodiumMg = Figures.Round2(n.SodiumMg),
+            PurineMg = Figures.Round2(n.PurineMg),
             UpdatedAt = now,
         });
         foreach (var tag in tagIds)
@@ -349,11 +350,6 @@ public sealed class AdminFoodController(
     private static string? Trimmed(string? v)
         => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 
-    private static decimal Round2(decimal v)
-        => Math.Round(v, 2, MidpointRounding.AwayFromZero);
-
-    private static decimal? Round2(decimal? v)
-        => v is { } x ? Round2(x) : null;
 
     // ── §7.11.2 — the edit ────────────────────────────────────────────
 

@@ -1,3 +1,4 @@
+using Api.Nutrition;
 using Api.Shared;
 using Api.Data;
 using Api.Entities;
@@ -533,9 +534,9 @@ public sealed class MealPlanController(
                 Math.Round((decimal)result.TargetCaloriesKcal,
                            MidpointRounding.AwayFromZero),
                 1, ushort.MaxValue),
-            TargetProteinG = Round2(result.TargetProteinG),
-            TargetCarbsG = Round2(result.TargetCarbsG),
-            TargetFatG = Round2(result.TargetFatG),
+            TargetProteinG = Figures.Round2(result.TargetProteinG),
+            TargetCarbsG = Figures.Round2(result.TargetCarbsG),
+            TargetFatG = Figures.Round2(result.TargetFatG),
             ExplorationRatio = Math.Round(
                 (decimal)result.ExplorationRatio, 3,
                 MidpointRounding.AwayFromZero),
@@ -591,7 +592,7 @@ public sealed class MealPlanController(
         // stand. For a food with a NULL macro the two legitimately differ,
         // and `calories_kcal` is NOT NULL, so energy is the one honest
         // comparison.
-        var mlKcal = Round2(result.ActualCaloriesKcal);
+        var mlKcal = Figures.Round2(result.ActualCaloriesKcal);
         if (plan.ActualCaloriesKcal is { } ours
             && Math.Abs(ours - mlKcal) > EnergyAgreementKcal)
         {
@@ -747,8 +748,8 @@ public sealed class MealPlanController(
             {
                 Nutrient = v.Nutrient,
                 Comparator = v.Comparator,
-                Threshold = Round2(v.Threshold),
-                Actual = Round2(v.Actual),
+                Threshold = Figures.Round2(v.Threshold),
+                Actual = Figures.Round2(v.Actual),
                 Condition = v.Condition,
             })
             .ToList();
@@ -766,6 +767,4 @@ public sealed class MealPlanController(
         return failure.ToActionResult(HttpContext.TraceIdentifier);
     }
 
-    private static decimal Round2(double v)
-        => Math.Round((decimal)v, 2, MidpointRounding.AwayFromZero);
 }

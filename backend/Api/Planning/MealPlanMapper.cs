@@ -162,10 +162,10 @@ public static class MealPlanMapper
         // column holds lets MySQL do the rounding, and then the value this
         // process returns to the client differs from the one the next read
         // produces.
-        plan.ActualCaloriesKcal = Round2(portions.Sum(p => p.Kcal));
-        plan.ActualProteinG = Round2(portions.Sum(p => p.ProteinG));
-        plan.ActualCarbsG = Round2(portions.Sum(p => p.CarbsG));
-        plan.ActualFatG = Round2(portions.Sum(p => p.FatG));
+        plan.ActualCaloriesKcal = Figures.Round2(portions.Sum(p => p.Kcal));
+        plan.ActualProteinG = Figures.Round2(portions.Sum(p => p.ProteinG));
+        plan.ActualCarbsG = Figures.Round2(portions.Sum(p => p.CarbsG));
+        plan.ActualFatG = Figures.Round2(portions.Sum(p => p.FatG));
 
         var scores = onPlate
             .Where(i => i.PredictedScore is not null)
@@ -304,6 +304,4 @@ public static class MealPlanMapper
             // user is looking at a plan that contains it.
             : new FoodBriefDto { Id = foodId };
 
-    private static decimal Round2(decimal v)
-        => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 }
