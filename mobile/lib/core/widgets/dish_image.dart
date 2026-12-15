@@ -8,7 +8,7 @@ import '../dish_look.dart';
 /// ## Three layers, in this order
 ///
 /// 1. `imageUrl` — an illustration on Cloudinary, generated for the dish by
-///    `tools/generate_food_images.py`.
+///    `tools/ops/generate_food_images.py`.
 /// 2. `imageAsset` — a file shipped inside the app, for the handful of
 ///    dishes the interface was designed against.
 /// 3. The role gradient and its icon, from [DishLook]. Always available,

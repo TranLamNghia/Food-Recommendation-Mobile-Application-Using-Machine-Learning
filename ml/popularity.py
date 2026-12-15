@@ -4,13 +4,13 @@
 Two entry points, one formula, differing in **data scope**:
 
     from_database()  — over every signal. Used when serving:
-                       `tools/update_popularity.py` writes the result into
+                       `tools/data/update_popularity.py` writes the result into
                        `foods.popularity_score`.
     from_samples()   — over the training folds only. Used when evaluating.
 
 ## Why the second one has to exist
 
-Found by running `tools/check_ml_e2e.py` with **random** labels: the
+Found by running `tools/check/check_ml_e2e.py` with **random** labels: the
 `popularity` baseline reached nDCG@5 = 0.796 — near-perfect on data with no
 structure at all. And the `ml` model's AUC jumped from 0.48 to 0.67.
 
@@ -142,7 +142,7 @@ def from_database(cn) -> list[dict[str, Any]]:
     """Count users per food over **every** signal.
 
     Returns the rows with `n_seen`, `n_liked` and the computed `score`.
-    Writes nothing — `tools/update_popularity.py` decides about writing.
+    Writes nothing — `tools/data/update_popularity.py` decides about writing.
     """
     with cn.cursor() as cur:
         cur.execute(SQL_COUNTS)

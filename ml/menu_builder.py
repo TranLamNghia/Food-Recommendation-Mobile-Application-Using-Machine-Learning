@@ -15,9 +15,9 @@ assembled here.
     phase 6   drop optional servings while the day is over the energy band
 
 This module is **pure**: foods, a profile and targets in, a plan out. No
-database, no HTTP. `ml/api.py` does the wiring and `tools/check_step4.py`
+database, no HTTP. `ml/api.py` does the wiring and `tools/check/check_step4.py`
 tests the phases on hand-built input, the same division as
-`tools/check_ml.py`.
+`tools/check/check_ml.py`.
 
 ## Note on the dish-role vocabulary
 
@@ -33,7 +33,7 @@ other and with nothing else. Pointed at the real catalogue, the Dart meal
 structure matches no food at all and builds an empty plan.
 
 This file follows the schema, because the schema is what the data has.
-`ROLE_FROM_DART` records the mapping so `tools/check_step4_parity.py` can
+`ROLE_FROM_DART` records the mapping so `tools/check/check_step4_parity.py` can
 compare the two implementations, and so that whoever moves the Flutter app
 off its mocks has the translation written down rather than guessed.
 
@@ -76,7 +76,7 @@ MEAL_TYPES: tuple[str, ...] = ("breakfast", "lunch", "dinner", "snack")
 #: Each meal's share of the day's energy — the midpoint of the National
 #: Institute of Nutrition's ranges (breakfast 25-30 %, lunch 35-40 %, dinner
 #: 25-30 %, snack 5-10 %). The four add up to exactly 1, and
-#: `tools/check_step4.py` asserts that.
+#: `tools/check/check_step4.py` asserts that.
 MEAL_ENERGY_SHARE: dict[str, float] = {
     "breakfast": 0.275,
     "lunch": 0.375,
@@ -595,7 +595,7 @@ class MenuBuilder:
 
         `only_meals` names the meals to assemble; `kept` carries the servings
         of the meals that stay. Omit both and the whole day is built, which
-        is the path `tools/check_step4_parity.py` compares against the Dart
+        is the path `tools/check/check_step4_parity.py` compares against the Dart
         implementation.
 
         **The day stays the unit of measurement.** The kept servings are in

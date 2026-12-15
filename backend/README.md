@@ -21,7 +21,7 @@ Implements the specification in `docs/API_SPECIFICATION.md`. Waves 1 and 2 of th
 ## Running it
 
 ```bash
-python tools/run_backend.py            # http://localhost:5000/api/v1
+python tools/run/run_backend.py            # http://localhost:5000/api/v1
 ```
 
 That file feeds `.env` into the `dotnet` process, and generates a `JWT_SIGNING_KEY` into `.env` if there is none.
@@ -35,18 +35,18 @@ It needs a running MySQL with the `nutrition_rec` database built from `db/schema
 ## Three layers of checks, and why all three are needed
 
 ```
-python tools/check_be_parity.py     Step 1: C# <-> Dart <-> Python   76 checks
-python tools/smoke_backend.py       9 endpoints on real MySQL        93 checks
-python tools/gen_entities.py        C# entities + ENUMs <-> db/schema.sql
+python tools/check/check_be_parity.py     Step 1: C# <-> Dart <-> Python   76 checks
+python tools/smoke/smoke_backend.py       9 endpoints on real MySQL        93 checks
+python tools/data/gen_entities.py        C# entities + ENUMs <-> db/schema.sql
 ```
 
 The three layers catch three different classes of bug, and none of them substitutes for another.
 
-**`check_be_parity.py` — the arithmetic.** Step 1 is implemented **three times**: `Api/Nutrition/NutritionTargets.cs`, `mobile/lib/data/models/health_profile.dart`, and the reference implementation in `tools/gen_step1_cases.py`. The three run in three layers and never meet, so when they drift nothing reports it: the app shows one energy target, the server generates a plan from a different one, and both numbers look plausible.
+**`check_be_parity.py` — the arithmetic.** Step 1 is implemented **three times**: `Api/Nutrition/NutritionTargets.cs`, `mobile/lib/data/models/health_profile.dart`, and the reference implementation in `tools/data/gen_step1_cases.py`. The three run in three layers and never meet, so when they drift nothing reports it: the app shows one energy target, the server generates a plan from a different one, and both numbers look plausible.
 
 This suite caught three real divergences on its very first run — a 17/60/23 macro split in Dart against the 15/60/25 in the database and the specification; `mealDistribution` 25/40/27/8 in the specification against the midpoints 27.5/37.5/27.5/7.5 in `meal_plan.dart`; and `bmiCategory: "normal"` for a BMI of 23.15, wrong by the very Asian thresholds 23/25 the system uses. None of the three looks wrong when you read it.
 
-`tools/test_be_parity.py` is a negative test of that suite itself: it injects 14 errors into the case file and demands that both suites fail. It only modifies the **generated** file and never touches source — an earlier version edited the constants in `NutritionTargets.cs` directly and restored them in a `finally`, and when the session was cut off halfway the `finally` never ran: the injected error stayed behind in the real code.
+`tools/check/test_be_parity.py` is a negative test of that suite itself: it injects 14 errors into the case file and demands that both suites fail. It only modifies the **generated** file and never touches source — an earlier version edited the constants in `NutritionTargets.cs` directly and restored them in a `finally`, and when the session was cut off halfway the `finally` never ran: the injected error stayed behind in the real code.
 
 **`smoke_backend.py` — what only breaks once there is a database and a network.** Column name mapping, data types, transactions, the error envelope, the claims in a JWT. It creates an account with a random email and deletes it at the end; `ON DELETE CASCADE` clears the rest.
 
@@ -78,19 +78,19 @@ Vietnam time rather than UTC, because that is what the database **already** stor
 
 ### No EF Core Migrations
 
-`db/migrations/applied/README.md` states it plainly: **`db/schema.sql` is the schema's current state.** Enabling Migrations would create a second source of authority for the same schema, and the two would drift — `tools/check_schema_sql.py` catches that, but only *after* the drift.
+`db/migrations/applied/README.md` states it plainly: **`db/schema.sql` is the schema's current state.** Enabling Migrations would create a second source of authority for the same schema, and the two would drift — `tools/check/check_schema_sql.py` catches that, but only *after* the drift.
 
 Changing the schema follows exactly three steps:
 
 ```bash
 # 1. write db/migrations/00N_name.sql, then run
-python tools/run_sql.py db/migrations/00N_name.sql --database nutrition_rec
+python tools/run/run_sql.py db/migrations/00N_name.sql --database nutrition_rec
 # 2. fold it into db/schema.sql and update the counts at the top of the file
 # 3. regenerate the entities
-python tools/gen_entities.py --write
+python tools/data/gen_entities.py --write
 ```
 
-Adding a table reaches four more documents — `DATABASE_DESIGN.md`, `database_erd.html`, `ERD_REVIEW.md`, and the expected count in `tools/test_schema_build.py`. `python tools/check_docs_sync.py` lists each place exactly.
+Adding a table reaches four more documents — `DATABASE_DESIGN.md`, `database_erd.html`, `ERD_REVIEW.md`, and the expected count in `tools/check/test_schema_build.py`. `python tools/check/check_docs_sync.py` lists each place exactly.
 
 ### `GuidFormat=None` in the connection string
 
@@ -118,4 +118,4 @@ Api/
 Api.Tests/                  44 checks, no database needed
 ```
 
-The two directories marked **GENERATED** are not edited by hand — change `db/schema.sql` and run `tools/gen_entities.py --write` again.
+The two directories marked **GENERATED** are not edited by hand — change `db/schema.sql` and run `tools/data/gen_entities.py --write` again.

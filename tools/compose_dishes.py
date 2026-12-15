@@ -205,7 +205,7 @@ def load_ingredients() -> dict[str, dict]:
     if not FCT_PATH.exists():
         sys.exit(
             f"{FCT_PATH} is missing. Run this first:\n"
-            f"  python tools/extract_fct.py <path>/VTN_FCT_2007.pdf"
+            f"  python tools/data/extract_fct.py <path>/VTN_FCT_2007.pdf"
         )
 
     # The base is **all** 526 entries of the source table.

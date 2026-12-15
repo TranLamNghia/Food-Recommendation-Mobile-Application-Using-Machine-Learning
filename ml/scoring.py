@@ -14,7 +14,7 @@ two different systems. So every scoring formula lives here and both sides
 call in.
 
 Every function here is **pure**: numbers in, numbers out, no database. That
-is what lets `tools/check_ml.py` test them without a database, including the
+is what lets `tools/check/check_ml.py` test them without a database, including the
 edge cases that the real data does not contain.
 
 The shared scale is [0, 1] for all four stages. That is the precondition for

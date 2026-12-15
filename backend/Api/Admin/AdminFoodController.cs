@@ -17,7 +17,7 @@ namespace Api.Admin;
 /// §7.11.2.
 ///
 /// <para><b>Why an administrator needs this at all.</b> The catalogue is
-/// loaded from recipe files by <c>tools/load_foods.py</c>, and that is the
+/// loaded from recipe files by <c>tools/data/load_foods.py</c>, and that is the
 /// right way to add dishes in bulk. What it cannot do is fix one wrong
 /// figure found in use: a sodium value that excludes every hypertensive
 /// user from a dish they could eat, or a missing <c>fiber_g</c> that makes

@@ -9,7 +9,7 @@ namespace Api.Tests;
 /// <para>What is testable here is what was written to be testable:
 /// <see cref="TasteSummaryBuilder"/> takes facts and returns a DTO, with no
 /// database and no clock. The controller's own path needs MySQL and the ML
-/// service, and <c>tools/smoke_backend.py</c> is what exercises that.</para>
+/// service, and <c>tools/smoke/smoke_backend.py</c> is what exercises that.</para>
 ///
 /// <para>These are not tests of arithmetic for its own sake. The closing
 /// screen tells the user what the system thinks of their taste, and three of
@@ -230,7 +230,7 @@ public class SurveyConstantTests
 
     /// <summary>
     /// The four swipe answers are the <c>interactions.action</c> ENUM, and
-    /// <c>tools/gen_entities.py</c> compares that array against
+    /// <c>tools/data/gen_entities.py</c> compares that array against
     /// <c>db/schema.sql</c>. This asserts the one value the API treats
     /// specially is actually in it — a rename of <c>unknown</c> would
     /// otherwise make every swipe count as opinionated, silently.

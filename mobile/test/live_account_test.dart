@@ -3,9 +3,9 @@
 // declared conditions, §7.5.3 an own dish, §7.9.1 progress and §7.10.1 a
 // weighing. Nothing here runs by default.
 //
-//   python tools/run_ml_service.py --port 8077            # window 1
+//   python tools/run/run_ml_service.py --port 8077            # window 1
 //   ML_SERVICE_URL=http://127.0.0.1:8077 \
-//     python tools/run_backend.py --urls http://127.0.0.1:5107   # window 2
+//     python tools/run/run_backend.py --urls http://127.0.0.1:5107   # window 2
 //   cd mobile && API_BASE_URL=http://127.0.0.1:5107/api/v1 \
 //     flutter test test/live_account_test.dart
 //
@@ -19,7 +19,7 @@
 // into `.mail-outbox/`, and the code sits on a line that starts with a
 // constant `ResetMail.TokenLabel` — a constant precisely so that rewording
 // the mail cannot silently break the suites that read it.
-// `tools/smoke_backend.py` reads it the same way.
+// `tools/smoke/smoke_backend.py` reads it the same way.
 //
 // The mail is written by a background queue, so the `202` comes back before
 // the file exists. That is the point of the queue, and it is why reading the

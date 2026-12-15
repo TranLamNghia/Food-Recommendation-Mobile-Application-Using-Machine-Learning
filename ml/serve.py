@@ -360,7 +360,7 @@ def recommend(
 
     `only_candidates` restricts scoring to that list. The backend no longer
     uses it — see `ml/api.py` — but it stays for the command line and for
-    `tools/check_ml_e2e.py`, which both need to score a known handful. **The
+    `tools/check/check_ml_e2e.py`, which both need to score a known handful. **The
     F1 filter still runs first** and still trims that list: a food that this
     person must not eat receives no score at all, rather than a low one.
     Running F1 afterwards, or skipping it once a list is supplied, would turn
@@ -544,7 +544,7 @@ def recommend(
 #:
 #: A missing label here does NOT raise — the interface still runs, that
 #: dimension simply has no sentence. But `dimensions_without_phrase` reports
-#: it and `tools/check_ml.py` calls that, so a newly added dimension with no
+#: it and `tools/check/check_ml.py` calls that, so a newly added dimension with no
 #: phrase fails a check instead of silently showing a technical label to a
 #: user.
 PHRASE_BY_DIMENSION: dict[str, str] = {
@@ -720,7 +720,7 @@ def rebuild_profile(cn, user_id: str, *, write: bool = True) -> PreferenceProfil
 
     Measured on the simulated set: filtering with F1 before building the
     vector moves `cos(p_u, t_u)` from 0.119 to 0.666 across the 21 users with
-    constraints. See `tools/check_simulation.py` check 7.
+    constraints. See `tools/check/check_simulation.py` check 7.
 
     ## Chronological order
 

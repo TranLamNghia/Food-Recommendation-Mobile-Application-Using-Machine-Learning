@@ -26,7 +26,7 @@ public sealed class MlOptions
     public const string Section = "MlService";
 
     /// <summary>
-    /// The root of the ML service. <c>tools/run_ml_service.py</c> binds
+    /// The root of the ML service. <c>tools/run/run_ml_service.py</c> binds
     /// <c>http://localhost:8000</c>.
     /// </summary>
     public string BaseUrl { get; set; } = "http://localhost:8000";

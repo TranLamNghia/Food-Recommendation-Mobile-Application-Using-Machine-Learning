@@ -2883,7 +2883,7 @@ trống = quy tắc mới) · `ruleType` · `tagId` · `nutrient` · `comparator
 > `CHECK` trong lược đồ, nên phép thử để chính chúng từ chối. `ml/db.connect`
 > mở kết nối với `autocommit=False`, và `finally` luôn `rollback()` — một quy
 > tắc y tế lọt ra là danh mục của người thật bị thu hẹp mà không ai yêu cầu.
-> `tools/smoke_ml_api.py` §8.11 đếm số dòng `condition_rules` trước và sau sáu
+> `tools/smoke/smoke_ml_api.py` §8.11 đếm số dòng `condition_rules` trước và sau sáu
 > lần gọi để chốt điều đó.
 
 > `ruleId` có vì khi **sửa** một quy tắc, nếu không gửi nó thì phép thử đo

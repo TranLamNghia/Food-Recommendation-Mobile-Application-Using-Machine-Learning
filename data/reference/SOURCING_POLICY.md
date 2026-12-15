@@ -18,7 +18,7 @@ dưỡng, mỗi mục một trang.
   nào khác.
 - Trích dẫn được, và hội đồng nhận ra ngay.
 
-Đã trích toàn bộ ra `fct2007.json` bằng `tools/extract_fct.py`.
+Đã trích toàn bộ ra `fct2007.json` bằng `tools/data/extract_fct.py`.
 
 ### Độ phủ thực tế
 

@@ -10,7 +10,7 @@ namespace Api.Ml;
 /// <c>JsonNamingPolicy.CamelCase</c>, so a C# <c>UserId</c> lands as
 /// <c>userId</c>. Renaming a property here therefore changes the wire
 /// contract — <c>ml/api.py</c> has to change in the same commit, and
-/// <c>tools/smoke_ml_api.py</c> proves the pair still agree.</para>
+/// <c>tools/smoke/smoke_ml_api.py</c> proves the pair still agree.</para>
 ///
 /// <para>Note on language: nothing in this file is user-facing. The strings
 /// that travel in <see cref="MlPredictResponse.Warnings"/> come from

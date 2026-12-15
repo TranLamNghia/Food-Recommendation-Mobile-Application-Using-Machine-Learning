@@ -24,7 +24,7 @@ mới thì chạy `schema.sql` rồi `seed.sql`, không cần đụng tới thư
 `db/schema.sql` mở đầu bằng `DROP DATABASE IF EXISTS nutrition_rec`, nên
 **không chạy nó để thử**. Dùng:
 
-    python tools/test_schema_build.py
+    python tools/check/test_schema_build.py
 
 Công cụ đó đổi tên CSDL sang một tên dùng một lần, dựng lại toàn bộ lược đồ và
 seed vào đó, đối chiếu quy mô, rồi xóa. Nó cũng kiểm lại rằng kết nối thật sự

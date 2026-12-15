@@ -17,7 +17,7 @@ import 'package:nutrition_app/data/recommender/food_vector.dart';
 /// to be a test, not a look by eye.
 ///
 /// The fixture is generated from the real database by
-/// `python tools/check_feature_parity.py`: it holds both the input (the
+/// `python tools/check/check_feature_parity.py`: it holds both the input (the
 /// dishes) and the expected output (the Python vectors). That lets this test
 /// run with no database at all.
 ///
@@ -61,7 +61,7 @@ void main() {
         reason:
             'The fixture ${file.path} is missing. '
             'Generate it with: '
-            'python tools/check_feature_parity.py --fixture-only',
+            'python tools/check/check_feature_parity.py --fixture-only',
       );
     });
 

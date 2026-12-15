@@ -12,7 +12,7 @@ namespace Api.Auth;
 /// <para><b>Two modes, chosen by whether an SMTP host is set.</b> With
 /// <c>SMTP_HOST</c> the mail is sent. Without it, each mail is written as a
 /// text file into <see cref="OutboxDir"/> — which is what development and
-/// <c>tools/smoke_backend.py</c> use, since nobody should need a mail account
+/// <c>tools/smoke/smoke_backend.py</c> use, since nobody should need a mail account
 /// to run the test suite.</para>
 ///
 /// <para>Not a startup check, for the same reason as <c>MlOptions</c>: the
@@ -66,7 +66,7 @@ public sealed record ResetMail(
 
     /// <summary>
     /// The line the code sits on. A constant because
-    /// <c>tools/smoke_backend.py</c> reads the code back from the outbox by
+    /// <c>tools/smoke/smoke_backend.py</c> reads the code back from the outbox by
     /// it, and a reworded mail must not silently break that.
     /// </summary>
     public const string TokenLabel = "Mã đặt lại: ";

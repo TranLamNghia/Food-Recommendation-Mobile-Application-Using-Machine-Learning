@@ -1,9 +1,9 @@
 // LIVE: §7.7 the food diary and §7.8 the ratings, against a real backend, a
 // real ML service and a real MySQL. Nothing here runs by default.
 //
-//   python tools/run_ml_service.py --port 8077            # window 1
+//   python tools/run/run_ml_service.py --port 8077            # window 1
 //   ML_SERVICE_URL=http://127.0.0.1:8077 \
-//     python tools/run_backend.py --urls http://127.0.0.1:5105   # window 2
+//     python tools/run/run_backend.py --urls http://127.0.0.1:5105   # window 2
 //   cd mobile && API_BASE_URL=http://127.0.0.1:5105/api/v1 \
 //     flutter test test/live_diary_test.dart
 //

@@ -29,7 +29,7 @@ gộp nhánh Git, và để nhìn ra ngay nhóm nào đang thiếu món.
 ## Trước khi commit
 
 ```bash
-python tools/validate_foods.py
+python tools/data/validate_foods.py
 ```
 
 Không được commit khi còn **LỖI**. Bộ kiểm tra cũng in độ phủ từng cột và số
@@ -45,17 +45,17 @@ mysql -u <user> -p <db> < db/migrations/001_dataset_readiness.sql
 mysql -u <user> -p <db> < db/migrations/002_food_name_unique.sql
 
 # Sinh SQL rồi đọc lại trước khi chạy
-python tools/load_foods.py
+python tools/data/load_foods.py
 mysql -u <user> -p <db> < db/seed_foods.sql
 
 # Hoặc nạp thẳng, cần MYSQL_* trong .env
-python tools/load_foods.py --apply
+python tools/data/load_foods.py --apply
 ```
 
 `db/seed_foods.sql` **không nằm trong repo** — nó sinh ra từ chính các tệp
 CSV ở đây, nên commit cả bản sinh ra chỉ tạo diff hàng trăm KB mỗi lần sửa
 một món, và hai bản có thể lệch nhau lúc nào không biết. Cần thì chạy lại
-`python tools/load_foods.py`.
+`python tools/data/load_foods.py`.
 
 Trình nạp **bỏ qua** dòng còn thiếu cột `NOT NULL` và báo rõ đã bỏ những gì.
 Nạp lại nhiều lần cho cùng một kết quả nhờ `UNIQUE (name)` ở migration 002.
@@ -149,7 +149,7 @@ nêu:
 - **Nước mắm, mắm ruốc, mắm tôm → `Có hải sản`.** Làm từ cá cơm và tôm;
   329/771 món có một trong ba thứ này, và tổng cộng 408/771 món mang nhãn.
   Người dị ứng hải sản còn 363 món, vẫn đủ mọi vai trò để dựng một ngày
-  (`tools/check_f1.py`).
+  (`tools/check/check_f1.py`).
 - **Nước tương → `Có đậu nành` và `Có gluten`.** Nước tương thường ủ cùng lúa
   mì; một dòng công thức ghi "nước tương" không nói là hãng nào, nên nhãn
   phải đúng cho mọi chai.
@@ -249,7 +249,7 @@ dữ liệu giả của giao diện. Cột "Có trang nguồn" đếm các món 
 | `mon_goi` | 30 | 27 |
 | `mon_cuon` | 16 | 13 |
 
-**Ở mốc 318 món, 13 món cuối là món chay**, thêm vì `tools/check_f1.py` đo được rằng sau
+**Ở mốc 318 món, 13 món cuối là món chay**, thêm vì `tools/check/check_f1.py` đo được rằng sau
 Bộ lọc F1, người ăn chay chỉ còn **1 món `side_protein` và 0 món `soup`** —
 cả 31 món canh khi đó đều có thịt, cá hoặc nước mắm, nên Bước 4 không dựng nổi
 một ngày. Một nửa số món mới nêm **muối** và lấy đạm từ **nấm**, không dùng
@@ -278,7 +278,7 @@ Vai trò món: `side_protein` 236 · `main` 174 · `side_veg` 95 ·
 
 `vitamin_a_mcg` phủ kín được là nhờ **quy đổi RAE**, không phải lấy thẳng cột
 retinol của bảng gốc. Retinol bằng 0 ở mọi thực phẩm thực vật, nên lấy thẳng
-thì cà rốt và bí đỏ đều ra 0. Xem `tools/extract_fct.py`, mục `RAE_FACTORS`.
+thì cà rốt và bí đỏ đều ra 0. Xem `tools/data/extract_fct.py`, mục `RAE_FACTORS`.
 
 ### Hai hạn chế đã biết
 

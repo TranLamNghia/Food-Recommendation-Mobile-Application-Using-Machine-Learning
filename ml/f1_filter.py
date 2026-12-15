@@ -6,7 +6,7 @@ no matter how much the user likes it. The rule set lives **as data** in
 `condition_rules`, not hard-coded: adding a medical condition means adding
 rows, not editing code.
 
-`tools/check_f1.py` already proved the schema can express F1 in plain SQL.
+`tools/check/check_f1.py` already proved the schema can express F1 in plain SQL.
 This file turns that proof into a function usable by all three stages, and
 adds two things the proof skipped:
 
@@ -131,7 +131,7 @@ def conditions_by_name(
     """Look conditions up by `conditions.name_vi` — used for scenario runs.
 
     Defaults to `severe` so that **every** rule applies, which preserves the
-    behaviour of `tools/check_f1.py`: that is the strictest case, and the one
+    behaviour of `tools/check/check_f1.py`: that is the strictest case, and the one
     worth testing, because if a plan can still be built there then every
     milder level can build one too.
     """

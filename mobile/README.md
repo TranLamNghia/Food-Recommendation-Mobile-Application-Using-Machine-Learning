@@ -61,8 +61,8 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5055/api/v1
 Khởi động hai service phía sau:
 
 ```bash
-python tools/run_ml_service.py --port 8077
-ML_SERVICE_URL=http://127.0.0.1:8077 python tools/run_backend.py --urls http://127.0.0.1:5115
+python tools/run/run_ml_service.py --port 8077
+ML_SERVICE_URL=http://127.0.0.1:8077 python tools/run/run_backend.py --urls http://127.0.0.1:5115
 ```
 
 ### Trên máy ảo Android, không mở backend ra mạng

@@ -6,7 +6,7 @@ namespace Api.Tests;
 /// <summary>
 /// The body rules of §7.5.3. The endpoint itself — ownership, the duplicate
 /// name, the tags, the F1 answer — runs against MySQL in
-/// <c>tools/smoke_backend.py</c>.
+/// <c>tools/smoke/smoke_backend.py</c>.
 /// </summary>
 public class CreateFoodTests
 {

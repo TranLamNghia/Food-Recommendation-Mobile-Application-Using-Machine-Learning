@@ -16,13 +16,13 @@ import 'package:nutrition_app/data/recommender/preference_profile.dart';
 /// `ml/menu_builder.py` is a port of `menu_builder.dart`, and the Dart one
 /// stays — it is what the app falls back to when the ML service cannot be
 /// reached. Two implementations of the same five phases is the situation
-/// `tools/check_be_parity.py` was written for, after three implementations of
+/// `tools/check/check_be_parity.py` was written for, after three implementations of
 /// Step 1 drifted apart with nothing reporting it. A drift here is just as
 /// quiet: both sides return a plan, both plans look like plans, and only the
 /// dishes differ.
 ///
 /// The fixture comes from the real catalogue via
-/// `python tools/check_step4_parity.py`, and carries the inputs **and** the
+/// `python tools/check/check_step4_parity.py`, and carries the inputs **and** the
 /// plan Python built from them, so this test needs no database.
 ///
 /// ## Two things are switched off, on purpose
@@ -33,7 +33,7 @@ import 'package:nutrition_app/data/recommender/preference_profile.dart';
 /// `explorationRatio = 0` all five phases are deterministic on both sides.
 ///
 /// **The model score.** This side has no model to consult, so the comparable
-/// path is the cosine one; the blend is checked in `tools/check_step4.py`.
+/// path is the cosine one; the blend is checked in `tools/check/check_step4.py`.
 ///
 /// ## The dish roles in the fixture are translated
 ///
@@ -85,7 +85,7 @@ void main() {
         isTrue,
         reason:
             'The fixture ${file.path} is missing. Generate it with: '
-            'python tools/check_step4_parity.py --fixture-only',
+            'python tools/check/check_step4_parity.py --fixture-only',
       );
     });
 
@@ -149,7 +149,7 @@ void main() {
     test('the feature space agrees — otherwise no score can agree', () {
       // The weights in the fixture were built against the Python space, so a
       // different number of dimensions here means every cosine is computed
-      // against a different vector. `tools/check_feature_parity.py` is what
+      // against a different vector. `tools/check/check_feature_parity.py` is what
       // guards this in detail; this is the one assertion that keeps a
       // mismatch from being reported as a Step 4 difference.
       expect(
@@ -158,7 +158,7 @@ void main() {
         reason:
             'The profile vector has ${(profileJson['weights'] as List).length} '
             'dimensions, this space has ${space.length}. Regenerate the '
-            'fixture, then run tools/check_feature_parity.py.',
+            'fixture, then run tools/check/check_feature_parity.py.',
       );
     });
 

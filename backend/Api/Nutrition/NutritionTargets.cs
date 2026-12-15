@@ -7,7 +7,7 @@ namespace Api.Nutrition;
 /// is the <b>third</b> implementation of that same calculation: the other two
 /// are <c>mobile/lib/data/models/health_profile.dart</c> and this class. All
 /// three have to produce the same numbers, and
-/// <c>tools/check_be_parity.py</c> checks that over 30 test cases — without
+/// <c>tools/check/check_be_parity.py</c> checks that over 30 test cases — without
 /// that suite they would drift apart with nobody noticing, because each one
 /// runs in a different layer and they never meet.</para>
 ///
@@ -195,7 +195,7 @@ public static class NutritionTargets
     /// </summary>
     //
     // 4 kcal/g for protein and carbohydrate, 9 kcal/g for fat — the Atwater
-    // factors, the same ones `tools/validate_foods.py` uses to check the
+    // factors, the same ones `tools/data/validate_foods.py` uses to check the
     // composition table.
     public const int KcalPerGramProtein = 4;
     public const int KcalPerGramCarbs = 4;

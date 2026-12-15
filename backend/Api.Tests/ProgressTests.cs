@@ -5,7 +5,7 @@ namespace Api.Tests;
 
 /// <summary>
 /// The arithmetic of §7.9.1 and the rules of §7.10.1's body. The endpoints
-/// run against MySQL in <c>tools/smoke_backend.py</c>.
+/// run against MySQL in <c>tools/smoke/smoke_backend.py</c>.
 /// </summary>
 public class ProgressTests
 {

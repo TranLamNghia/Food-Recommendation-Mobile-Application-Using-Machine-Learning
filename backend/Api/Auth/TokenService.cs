@@ -289,7 +289,7 @@ public sealed class TokenService(AppDbContext db, JwtOptions opt)
             // read BEFORE the winner wrote `replaced_by`, and EF hands back
             // that same tracked entity — so `ReplacedBy` is still `null`, the
             // loop stops at the first link, and the winner's new token stays
-            // alive. The 8-thread check in `tools/smoke_backend.py` catches
+            // alive. The 8-thread check in `tools/smoke/smoke_backend.py` catches
             // that; with 2 threads it does not show up.
             //
             // `AsNoTracking` is the important part: without it EF returns the

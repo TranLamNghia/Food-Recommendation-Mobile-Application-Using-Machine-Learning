@@ -163,7 +163,7 @@ public sealed class FoodController(
         {
             // The roles that meal can hold, from `Api.Planning.MealStructure`
             // — a mirror of the ML service's `MEAL_STRUCTURE` that section 15
-            // of tools/check_step4.py compares against it.
+            // of tools/check/check_step4.py compares against it.
             // `.ToList()` is not decoration. With a `string[]`, overload
             // resolution inside the query picks
             // `MemoryExtensions.Contains(ReadOnlySpan<T>, T)` instead of

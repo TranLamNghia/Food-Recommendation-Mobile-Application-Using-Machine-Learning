@@ -106,7 +106,7 @@ public class MealItemStatusTests
 {
     /// <summary>
     /// The subset has to stay inside the column's ENUM.
-    /// <c>tools/gen_entities.py</c> compares <see cref="Enums.MealItemStatus"/>
+    /// <c>tools/data/gen_entities.py</c> compares <see cref="Enums.MealItemStatus"/>
     /// against <c>db/schema.sql</c>, so this test plus that check means a
     /// value MySQL would refuse cannot survive both.
     /// </summary>
