@@ -63,6 +63,30 @@ class _DiaryScreenState extends State<DiaryScreen> {
     _load();
   }
 
+  /// Reloads the day from the server, bypassing anything already held.
+  ///
+  /// Marking a dish eaten does refresh the diary on its own (§7.6.4 writes
+  /// the line in that same request, and the session reads the day back),
+  /// but it is one network round trip behind the tap, and on a service
+  /// that sleeps when idle that gap is long enough to look broken. This
+  /// gives a person a way to ask again instead of leaving and returning
+  /// until the number changes.
+  bool _refreshing = false;
+
+  Future<void> _refresh() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    final session = SessionScope.of(context);
+    try {
+      await session.ensureDiaryCovers(_day, force: true);
+      await _loadSummary(_day);
+    } on ApiFailure catch (failure) {
+      _fail(failure, retry: _refresh);
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
   Future<void> _load() async {
     final session = SessionScope.of(context);
     try {
@@ -157,6 +181,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
                   isToday: _isToday,
                   onToday: () => _goTo(_today()),
                   onCalendar: () => _pickFromCalendar(session),
+                  onRefresh: _refreshing ? null : _refresh,
+                  refreshing: _refreshing,
                 ),
               ),
             ),
@@ -259,12 +285,18 @@ class _Header extends StatelessWidget {
     required this.isToday,
     required this.onToday,
     required this.onCalendar,
+    required this.onRefresh,
+    required this.refreshing,
   });
 
   final DateTime day;
   final bool isToday;
   final VoidCallback onToday;
   final VoidCallback onCalendar;
+
+  /// `null` while a refresh is in flight, which greys the button out.
+  final VoidCallback? onRefresh;
+  final bool refreshing;
 
   @override
   Widget build(BuildContext context) {
@@ -289,6 +321,18 @@ class _Header extends StatelessWidget {
         ),
         if (!isToday)
           TextButton(onPressed: onToday, child: const Text('Về hôm nay')),
+        IconButton(
+          onPressed: onRefresh,
+          tooltip: 'Tải lại ngày này',
+          icon: refreshing
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh_rounded),
+          color: AppColors.textPrimary,
+        ),
         IconButton(
           onPressed: onCalendar,
           tooltip: 'Chọn ngày',
@@ -1505,7 +1549,15 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
     });
     try {
       final page = await widget.session.searchFoods(
-        FoodQuery(text: text, safeOnly: false),
+        // Narrowed to the meal that is selected above. Without this the
+        // chips changed nothing a person could see: picking "Bữa trưa"
+        // left the same list of drinks on screen, so the chips read as
+        // broken rather than as "which meal to file this under".
+        //
+        // §7.5.1's `mealType` filters by the dish roles that meal is built
+        // from, which is also what step 4 uses — so what can be logged to
+        // a meal is what could have been planned into it.
+        FoodQuery(text: text, meal: _meal, safeOnly: false),
       );
       if (!mounted || generation != _generation) return;
       setState(() => _matches = page.items);
@@ -1605,7 +1657,11 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
                             _MealChip(
                               type: type,
                               selected: _meal == type,
-                              onSelected: () => setState(() => _meal = type),
+                              onSelected: () {
+                                if (_meal == type) return;
+                                setState(() => _meal = type);
+                                _search(_text);
+                              },
                             ),
                         ],
                       ),
