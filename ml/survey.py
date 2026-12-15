@@ -11,11 +11,11 @@ information as possible.
 
 ## Why this file exists at all
 
-The algorithm was written in `tools/make_survey_deck.py`, a command-line
+The algorithm was written in `tools/data/make_survey_deck.py`, a command-line
 script that prints a paper form. The in-app flow needs the same choice made
 the same way, and the one thing this repository has learned the hard way is
 what happens when the same arithmetic lives in two files:
-`tools/check_be_parity.py` exists because three implementations of Step 1
+`tools/check/check_be_parity.py` exists because three implementations of Step 1
 drifted apart with nothing reporting it. So the algorithm moved here and the
 script imports it. There is one implementation, and the script's `--user`
 path and `POST /survey-deck` cannot disagree.

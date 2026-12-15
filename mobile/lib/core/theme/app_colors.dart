@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 /// information that has to stand out. The greys in between are only lightness
 /// variants of the white–black pair, not a fourth colour.
 ///
-/// Note on naming: `tools/check_contrast.py` reads the constants below by
+/// Note on naming: `tools/check/check_contrast.py` reads the constants below by
 /// NAME — its `PAIRS` table lists 20 of them and checks each pair against its
 /// WCAG threshold. Renaming one here means renaming it there in the same
 /// change, or the checker reports a colour that does not exist.

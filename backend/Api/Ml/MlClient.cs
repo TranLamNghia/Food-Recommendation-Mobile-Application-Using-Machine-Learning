@@ -484,7 +484,7 @@ public sealed class MlClient : IMlClient
                 e,
                 "ML service answered {Status} to {Method} {Path} with a body "
                 + "that does not match {Type}. The two sides disagree about "
-                + "the §8 contract; tools/smoke_ml_api.py checks it.",
+                + "the §8 contract; tools/smoke/smoke_ml_api.py checks it.",
                 (int)response.StatusCode, method, path, typeof(T).Name);
             return MlResult<T>.Fail(
                 MlFailureKind.MalformedResponse,

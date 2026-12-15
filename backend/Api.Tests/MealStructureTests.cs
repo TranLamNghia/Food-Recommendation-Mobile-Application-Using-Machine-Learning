@@ -14,7 +14,7 @@ namespace Api.Tests;
 /// the user can act on.</para>
 ///
 /// <para>The arrays themselves are audited against the ML service's
-/// <c>MEAL_STRUCTURE</c> by section 15 of <c>tools/check_step4.py</c>. What
+/// <c>MEAL_STRUCTURE</c> by section 15 of <c>tools/check/check_step4.py</c>. What
 /// is checked here is what this side derives from them.</para>
 /// </summary>
 public class MealStructureTests

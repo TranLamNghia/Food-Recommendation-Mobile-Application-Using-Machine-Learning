@@ -23,7 +23,7 @@ namespace Api.Profile;
 /// <c>[InEnum(nameof(Enums.Gender))]</c> is both a compile-time constant and
 /// a real reference to the array below.</para>
 ///
-/// <para><c>tools/gen_entities.py</c> compares these four arrays against the
+/// <para><c>tools/data/gen_entities.py</c> compares these four arrays against the
 /// ENUM value sets in <c>db/schema.sql</c>, in both directions — see check 5
 /// there. It matches them by the regular expression
 /// <c>public static readonly string[] (\w+) = [...]</c>, so the four field

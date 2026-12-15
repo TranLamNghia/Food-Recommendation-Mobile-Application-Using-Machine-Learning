@@ -7,8 +7,8 @@
 //
 // Needs both services up:
 //
-//   python tools/run_ml_service.py
-//   python tools/run_backend.py
+//   python tools/run/run_ml_service.py
+//   python tools/run/run_backend.py
 //   cd mobile && dart run tool/smoke_api.dart
 //
 // It leaves ONE account behind per run, `dart-*@example.test`, because there

@@ -92,7 +92,7 @@ mẫu số là khối lượng cả suất nên không bao giờ nhỏ bất th�
   Phở gà           0.002                0.002
 ```
 
-Đo lại bằng `tools/measure_pipeline_figures.py --section sweet`. Mốc trên của
+Đo lại bằng `tools/data/measure_pipeline_figures.py --section sweet`. Mốc trên của
 thang `v2` do **`Nước ép lựu`** đặt, ở cả danh mục 318 món và 771 món, nên
 cột `v2` gần như không đổi khi danh mục lớn lên — đó là dấu hiệu công thức
 `v2` ổn định, không phải trùng hợp.
@@ -135,7 +135,7 @@ chỉ bắt được nó gián tiếp qua nhóm món.
 
 Đo trên 771 món thật, mô phỏng người dùng thích 10 món giàu xơ nhất rồi chấm
 điểm cosin cho phần còn lại
-(`tools/measure_pipeline_figures.py --section fibre`):
+(`tools/data/measure_pipeline_figures.py --section fibre`):
 
 | Vector | Chất xơ trung bình của top-20 | Thu hẹp được |
 |---|---|---|
@@ -229,7 +229,7 @@ ràng, không nhất thiết phải học hết từ phản hồi.
 Đo trên **771 món** thật, dựng thực đơn 2000 kcal cho 12 hồ sơ khẩu vị **cố ý
 không liên quan tới xơ** (thích món canh, món kho và món nước), mục tiêu
 25 g/ngày. Mười hai hồ sơ đó định nghĩa ở `taste_profiles` trong
-`tools/measure_pipeline_figures.py`; chạy lại bằng `--section goal`:
+`tools/data/measure_pipeline_figures.py`; chạy lại bằng `--section goal`:
 
 | Đưa mục tiêu vào đâu | Xơ/ngày | Đạt mục tiêu | Số suất bị đổi | Điểm hợp khẩu vị |
 |---|---|---|---|---|
@@ -290,7 +290,7 @@ tỷ lệ sống sót của vai trò này ở ngưỡng 3 g là 1,3 %, so với 
 mục, vì nước mắm tính là hải sản — mà **không vai trò nào về 0**, còn lại 363
 món. Dị nguyên rải đều các vai trò, còn một vi chất thì tập trung theo nhóm
 thực phẩm. Đo lại bằng
-`tools/measure_pipeline_figures.py --section filter`.
+`tools/data/measure_pipeline_figures.py --section filter`.
 
 Nên quy tắc là: **bệnh lý thì LOẠI, mục tiêu thì NGHIÊNG.** Cùng tác động
 sớm, khác cách tác động. Lọc cứng một mục tiêu sẽ tái hiện đúng thất bại của
@@ -311,7 +311,7 @@ gender='all'  age  2–5    fiber_g  15.00 g   (có điều kiện)
 **Mục tiêu này có khả thi với danh mục hiện tại không** — câu hỏi bắt buộc
 phải hỏi, vì chính nó đã hạ gục ngưỡng natri 600 mg mỗi suất trước đây (loại
 58/60 món, Bước 4 không dựng nổi thực đơn). Đo trên 771 món
-(`tools/measure_pipeline_figures.py --section feasible`):
+(`tools/data/measure_pipeline_figures.py --section feasible`):
 
 | | Chất xơ cả ngày |
 |---|---|
@@ -605,7 +605,7 @@ Khi nhiều phép đổi cùng mức cải thiện thì chọn phép **giữ kh�
 vì 2,1 %.
 
 **Kết quả trên 771 món thật**, hạn mức 2000 kcal, 12 hồ sơ khẩu vị
-(`tools/measure_pipeline_figures.py --section constraints`):
+(`tools/data/measure_pipeline_figures.py --section constraints`):
 
 | Ràng buộc | Natri | Xơ | Đạm | Thỏa | Số suất bị đổi | Khẩu vị |
 |---|---|---|---|---|---|---|
@@ -652,7 +652,7 @@ nhẹ đạm hơn trứng rất nhiều. Sàn cứng đo lại:
 hạn chế **dữ liệu** thành hạn chế **thiết kế**.
 
 **Lần đo thứ ba, trên 771 món: sàn rơi tiếp xuống 15,5 g**
-(`tools/measure_pipeline_figures.py --section kdigo`):
+(`tools/data/measure_pipeline_figures.py --section kdigo`):
 
 | Vai trò | Số suất | Đạm tối thiểu | Món nhẹ nhất |
 |---|---|---|---|
@@ -978,15 +978,15 @@ Phiên vuốt onboarding không phải chờ app chạy mới thu được — n
 bốn lựa chọn. Hai công cụ dưới đây làm trọn việc đó:
 
 ```
-python tools/make_survey_deck.py --count 45 --write
+python tools/data/make_survey_deck.py --count 45 --write
     → data/survey/survey_deck.json      (bộ món kèm vector, để tái lập)
     → data/survey/phieu_khao_sat.csv    (phiếu trống để chép cho từng người)
 
 cp data/survey/phieu_khao_sat.csv data/survey/da_dien/nguoi-01.csv
 # người tham gia điền cột `lua_chon` và phần thông tin ở đầu tệp
 
-python tools/import_swipes.py --form data/survey/da_dien/nguoi-01.csv
-python tools/import_swipes.py --form data/survey/da_dien/nguoi-01.csv --apply
+python tools/data/import_swipes.py --form data/survey/da_dien/nguoi-01.csv
+python tools/data/import_swipes.py --form data/survey/da_dien/nguoi-01.csv --apply
     → users, health_profiles, user_conditions, interactions,
       user_preference_profiles (vector Rocchio tính luôn)
 ```
@@ -1041,7 +1041,7 @@ Lý do: `ObesityDataSet` cho hồ sơ sức khỏe, nhưng phần **lựa chọn
 biên cố định. Không mô hình nào học được gì từ đó; Chương 3 sẽ chỉ đo lại mức
 đa số 41,0%.
 
-`tools/gen_taste_vectors.py` thay phần đó bằng mô phỏng **có ground truth**: mỗi
+`tools/data/gen_taste_vectors.py` thay phần đó bằng mô phỏng **có ground truth**: mỗi
 người ảo nhận một vector khẩu vị ẩn `t_u` trong chính không gian 20 chiều của
 hệ thống, lựa chọn rút ra từ `cos(t_u, v_i)` qua một ordered logit. Đầu bài
 docstring của tệp đó giải thích từng lựa chọn thiết kế; ba điều quan trọng
@@ -1062,11 +1062,11 @@ nhất:
   mô phỏng đã tự trả lời mất câu hỏi mà đồ án đặt ra.
 
 ```
-python tools/gen_taste_vectors.py --write
+python tools/data/gen_taste_vectors.py --write
     → data/survey/mo_phong/hanh_vi.csv        2250 lượt, cùng cột với tệp gốc
     → data/survey/mo_phong/khau_vi_that.json  vector ẩn + mọi tham số sinh
 
-python tools/check_simulation.py --compare-original
+python tools/check/check_simulation.py --compare-original
 ```
 
 `check_simulation.py` là bộ kiểm mà lần trước **không có**, và chính chỗ thiếu
@@ -1113,14 +1113,14 @@ ra. Phần hồ sơ sức khỏe thì mô phỏng được; phần khẩu vị t
 
 ### 11.5 Nạp tập mô phỏng vào CSDL
 
-`tools/import_simulation.py` là bước giữa hai tệp CSV ở trên và các bảng mà
+`tools/data/import_simulation.py` là bước giữa hai tệp CSV ở trên và các bảng mà
 đường ống đọc. Trước nó, `build_dataset` trả về 0 mẫu nên `train.py`,
 `evaluate.py` và cả bảng so sánh của Chương 3 đều không chạy được.
 
 ```
-python tools/import_simulation.py              # xem trước
-python tools/import_simulation.py --apply      # 50 người, một giao dịch
-python tools/import_simulation.py --delete        # xóa lần nạp trước
+python tools/data/import_simulation.py              # xem trước
+python tools/data/import_simulation.py --apply      # 50 người, một giao dịch
+python tools/data/import_simulation.py --delete        # xóa lần nạp trước
 ```
 
 Khác `import_swipes.py` ở chỗ: tệp kia nhập một phiếu giấy đã khai sẵn
@@ -1144,7 +1144,7 @@ Suy ra `healthy_eating` thì là bịa một ý định không ai phát biểu.
 Phép quy đổi tuổi **tự kiểm**: `tuoi(ngay_sinh, ngay_nap) == round(Age)` được
 `assert` cho cả 50 dòng. Không có nó thì một lỗi lệch-một đi thẳng vào BMR của
 cả 50 người và không gì báo ra. Bước 1 (BMR, TDEE, hạn mức) lấy từ
-`tools/gen_step1_cases.py` — bản tham chiếu Python đã được `check_be_parity`
+`tools/data/gen_step1_cases.py` — bản tham chiếu Python đã được `check_be_parity`
 đối chiếu với C# và Dart — chứ không viết lại, vì viết lại là tạo bản thứ tư
 của cùng một công thức.
 
@@ -1417,7 +1417,7 @@ ví dụ rõ nhất trong tài liệu về việc tại sao không được tin 
 
 **Bối cảnh.** Cột `foods.popularity_score` bằng 0 cho cả 771 món suốt từ khi
 có lược đồ (mục 12.2). Ngày 2026-12-04 nó được tính lần đầu bằng
-`tools/update_popularity.py`: **45 món có tín hiệu**, cao nhất `Bắp cải tím
+`tools/data/update_popularity.py`: **45 món có tín hiệu**, cao nhất `Bắp cải tím
 luộc` 0,5215 trên 33/50 lượt thích. 726 món còn lại vẫn 0.
 
 **Mọi chỉ số đều tốt lên.** Huấn luyện lại ngay sau đó, `gradient_boosting`
@@ -1469,7 +1469,7 @@ im lặng, như tác dụng phụ của một thay đổi ở đầu vào mô h�
 niệm được tách: `FEATURE_VERSION` (vector món, vẫn `v2`) và
 `MODEL_INPUT_VERSION` (hàng đầu vào, `v3`). Hồ sơ sở thích đóng dấu theo cái
 thứ nhất, `ml_models.feature_version` theo cái thứ hai, và
-`tools/check_ml.py` có ba phép kiểm buộc chúng được phép khác nhau.
+`tools/check/check_ml.py` có ba phép kiểm buộc chúng được phép khác nhau.
 
 **Khoảng hở còn mở.** 14,1 % vẫn còn rất xa 65,6 % mà khẩu vị thật đòi. Phép
 sửa này chặn được cách hỏng tệ nhất, không chữa được gốc: với tín hiệu phủ
@@ -1491,7 +1491,7 @@ bảo vệ. Đó là đánh đổi chưa chốt, và mặc định vẫn là `ca
 | 6 | Phục vụ mô hình `is_active = 1` | **Xong** — `ml/serve.py` |
 | 7 | Rocchio + cái túi đa chiều **5 pha** | **Xong** trong app Flutter |
 | 8 | Cơ chế 70-30 cấp ngày | **Xong**, có test |
-| 9 | Tính `foods.popularity_score` từ tín hiệu thật | **Xong** — `tools/update_popularity.py`, chờ dữ liệu |
+| 9 | Tính `foods.popularity_score` từ tín hiệu thật | **Xong** — `tools/data/update_popularity.py`, chờ dữ liệu |
 | 10 | Thu dữ liệu từ người dùng thật | Bộ công cụ **xong**; **dữ liệu thật chờ thu**. Tập **mô phỏng** đã nạp vào CSDL và cả đường ống đã chạy hết — xem §11.4–11.7 |
 | 11 | Hạn mức theo ngày từ nhật ký + thực đơn | **Xong** — `ml/daily_limits.py` |
 | 12 | Lý do bị F1 loại, ba bậc | **Xong** — `f1_filter.ly_do_loai` |
@@ -1513,7 +1513,7 @@ Chưa có tín hiệu nào trong CSDL — không có gì để dựng.
 thì cùng câu lệnh đó trả về 2642 mẫu, `train.py` ghi 3 mô hình và
 `evaluate.py` ghi 825 dòng `ml_evaluations` — bảng so sánh của Chương 3 ở
 §11.6. Dữ liệu người thật khi có sẽ đi đúng đường đó qua
-`tools/import_swipes.py`.
+`tools/data/import_swipes.py`.
 
 Toàn bộ phần Python nằm ở thư mục `ml/`, chạy theo thứ tự:
 
@@ -1535,9 +1535,9 @@ Hai công cụ dựng và kiểm dữ liệu mô phỏng nằm ngoài `ml/` vì 
 chuẩn bị dữ liệu, không phải một tầng của đường ống:
 
 ```
-tools/gen_taste_vectors.py    sinh lượt vuốt từ vector khẩu vị ẩn — §11.4
-tools/check_simulation.py  8 phép kiểm tín hiệu + 1 phép thử phủ định
-tools/import_simulation.py nạp 50 hồ sơ + lượt vuốt vào CSDL — §11.5, §11.7
+tools/data/gen_taste_vectors.py    sinh lượt vuốt từ vector khẩu vị ẩn — §11.4
+tools/check/check_simulation.py  8 phép kiểm tín hiệu + 1 phép thử phủ định
+tools/data/import_simulation.py nạp 50 hồ sơ + lượt vuốt vào CSDL — §11.5, §11.7
 ```
 
 Và tầng HTTP, thứ biến `ml/` từ một thư viện thành một **dịch vụ**:
@@ -1545,8 +1545,8 @@ Và tầng HTTP, thứ biến `ml/` từ một thư viện thành một **dịch
 ```
 ml/api.py               10 endpoint nội bộ — đặc tả mục 8
 ml/time_vn.py            một đồng hồ duy nhất cho Python: Asia/Ho_Chi_Minh
-tools/run_ml_service.py  nối .env, sinh ML_INTERNAL_KEY, chạy uvicorn
-tools/smoke_ml_api.py   227 phép kiểm qua HTTP thật trên CSDL thật
+tools/run/run_ml_service.py  nối .env, sinh ML_INTERNAL_KEY, chạy uvicorn
+tools/smoke/smoke_ml_api.py   227 phép kiểm qua HTTP thật trên CSDL thật
 ```
 
 Trước `ml/api.py`, `ml/serve.py` chạy được từ dòng lệnh nhưng Backend viết
@@ -1560,23 +1560,23 @@ thuộc ở đâu cả.
 ### 12.0 Hai bộ kiểm, và vì sao cần cả hai
 
 ```
-tools/check_ml.py       287 mục · hàm thuần   · KHÔNG cần CSDL
-tools/check_ml_e2e.py   213 mục · cả đường ống · tự dựng CSDL riêng rồi tự xóa
-tools/check_step4.py    178 mục · 6 pha dựng thực đơn · KHÔNG cần CSDL
-tools/check_contrast.py  20 cặp · tương phản bảng màu theo WCAG 2.1 AA
+tools/check/check_ml.py       287 mục · hàm thuần   · KHÔNG cần CSDL
+tools/check/check_ml_e2e.py   213 mục · cả đường ống · tự dựng CSDL riêng rồi tự xóa
+tools/check/check_step4.py    178 mục · 6 pha dựng thực đơn · KHÔNG cần CSDL
+tools/check/check_contrast.py  20 cặp · tương phản bảng màu theo WCAG 2.1 AA
 tools/check_flowchart.py  4 phép · sơ đồ ↔ đặc tả API ↔ lược đồ CSDL
-tools/gen_entities.py          · 25 bảng · 231 cột, C# ↔ db/schema.sql
-tools/check_be_parity.py       · Bước 1: Python ↔ C# ↔ Dart (gọi hai bộ dưới)
-tools/smoke_ml_api.py   227 mục · 10 endpoint nội bộ của ML Service
-tools/smoke_backend.py  702 mục · 47 endpoint trên MySQL thật
-tools/check_energy_cohort.py   · cam kết ±10 % trên 50 người × 10 lượt rút
+tools/data/gen_entities.py          · 25 bảng · 231 cột, C# ↔ db/schema.sql
+tools/check/check_be_parity.py       · Bước 1: Python ↔ C# ↔ Dart (gọi hai bộ dưới)
+tools/smoke/smoke_ml_api.py   227 mục · 10 endpoint nội bộ của ML Service
+tools/smoke/smoke_backend.py  702 mục · 47 endpoint trên MySQL thật
+tools/check/check_energy_cohort.py   · cam kết ±10 % trên 50 người × 10 lượt rút
 cd backend && dotnet test 267 mục, Bước 1 phía C#, KHÔNG cần CSDL
 cd mobile && flutter test 313 mục, gồm 6 mục đối chiếu vector Dart ↔ Python
                                   và 5 mục đối chiếu Bước 4 Dart ↔ Python
                                   (3 mục bị bỏ qua: `Gender` của Dart không có
                                   `other`, bản C# xử lý bằng trung điểm hai
                                   hằng số Mifflin)
-tools/measure_pipeline_figures.py · đo lại mọi con số phụ thuộc danh mục
+tools/data/measure_pipeline_figures.py · đo lại mọi con số phụ thuộc danh mục
                                     mà tệp này trích dẫn; nó in, không ghi
 ```
 
@@ -1645,7 +1645,7 @@ hai bản trích đặc trưng **phải cho ra cùng một vector**, vì lệch 
 hình huấn luyện trên một không gian và suy luận trên một không gian khác — một
 lỗi không bao giờ báo ra, vì mô hình vẫn chạy và vẫn trả về số.
 
-Đã xử lý bằng kiểm chứng chéo: `tools/check_feature_parity.py` sinh tệp mẫu từ
+Đã xử lý bằng kiểm chứng chéo: `tools/check/check_feature_parity.py` sinh tệp mẫu từ
 CSDL (đầu vào + vector mong đợi), và `mobile/test/food_vector_parity_test.dart`
 đối chiếu danh sách nhóm món, sáu tham số min–max và **từng chiều của từng
 món**. Đã thử phủ định bằng cách làm lệch một chiều đi `1e-6`: bài kiểm đổ và
@@ -1673,7 +1673,7 @@ Phát hiện khi chạy `ml/evaluate.py` lần đầu: **cả 318 món đều c�
 Đo lại ngày 2026-12-02, ở danh mục 771 món: **vẫn là 771/771 món bằng 0** —
 việc thêm 453 món không chạm tới cột này.
 
-**Đã tính, ngày 2026-12-04.** `tools/update_popularity.py` chạy được trên tín
+**Đã tính, ngày 2026-12-04.** `tools/data/update_popularity.py` chạy được trên tín
 hiệu mô phỏng: **45/771 món có điểm**, cao nhất `Bắp cải tím luộc` 0,5215.
 Nhưng độ phủ 45/771 làm cột này trở nên **nguy hiểm khi dùng làm đặc trưng
 mô hình** — nó thành chỉ báo "đã có ai được hỏi về món này chưa". Vì vậy nó
@@ -1712,7 +1712,7 @@ Mã đã xong, nhưng **giá trị vẫn là 0 cho tới khi có dữ liệu th�
 
 ### 12.3 Giao thức đánh giá ngoại tuyến — hai lần rò rỉ đã tìm ra
 
-Hai lỗi dưới đây do **chốt canh rò rỉ** của `tools/check_ml_e2e.py` phát hiện
+Hai lỗi dưới đây do **chốt canh rò rỉ** của `tools/check/check_ml_e2e.py` phát hiện
 (§12.0). Cả hai đều không gây lỗi, không làm sai số chiều, và đều làm kết quả
 **đẹp hơn thực tế** — tức là đúng loại lỗi mà một bài kiểm thông thường không
 bắt được.

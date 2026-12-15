@@ -8,7 +8,7 @@
 # alone, because it reaches outside that folder in three places:
 #
 #     ml/db.py:16              imports `_env` from tools/
-#     tools/run_ml_service.py  IS the launcher, and lives outside ml/
+#     tools/run/run_ml_service.py  IS the launcher, and lives outside ml/
 #     requirements.txt         sits at the repository root
 #
 # Point a platform's "root directory" at `ml/` and the container starts,
@@ -43,7 +43,7 @@ COPY tools/ tools/
 # silence, by design.
 
 # A default for running this image by hand. On a platform, `PORT` is
-# assigned at start time and `tools/run_ml_service.py` reads it.
+# assigned at start time and `tools/run/run_ml_service.py` reads it.
 ENV PORT=8000
 EXPOSE 8000
 
@@ -53,4 +53,4 @@ EXPOSE 8000
 #
 # The launcher binds 0.0.0.0 when it sees `PORT`, which is what a container
 # needs and what this machine must not do.
-ENTRYPOINT ["python", "tools/run_ml_service.py"]
+ENTRYPOINT ["python", "tools/run/run_ml_service.py"]

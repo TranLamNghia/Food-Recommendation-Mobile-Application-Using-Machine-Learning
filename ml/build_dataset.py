@@ -298,7 +298,7 @@ def random_negatives(
     fixed negatives over about 39 signals).
 
     Passing `fixed_count` returns to a fixed number. That path is kept
-    because `tools/check_ml_e2e.py` needs a sample set it can count in
+    because `tools/check/check_ml_e2e.py` needs a sample set it can count in
     advance, and a check whose sample count varies with the synthetic data's
     signal count cannot assert anything.
 

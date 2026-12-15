@@ -15,7 +15,7 @@ namespace Api.Planning;
 ///
 /// <para>A test asserts this stays a subset of
 /// <c>Api.Profile.Enums.MealItemStatus</c>, which
-/// <c>tools/gen_entities.py</c> in turn compares against the ENUM in
+/// <c>tools/data/gen_entities.py</c> in turn compares against the ENUM in
 /// <c>db/schema.sql</c>. So a value here that MySQL would refuse cannot
 /// survive both checks.</para>
 /// </summary>

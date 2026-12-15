@@ -6,7 +6,7 @@ built in `mobile/lib/data/recommender/food_vector.dart`, but model training
 has to run in Python. The two implementations **must produce the same
 vector**: if they drift, the model learns in one space and infers in another
 — a failure that never announces itself, because the model still runs and
-still returns numbers. `tools/check_feature_parity.py` compares them
+still returns numbers. `tools/check/check_feature_parity.py` compares them
 dimension by dimension.
 
 Three traps hit while porting, recorded here because they are invisible in
@@ -382,7 +382,7 @@ def load_foods(
 #: These strings are a *contract*, not prose: they are written into
 #: `ml_models.scaler_params`, they are what `feature_importance` prints, and
 #: `mobile/lib/data/recommender/food_vector.dart` carries the identical list.
-#: `tools/check_feature_parity.py` compares the two, so renaming them here
+#: `tools/check/check_feature_parity.py` compares the two, so renaming them here
 #: alone turns that check red. They change in the same commit as the Dart
 #: side, not before.
 FIXED_LABELS = (

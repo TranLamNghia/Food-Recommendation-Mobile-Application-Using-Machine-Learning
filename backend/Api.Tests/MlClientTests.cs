@@ -14,7 +14,7 @@ namespace Api.Tests;
 /// <para>No database, no server, no ML service: what is being checked here is
 /// this side's half of the contract — the header, the 2 s budget, and above
 /// all WHICH failures are allowed to degrade to rule-based scoring. The half
-/// that needs both processes running is <c>tools/smoke_ml_api.py</c>.</para>
+/// that needs both processes running is <c>tools/smoke/smoke_ml_api.py</c>.</para>
 ///
 /// <para>The degradation tests are the point of this file. Specification §8.1
 /// makes "the ML service is down" a normal path, so a bug there does not

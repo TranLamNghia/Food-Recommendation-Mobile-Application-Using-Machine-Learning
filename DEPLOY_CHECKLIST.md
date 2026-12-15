@@ -82,7 +82,7 @@ không hỏi lại.
 CSDL nháp rồi mới đối chiếu:
 
 ```bash
-python tools/test_schema_build.py
+python tools/check/test_schema_build.py
 ```
 
 Khi dựng lên CSDL thật trên mạng, **xóa hai dòng 16–17 trước**, vì CSDL đã
@@ -162,8 +162,8 @@ nguồn và số mục tài liệu. Dùng tham số `q` của §7.11.3, một l�
 Đây mới là câu trả lời thẳng cho "lấy dữ liệu từ ai". Kho mã đã có sẵn:
 
 ```bash
-python tools/make_survey_deck.py     # in phiếu
-python tools/import_swipes.py ...    # nhập một phiếu đã điền
+python tools/data/make_survey_deck.py     # in phiếu
+python tools/data/import_swipes.py ...    # nhập một phiếu đã điền
 ```
 
 Hiện **chưa có phiếu nào** — cả 50 đều là `mophong-*`. Năm đến mười người
@@ -190,7 +190,7 @@ Kho mã này **công khai**. Có bốn khóa, và không khóa nào được n�
 
 ### [x] 2.2 Đổi cách sinh khóa
 
-**Vấn đề:** hiện `tools/run_backend.py` sinh `JWT_SIGNING_KEY` rồi **ghi vào
+**Vấn đề:** hiện `tools/run/run_backend.py` sinh `JWT_SIGNING_KEY` rồi **ghi vào
 tệp `.env`**. Trên nền tảng không có tệp `.env`, và hệ thống tệp thường bị
 xóa mỗi lần khởi động lại.
 
@@ -387,7 +387,7 @@ flutter build apk --release \
 ### [x] 5.1 Chạy bộ kiểm trên máy chủ thật
 
 ```bash
-python tools/smoke_backend.py --base https://<backend>/api/v1
+python tools/smoke/smoke_backend.py --base https://<backend>/api/v1
 ```
 
 708 phép kiểm. Nó **tạo rồi xóa tài khoản thật** trên CSDL đó, nên chạy

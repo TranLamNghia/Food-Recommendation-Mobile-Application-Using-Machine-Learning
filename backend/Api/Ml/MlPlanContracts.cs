@@ -9,7 +9,7 @@ namespace Api.Ml;
 /// <see cref="MlClient"/> serialises with
 /// <c>JsonNamingPolicy.CamelCase</c>. Renaming one here means changing
 /// <c>ml/api.py</c> in the same commit, and
-/// <c>tools/smoke_ml_api.py</c> is what proves the pair still agree.</para>
+/// <c>tools/smoke/smoke_ml_api.py</c> is what proves the pair still agree.</para>
 ///
 /// <para>Note on language: nothing here is user-facing. The strings in the
 /// <c>Warnings</c> lists are developer-facing English from <c>ml/</c>, for

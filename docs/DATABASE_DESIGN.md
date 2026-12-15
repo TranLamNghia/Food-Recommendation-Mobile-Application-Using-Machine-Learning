@@ -497,7 +497,7 @@ mục công khai.
 
 Đây không phải lỗi lý thuyết. Bản lược đồ trước ghi chú rằng phần chặn trùng
 của danh mục chung "do trình nạp và trang quản trị kiểm", và chính trình nạp là
-thứ vỡ: `tools/load_foods.py --apply` chết ngay ở món đầu tiên với
+thứ vỡ: `tools/data/load_foods.py --apply` chết ngay ở món đầu tiên với
 
 ```
 (1242, 'Subquery returns more than 1 row')
@@ -642,7 +642,7 @@ CREATE TABLE food_nutrition (
 > và `source_url`. Đã bỏ cả hai: đây là đồ án công nghệ thông tin, trọng tâm là
 > thuật toán khuyến nghị, không phải chứng minh độ chính xác của số liệu thực
 > phẩm. Quy tắc **không vay số liệu ba chất sinh năng lượng từ nguồn khác** vẫn
-> được thực thi trong `tools/fill_gaps_usda.py` (danh sách `BORROWABLE` loại
+> được thực thi trong `tools/data/fill_gaps_usda.py` (danh sách `BORROWABLE` loại
 > macro); chỉ là không còn lưu lại vết trong CSDL. Nguồn chung của tập dữ liệu
 > ghi ở `data/reference/SOURCING_POLICY.md`.
 
@@ -684,7 +684,7 @@ Không còn cột `code`: `name_vi` đã là `UNIQUE` và làm luôn khóa tự 
 **Nhãn `Có đậu nành` từng là nhãn dị nguyên duy nhất không bệnh nào dùng tới**
 — 6 nhãn dị nguyên mà chỉ 5 bệnh trong `conditions`, nên người dị ứng đậu nành
 không khai được và Bộ lọc F1 không loại gì cho họ. Phát hiện khi chạy
-`tools/check_f1.py`. Đã thêm bệnh `Dị ứng đậu nành` kèm quy tắc `exclude_tag`;
+`tools/check/check_f1.py`. Đã thêm bệnh `Dị ứng đậu nành` kèm quy tắc `exclude_tag`;
 giờ cả 6 nhãn đều có bệnh tương ứng.
 
 **Nhóm `taste` đã bị bỏ hoàn toàn** (`Mặn`, `Ngọt`, `Chua`, `Béo`, `Thanh

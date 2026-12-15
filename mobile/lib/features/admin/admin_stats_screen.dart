@@ -80,7 +80,7 @@ class _AdminStatsViewState extends State<AdminStatsView> {
   AdminFoodStats? _foods;
 
   /// Accounts whose email ends this way were loaded by
-  /// `tools/import_simulation.py`, never registered by anybody. The suffix
+  /// `tools/data/import_simulation.py`, never registered by anybody. The suffix
   /// is the marker because it is the one the importer already writes --
   /// `.invalid` is reserved by RFC 2606 precisely so that it can never be
   /// a real address.
@@ -123,7 +123,7 @@ class _AdminStatsViewState extends State<AdminStatsView> {
       // The reason it is asked at all: fifty of these accounts are not
       // people. Their bodies come from `ObesityDataSet`, a published
       // dataset three quarters of which is SMOTE-interpolated, and their
-      // tastes from `tools/gen_taste_vectors.py`. That is a documented
+      // tastes from `tools/data/gen_taste_vectors.py`. That is a documented
       // method -- `ML_PIPELINE.md` §11.4, "dùng khi chưa có dữ liệu người
       // thật" -- and documented methods survive being looked at. What
       // does not survive is a screen reporting "51 người dùng" to someone
@@ -433,7 +433,7 @@ class _GapsCard extends StatelessWidget {
 /// Fifty of them are not people. Their bodies are rows of
 /// `ObesityDataSet` -- a published dataset, three quarters of it
 /// SMOTE-interpolated -- and their tastes come from
-/// `tools/gen_taste_vectors.py`. `ML_PIPELINE.md` §11.4 states the method
+/// `tools/data/gen_taste_vectors.py`. `ML_PIPELINE.md` §11.4 states the method
 /// and the reason: there was no real-user data to train on yet.
 ///
 /// That is a defensible method. What is not defensible is a screen

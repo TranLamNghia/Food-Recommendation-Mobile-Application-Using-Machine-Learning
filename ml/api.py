@@ -17,8 +17,8 @@ than any shortage of public endpoints.
     POST /train                       retrain, asynchronously
     GET  /health                      which model is serving
 
-Run:   python tools/run_ml_service.py        -> http://localhost:8000
-Check: python tools/smoke_ml_api.py
+Run:   python tools/run/run_ml_service.py        -> http://localhost:8000
+Check: python tools/smoke/smoke_ml_api.py
 
 ## Shared-secret authentication, and why there is no default
 
@@ -133,7 +133,7 @@ def require_key() -> str:
         raise SystemExit(
             f"{KEY_ENV} is missing. This service reads the database directly, "
             f"so it does not run wide open.\nSet {KEY_ENV} in .env and start "
-            "it with python tools/run_ml_service.py"
+            "it with python tools/run/run_ml_service.py"
         )
     return key
 

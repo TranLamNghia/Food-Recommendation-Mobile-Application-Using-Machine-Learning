@@ -33,7 +33,7 @@
 !requirements.txt
 
 # Source data. The catalogue lives in the database by the time anything
-# runs; these CSVs are what BUILT it, read by `tools/load_foods.py` on a
+# runs; these CSVs are what BUILT it, read by `tools/data/load_foods.py` on a
 # developer's machine.
 /data/
 /db/

@@ -600,7 +600,7 @@ public sealed class MealPlanController(
                 "Plan {PlanId}: the ML service assembled {MlKcal} kcal but "
                 + "the stored portions add up to {OurKcal} kcal. Step 4 may "
                 + "be scaling portions, which this backend writes as 1.00 "
-                + "servings; tools/smoke_backend.py checks this.",
+                + "servings; tools/smoke/smoke_backend.py checks this.",
                 plan.Id, mlKcal, ours);
         }
 

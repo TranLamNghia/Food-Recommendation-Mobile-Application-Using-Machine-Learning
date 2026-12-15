@@ -11,7 +11,7 @@ import 'package:nutrition_app/data/models/meal_plan.dart';
 /// The same case file `backend/Api.Tests/Step1ParityTests.cs` uses, so all
 /// three implementations are locked onto ONE set of numbers:
 ///
-///     tools/gen_step1_cases.py                   Python, the reference
+///     tools/data/gen_step1_cases.py                   Python, the reference
 ///     backend/Api/Nutrition/NutritionTargets.cs  C#, the server
 ///     mobile/lib/data/models/health_profile.dart Dart, the app  <- here
 ///
@@ -28,7 +28,7 @@ void main() {
   if (!file.existsSync()) {
     test('the case file is missing', () {
       fail('${file.path} is missing\n'
-          'Generate it with: python tools/gen_step1_cases.py');
+          'Generate it with: python tools/data/gen_step1_cases.py');
     });
     return;
   }
@@ -51,7 +51,7 @@ void main() {
         // Those cases are skipped here, NOT made to pass falsely.
         //
         // The wording of this reason is a contract with
-        // `tools/check_be_parity.py`: that script greps this line out of the
+        // `tools/check/check_be_parity.py`: that script greps this line out of the
         // test output to report the gap. Editing the sentence without
         // editing the grep makes the gap silently stop being reported.
         if (gender == 'other') {

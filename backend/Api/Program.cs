@@ -96,7 +96,7 @@ builder.Services.AddHostedService<ResetMailWorker>();
 // so its 429 says nothing about any of them.
 //
 // Generous on purpose: one household or one office shares an address, and
-// `tools/smoke_backend.py` asks several times per run. Both numbers can be
+// `tools/smoke/smoke_backend.py` asks several times per run. Both numbers can be
 // raised or lowered through configuration.
 // ── CORS, for a browser build of the app ─────────────────────────────
 //
@@ -244,7 +244,7 @@ builder.Services
         c.Timeout = TimeSpan.FromMilliseconds(ml.TimeoutMs + 500);
     })
     // 2 minutes rather than the 5-minute default: the ML service runs from
-    // `tools/run_ml_service.py` during development and is restarted often,
+    // `tools/run/run_ml_service.py` during development and is restarted often,
     // and a pooled connection to a process that has gone away fails the
     // first request after every restart.
     .SetHandlerLifetime(TimeSpan.FromMinutes(2));

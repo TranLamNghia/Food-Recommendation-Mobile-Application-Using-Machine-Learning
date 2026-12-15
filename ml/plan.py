@@ -14,7 +14,7 @@ This file is what reads those out of MySQL and hands the result to
 `build_daily_plan` calls `serve.recommend` and feeds its candidates into the
 builder. That is deliberate: the alternative is to load the model, build the
 feature rows and score them here, which is the fourth place in this
-repository that would do the same arithmetic. `tools/check_be_parity.py`
+repository that would do the same arithmetic. `tools/check/check_be_parity.py`
 exists because three implementations of Step 1 drifted apart in ways nothing
 reported, and `recommend` already returns everything Step 4 needs — the
 F1-safe set, the per-food model score, the stage, α and the model version.

@@ -6,7 +6,7 @@ namespace Api.Tests;
 
 /// <summary>
 /// The parts of §7.1.5 – §7.1.7 that need no database. The flows themselves
-/// run against MySQL in <c>tools/smoke_backend.py</c>.
+/// run against MySQL in <c>tools/smoke/smoke_backend.py</c>.
 /// </summary>
 public class PasswordTests
 {

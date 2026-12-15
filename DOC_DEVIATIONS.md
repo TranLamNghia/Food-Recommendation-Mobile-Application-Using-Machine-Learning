@@ -98,7 +98,7 @@ thêm vào §4).
 - **Thư gửi từ hàng đợi nền**, không gửi trong request: gửi ngay thì email đã
   đăng ký trả lời chậm hơn một vòng SMTP, và đo thời gian là dò được địa chỉ.
 - **Không có SMTP thì thư được ghi ra thư mục** `MAIL_OUTBOX_DIR` (mặc định
-  `.mail-outbox/` ở gốc repo, đã gitignore). `tools/smoke_backend.py` đọc mã ở
+  `.mail-outbox/` ở gốc repo, đã gitignore). `tools/smoke/smoke_backend.py` đọc mã ở
   đó. Biến môi trường: `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` ·
   `SMTP_PASSWORD` · `SMTP_SSL` · `MAIL_FROM`.
 - **Đặt lại hoặc đổi mật khẩu xong thì mọi mã còn sống của tài khoản cũng
@@ -140,7 +140,7 @@ thêm vào §4).
   thêm một chiều vector, làm mô hình đang chạy lệch tên đặc trưng và mọi người
   rơi về chấm điểm nội dung mà không báo gì. Món riêng vẫn được mã hóa trong
   không gian đó (giá trị ngoài thang bị kẹp về [0, 1]). Kiểm ở
-  `tools/check_ml.py` mục 16.
+  `tools/check/check_ml.py` mục 16.
 
 ### §7.9.1 — thống kê tiến trình
 
@@ -424,7 +424,7 @@ Ba khoảng hở **dữ liệu**, không phải mã:
    món, và lần này nó VỠ.** Trước đây ba cổng (`check_step4`,
    `smoke_backend`, `smoke_ml_api`) chỉ kiểm điều này trên vài thực đơn chúng
    tự dựng; con số trong báo cáo không có phép đo nào đứng sau.
-   `tools/check_energy_cohort.py` đo qua `POST /plan` — tức đi qua bộ lọc F1,
+   `tools/check/check_energy_cohort.py` đo qua `POST /plan` — tức đi qua bộ lọc F1,
    blend `α·ML + (1−α)·cos` và pha 5 — trên **50 người × 10 lượt rút = 500
    thực đơn**. Hai lần đo, cùng lệnh, cùng số lượt:
 
@@ -516,7 +516,7 @@ Ba khoảng hở **dữ liệu**, không phải mã:
    bản của `gb-v2-1` ghi đúng mốc cũ `28 · 649`. Nhưng không đường chạy nào
    nạp lại nó: `serve.py:275`, `api.py:693` và `dataset.py:375` đều dựng
    `FeatureSpace.from_foods(load_foods(cn))` từ danh mục **sống**;
-   `FeatureSpace.from_params` chỉ được gọi trong `tools/check_ml.py`. Tức
+   `FeatureSpace.from_params` chỉ được gọi trong `tools/check/check_ml.py`. Tức
    docstring của `features.py` ("must be stored alongside the model **and
    reloaded at inference**") mô tả một ý định mà mã **chưa** thực hiện. Đây là
    khoảng hở còn mở, không phải việc đã xong.
@@ -614,16 +614,16 @@ Ba khoảng hở **dữ liệu**, không phải mã:
    phục vụ**, không ở phép đánh giá: giai đoạn 0 (`cold`, người chưa có tín
    hiệu nào) chấm điểm bằng `w·popularity + (1−w)·macro_fit`, nên với cột
    toàn 0 thì phần popularity không phân biệt được món nào và thứ tự do
-   macro_fit quyết định một mình. `tools/update_popularity.py` chạy được:
+   macro_fit quyết định một mình. `tools/data/update_popularity.py` chạy được:
    nó tính ra 45 món có tín hiệu, cao nhất `Bắp cải tím luộc` 0,5215 trên
    33/50 lượt thích.
 8. **Bốn con số trích dẫn CỐ TÌNH chưa cập nhật, vì chúng phụ thuộc khối
    lượng suất.** Đợt này đã sửa các con số *không* phụ thuộc năng lượng: độ
    phủ purin (`262/339` → **`611/771`**, và `77/339` → **`160/771`**) ở
    `ml/api.py`, `ml/daily_limits.py` (4 chỗ), `ml/f1_filter.py`,
-   `ml/menu_builder.py`, `tools/check_ml.py`, `tools/check_step4.py`,
-   `tools/check_ml_e2e.py` và bốn tệp Dart; số món không cay (`307/339` →
-   **`584/771`**) ở `ml/survey.py`, `tools/make_survey_deck.py`,
+   `ml/menu_builder.py`, `tools/check/check_ml.py`, `tools/check/check_step4.py`,
+   `tools/check/check_ml_e2e.py` và bốn tệp Dart; số món không cay (`307/339` →
+   **`584/771`**) ở `ml/survey.py`, `tools/data/make_survey_deck.py`,
    `SurveyController.cs`; số món tráng miệng/đồ uống (`46/339` →
    **`133/771`**) ở `food.dart`; cỡ danh mục trong `dish_look.dart`,
    `food_api.dart`, `food_brief.dart`, `session.dart`,
@@ -882,7 +882,7 @@ Ba khoảng hở **dữ liệu**, không phải mã:
       câu của máy chủ**, không diễn giải lại.
 
     Vai trò tới từ §7.1.4 (xem mục 5) và chỉ quyết định **có vẽ dòng menu
-    hay không**. `tools/make_admin.py` nâng/hạ quyền một tài khoản **đã
+    hay không**. `tools/ops/make_admin.py` nâng/hạ quyền một tài khoản **đã
     đăng ký**; nó không tạo tài khoản và không đặt mật khẩu, vì
     `POST /auth/register` **cố ý** bỏ qua `role` trong body — một endpoint
     cho phép người gọi tự chọn vai trò là toàn bộ câu chuyện phân quyền
@@ -901,7 +901,7 @@ Ghi lại để không sửa nhầm khi soát:
 - §7.5.1 đủ tám tham số truy vấn đúng như tài liệu, kể cả
   `excludeUnsafe` mặc định `true` và `pageSize` tối đa 100.
 - §7.7.2 **không áp Bộ lọc F1**, đúng như ghi chú của tài liệu. Có một phép
-  kiểm trong `tools/smoke_backend.py` khai một dị ứng rồi ghi đúng món bị F1
+  kiểm trong `tools/smoke/smoke_backend.py` khai một dị ứng rồi ghi đúng món bị F1
   loại vào nhật ký và đòi `201`.
 - §7.8.1 giữ nguyên quy tắc hai vế và cho **đánh giá lại** cùng một món (dòng
   mới, không ghi đè).
@@ -1039,7 +1039,7 @@ Và cache **chỉ được ghi sau mọi phép kiểm**: một mô hình bị t�
 phiên bản đầu vào hay thiếu không gian đặc trưng phải bị từ chối lại lần
 sau, không phải được nhớ.
 
-Bốn phép kiểm trong `tools/check_ml_e2e.py` mục 5b, ba trong số đó về
+Bốn phép kiểm trong `tools/check/check_ml_e2e.py` mục 5b, ba trong số đó về
 chuyện **buông** chứ không phải chuyện giữ. `check_ml_e2e` 217 phép kiểm.
 
 > Hạn chờ 5 giây ở mục dưới vẫn giữ nguyên, nhưng nay nó là **lưới an
@@ -1230,7 +1230,7 @@ bảng dưới đây:
 
 Số chốt sau ba di trú, dùng để soát lại bảng thống kê lược đồ nếu báo cáo có:
 **25 bảng · 231 cột · 34 cột khóa ngoại · 19 ràng buộc CHECK** (pin trong
-`tools/test_schema_build.py`).
+`tools/check/test_schema_build.py`).
 
 Một điểm đáng viết vào chương thiết kế chứ không chỉ sửa ERD: `blocked` là
 **bộ lọc cứng**, đặt cùng tầng với luật dị ứng, không phải tín hiệu ML. Lý do
@@ -1247,17 +1247,17 @@ và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 g
 
 | Công cụ | Phủ cái gì |
 |---|---|
-| `tools/smoke_backend.py` | 708 phép kiểm · 47 endpoint, chạy thật trên CSDL. Gồm mục preflight CORS: `urllib` không gửi `Origin` và `flutter test` cũng không, nên không phép kiểm nào khác thấy được một origin bị bỏ sót. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
-| `tools/smoke_ml_api.py` | 227 phép kiểm · 10 endpoint nội bộ |
-| `tools/check_ml.py` | 287 phép kiểm hàm thuần, gồm mục 12 phân loại lý do F1 |
-| `tools/check_ml_e2e.py` | 213 phép kiểm trên CSDL nháp, gồm mục 7 đối chiếu `allowed_foods` với `exclusion_reasons` |
-| `tools/check_step4.py` | 178 phép kiểm Bước 4, gồm mục 16 soát bản sao C# của `MEAL_STRUCTURE`, cả phần **bắt buộc** tách riêng |
-| `tools/check_energy_cohort.py` | Đo cam kết ±10 % năng lượng trên **toàn cohort** qua `POST /plan`, nhiều lượt rút mỗi người. Ba cổng trên chỉ kiểm trên vài thực đơn chúng tự dựng; đây là phép đo trên cả 50 người |
+| `tools/smoke/smoke_backend.py` | 708 phép kiểm · 47 endpoint, chạy thật trên CSDL. Gồm mục preflight CORS: `urllib` không gửi `Origin` và `flutter test` cũng không, nên không phép kiểm nào khác thấy được một origin bị bỏ sót. Bỏ qua mục nào thì dòng kết luận nói rõ, không ký nhận thay |
+| `tools/smoke/smoke_ml_api.py` | 227 phép kiểm · 10 endpoint nội bộ |
+| `tools/check/check_ml.py` | 287 phép kiểm hàm thuần, gồm mục 12 phân loại lý do F1 |
+| `tools/check/check_ml_e2e.py` | 213 phép kiểm trên CSDL nháp, gồm mục 7 đối chiếu `allowed_foods` với `exclusion_reasons` |
+| `tools/check/check_step4.py` | 178 phép kiểm Bước 4, gồm mục 16 soát bản sao C# của `MEAL_STRUCTURE`, cả phần **bắt buộc** tách riêng |
+| `tools/check/check_energy_cohort.py` | Đo cam kết ±10 % năng lượng trên **toàn cohort** qua `POST /plan`, nhiều lượt rút mỗi người. Ba cổng trên chỉ kiểm trên vài thực đơn chúng tự dựng; đây là phép đo trên cả 50 người |
 | `backend/Api.Tests` | 267 test, gồm câu cảnh báo F1, bảng vi chất và vai trò bắt buộc của từng bữa |
 | `mobile/tool/smoke_api.dart` | 117 phép kiểm, chạy chính tầng API của app qua socket thật. Chạy trên **Dart thuần**, nên chỉ phủ tới §7.5.2 — xem mục 12 |
 | `mobile/test/live_plan_test.dart` | 11 phép kiểm §7.6 qua máy chủ thật. Bỏ qua khi không có `API_BASE_URL`, nên `flutter test` cả thư mục vẫn chạy offline |
 | `mobile/test/live_diary_test.dart` | 11 phép kiểm §7.7 + §7.8 qua máy chủ thật, cùng cách bỏ qua |
 | `mobile/test/live_account_test.dart` | 8 phép kiểm §7.1.3 · §7.1.5–7.1.7 · §7.2.4 · §7.5.3 · §7.9.1 · §7.10.1. Đọc mã đặt lại ra từ `.mail-outbox` đúng như `smoke_backend.py` |
 | `mobile/test` | 327 test, trong đó `step1_parity_test` và `step4_parity_test` so bản Dart với bản Python |
-| `tools/gen_entities.py` | Đối chiếu entity C# với `db/schema.sql`, cả hai chiều |
-| `tools/test_schema_build.py` | Dựng lại `db/schema.sql` trên CSDL nháp và chốt số bảng / cột |
+| `tools/data/gen_entities.py` | Đối chiếu entity C# với `db/schema.sql`, cả hai chiều |
+| `tools/check/test_schema_build.py` | Dựng lại `db/schema.sql` trên CSDL nháp và chốt số bảng / cột |

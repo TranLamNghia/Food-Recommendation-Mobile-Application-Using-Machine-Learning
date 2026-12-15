@@ -10,11 +10,11 @@ namespace Api.Planning;
 /// constant. The copy is the price; the drift is what has to be prevented.</para>
 ///
 /// <para><b>How the drift is prevented.</b> Section 15 of
-/// <c>tools/check_step4.py</c> reads the four arrays below out of this file
+/// <c>tools/check/check_step4.py</c> reads the four arrays below out of this file
 /// and compares them against <c>MEAL_STRUCTURE</c>, required plus optional,
 /// in order. So the arrays have to keep this exact declaration shape —
 /// <c>public static readonly string[] Name = [...]</c> — which is the same
-/// shape <c>tools/gen_entities.py</c> matches in <c>Api.Profile.Enums</c>,
+/// shape <c>tools/data/gen_entities.py</c> matches in <c>Api.Profile.Enums</c>,
 /// and for the same reason: three implementations of Step 1 once drifted
 /// apart with nothing reporting it.</para>
 ///

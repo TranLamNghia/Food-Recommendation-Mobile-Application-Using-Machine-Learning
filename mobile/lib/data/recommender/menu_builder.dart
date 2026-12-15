@@ -253,7 +253,7 @@ class MenuBuilder {
     // every one of them over rather than short.
     //
     // Mirrors `MenuBuilder._trim_energy` in `ml/menu_builder.py`. It has to
-    // mirror it: `tools/check_step4_parity.py` compares the two builders'
+    // mirror it: `tools/check/check_step4_parity.py` compares the two builders'
     // plans to 1e-9, and until this existed the Python side dropped a
     // serving where this one kept it.
     _trimEnergy(picks: picks, usedIds: usedIds, targetKcal: targetKcal);
