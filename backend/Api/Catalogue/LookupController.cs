@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Data;
 using Api.Http;
 using Api.Profile;
@@ -37,14 +38,8 @@ namespace Api.Catalogue;
 [ApiController]
 [Route("api/v1")]
 [AllowAnonymous]
-public sealed class LookupController(AppDbContext db) : ControllerBase
+public sealed class LookupController(AppDbContext db) : ApiController
 {
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
-
     // ── 7.3.1 The condition dictionary ───────────────────────────────────
 
     [HttpGet("conditions")]

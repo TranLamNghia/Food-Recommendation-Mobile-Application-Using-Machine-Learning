@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Data;
 using Api.Http;
 using Api.Time;
@@ -21,7 +22,7 @@ namespace Api.Admin;
 [Route("api/v1/admin/stats")]
 [Authorize]
 [AdminOnly]
-public sealed class AdminStatsController(AppDbContext db) : ControllerBase
+public sealed class AdminStatsController(AppDbContext db) : ApiController
 {
     /// <summary><c>user_preference_profiles.stage</c>'s ENUM, in order.</summary>
     private static readonly string[] Stages = ["cold", "content", "hybrid", "ml"];
@@ -53,12 +54,6 @@ public sealed class AdminStatsController(AppDbContext db) : ControllerBase
     /// instead of drawing a table.</para>
     /// </summary>
     private const decimal PopularityUsableShare = 0.50m;
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     // ── §7.11.5 — people ──────────────────────────────────────────────
 

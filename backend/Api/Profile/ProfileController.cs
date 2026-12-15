@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Data;
 using Api.Entities;
 using Api.Http;
@@ -29,11 +30,8 @@ namespace Api.Profile;
 [ApiController]
 [Route("api/v1/profile")]
 [Authorize]
-public sealed class ProfileController(AppDbContext db) : ControllerBase
+public sealed class ProfileController(AppDbContext db) : ApiController
 {
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
-
     private string? UserId => User.FindFirst("sub")?.Value;
 
     // ── 7.2.1 Read the profile ───────────────────────────────────────────

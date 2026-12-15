@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Catalogue;
 using Api.Data;
 using Api.Entities;
@@ -60,7 +61,7 @@ namespace Api.Onboarding;
 public sealed class SurveyController(
     AppDbContext db,
     IMlClient ml,
-    ILogger<SurveyController> log) : ControllerBase
+    ILogger<SurveyController> log) : ApiController
 {
     /// <summary>§7.4.1's deck size range, and its default.</summary>
     public const int DeckSizeMin = 20;
@@ -90,15 +91,6 @@ public sealed class SurveyController(
     /// the vector.
     /// </summary>
     private const string ActionUnknown = "unknown";
-
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     private string? UserId => User.FindFirst("sub")?.Value;
 

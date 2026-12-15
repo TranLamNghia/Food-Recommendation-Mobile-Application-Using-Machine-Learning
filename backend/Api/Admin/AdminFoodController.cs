@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Catalogue;
 using Api.Data;
 using Api.Entities;
@@ -42,7 +43,7 @@ namespace Api.Admin;
 [AdminOnly]
 public sealed class AdminFoodController(
     AppDbContext db,
-    ILogger<AdminFoodController> log) : ControllerBase
+    ILogger<AdminFoodController> log) : ApiController
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
@@ -71,15 +72,6 @@ public sealed class AdminFoodController(
             ("vitamin_a_mcg", n => n.VitaminAMcg),
             ("vitamin_c_mg", n => n.VitaminCMg),
         ];
-
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     private string? UserId => User.FindFirst("sub")?.Value;
 

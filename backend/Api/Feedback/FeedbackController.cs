@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Catalogue;
 using Api.Data;
 using Api.Entities;
@@ -36,19 +37,10 @@ namespace Api.Feedback;
 public sealed class FeedbackController(
     AppDbContext db,
     IMlClient ml,
-    ILogger<FeedbackController> log) : ControllerBase
+    ILogger<FeedbackController> log) : ApiController
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
-
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     private string? UserId => User.FindFirst("sub")?.Value;
 

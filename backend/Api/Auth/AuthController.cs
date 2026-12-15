@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Data;
 using Api.Entities;
 using Api.Http;
@@ -22,14 +23,8 @@ namespace Api.Auth;
 [ApiController]
 [Route("api/v1/auth")]
 public sealed class AuthController(AppDbContext db, TokenService tokens)
-    : ControllerBase
+    : ApiController
 {
-    private ObjectResult Fail(
-        int status, string code, string message,
-        List<ApiError.FieldError>? details = null)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier,
-                        details);
-
     // ── 7.1.1 Register ───────────────────────────────────────────────────
 
     [HttpPost("register")]

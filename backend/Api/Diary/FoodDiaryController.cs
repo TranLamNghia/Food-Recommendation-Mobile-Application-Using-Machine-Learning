@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Catalogue;
 using Api.Data;
 using Api.Entities;
@@ -43,19 +44,10 @@ namespace Api.Diary;
 public sealed class FoodDiaryController(
     AppDbContext db,
     IMlClient ml,
-    ILogger<FoodDiaryController> log) : ControllerBase
+    ILogger<FoodDiaryController> log) : ApiController
 {
     /// <summary>§7.7.1's ceiling on the range.</summary>
     public const int MaxRangeDays = 90;
-
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     /// <summary>
     /// A request that is well formed and refused by the state of the row —

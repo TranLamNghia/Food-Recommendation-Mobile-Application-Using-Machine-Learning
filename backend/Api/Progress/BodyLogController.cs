@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Data;
 using Api.Entities;
 using Api.Http;
@@ -27,7 +28,7 @@ namespace Api.Progress;
 [ApiController]
 [Route("api/v1/body-logs")]
 [Authorize]
-public sealed class BodyLogController(AppDbContext db) : ControllerBase
+public sealed class BodyLogController(AppDbContext db) : ApiController
 {
     private string? UserId => User.FindFirst("sub")?.Value;
 
@@ -37,24 +38,15 @@ public sealed class BodyLogController(AppDbContext db) : ControllerBase
     {
         if (UserId is not { } uid)
         {
-            return ApiProblem.Make(401, ErrorCode.TokenInvalid,
-                                   "Token thiếu `sub`",
-                                   HttpContext.TraceIdentifier);
+            return Fail(401, ErrorCode.TokenInvalid, "Token thiếu `sub`");
         }
 
         var today = Clock.Today;
         var day = req.LoggedOn ?? today;
         if (day > today)
         {
-            return ApiProblem.Make(
-                400, ErrorCode.ValidationFailed,
-                "Dữ liệu gửi lên không hợp lệ",
-                HttpContext.TraceIdentifier,
-                [new ApiError.FieldError
-                {
-                    Field = "loggedOn",
-                    Message = "Không ghi cân nặng cho ngày chưa tới",
-                }]);
+            return Invalid(
+                "loggedOn", "Không ghi cân nặng cho ngày chưa tới");
         }
 
         // The BMI needs a height, and the profile is the only place that
@@ -64,9 +56,9 @@ public sealed class BodyLogController(AppDbContext db) : ControllerBase
             .FirstOrDefaultAsync(h => h.UserId == uid, ct);
         if (profile is null)
         {
-            return ApiProblem.Make(409, ErrorCode.ProfileRequired,
-                                   "Chưa khai báo hồ sơ sức khỏe",
-                                   HttpContext.TraceIdentifier);
+            return Fail(
+                409, ErrorCode.ProfileRequired,
+                "Chưa khai báo hồ sơ sức khỏe");
         }
 
         var weight = Math.Round(

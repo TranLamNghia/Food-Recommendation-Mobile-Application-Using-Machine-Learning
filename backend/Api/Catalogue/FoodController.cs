@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Data;
 using Api.Entities;
 using Api.Http;
@@ -42,19 +43,10 @@ namespace Api.Catalogue;
 public sealed class FoodController(
     AppDbContext db,
     IMlClient ml,
-    ILogger<FoodController> log) : ControllerBase
+    ILogger<FoodController> log) : ApiController
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
-
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     private string? UserId => User.FindFirst("sub")?.Value;
 

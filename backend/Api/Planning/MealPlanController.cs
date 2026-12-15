@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Data;
 using Api.Entities;
 using Api.Http;
@@ -46,7 +47,7 @@ namespace Api.Planning;
 public sealed class MealPlanController(
     AppDbContext db,
     IMlClient ml,
-    ILogger<MealPlanController> log) : ControllerBase
+    ILogger<MealPlanController> log) : ApiController
 {
     /// <summary>
     /// The 70-30 mechanism's default target share — §4.6. Overridable per
@@ -65,15 +66,6 @@ public sealed class MealPlanController(
     /// <b>not</b> compared this way.</para>
     /// </summary>
     private const decimal EnergyAgreementKcal = 1m;
-
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     private string? UserId => User.FindFirst("sub")?.Value;
 

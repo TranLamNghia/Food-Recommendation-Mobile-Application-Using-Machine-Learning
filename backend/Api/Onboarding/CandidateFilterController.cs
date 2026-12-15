@@ -1,3 +1,4 @@
+using Api.Shared;
 using System.ComponentModel.DataAnnotations;
 using Api.Data;
 using Api.Http;
@@ -40,7 +41,7 @@ namespace Api.Onboarding;
 public sealed class CandidateFilterController(
     AppDbContext db,
     IMlClient ml,
-    ILogger<CandidateFilterController> log) : ControllerBase
+    ILogger<CandidateFilterController> log) : ApiController
 {
     /// <summary>
     /// How many conditions one request may carry. The catalogue has
@@ -48,9 +49,6 @@ public sealed class CandidateFilterController(
     /// thousands and have the service build a query out of them.
     /// </summary>
     public const int MaxConditions = 50;
-
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
 
     private string? UserId => User.FindFirst("sub")?.Value;
 
