@@ -195,20 +195,6 @@ class AccountScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            AppCard(
-              title: 'Thông báo',
-              padding: const EdgeInsets.fromLTRB(20, 18, 10, 10),
-              child: Column(
-                children: [
-                  _Toggle(
-                    label: 'Nhắc ghi bữa ăn',
-                    hint: 'Một lời nhắc sau mỗi bữa nếu bạn chưa ghi nhật ký.',
-                    value: session.mealReminders,
-                    onChanged: (v) => session.mealReminders = v,
-                  ),
-                ],
-              ),
-            ),
             const SizedBox(height: 14),
             AppCard(
               padding: const EdgeInsets.fromLTRB(20, 8, 14, 8),
@@ -346,59 +332,6 @@ class _Target extends StatelessWidget {
               fontSize: 12.5,
               color: AppColors.textSecondary,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Toggle extends StatelessWidget {
-  const _Toggle({
-    required this.label,
-    required this.hint,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final String hint;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    color: AppColors.textPrimary,
-                    fontVariations: [FontVariation('wght', 600)],
-                  ),
-                ),
-                Text(
-                  hint,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    height: 1.4,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeTrackColor: AppColors.ink,
           ),
         ],
       ),

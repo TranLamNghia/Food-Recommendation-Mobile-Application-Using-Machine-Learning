@@ -789,15 +789,6 @@ class AppSession extends ChangeNotifier {
 
   // ── Settings ─────────────────────────────────────────────────────
 
-  bool _mealReminders = true;
-
-  bool get mealReminders => _mealReminders;
-
-  set mealReminders(bool value) {
-    _mealReminders = value;
-    notifyListeners();
-  }
-
   /// Wipes the health profile and everything learned or recorded since, so
   /// the user can answer the questions again. The account itself stays.
   void reset() {
