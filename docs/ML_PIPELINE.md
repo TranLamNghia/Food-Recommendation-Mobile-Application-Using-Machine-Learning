@@ -526,7 +526,7 @@ Lưu là một việc, **nạp lại** là việc khác, và trong một thời 
 được làm: `ServingModel` dựng vector từ danh mục **sống**, nên khi danh mục lên
 771 món thì `max_sodium` nhân 2,9 lần mà không chốt nào bật — danh sách nhóm
 món không đổi nên tên đặc trưng vẫn khớp. Từ 2026-12-07, mô hình mang theo
-không gian đã lưu (`ServingModel.space`) và `ml/serve.py` mã hóa mỗi món hai
+không gian đã lưu (`ServingModel.space`) và `ml/steps/serve.py` mã hóa mỗi món hai
 lần: hàng đầu vào của mô hình theo thang **đã lưu**, còn cosine nội dung theo
 thang **sống** — vì vector sở thích của người dùng cũng ở thang sống, và hai vế
 của một cosine phải cùng không gian. Thang lệch thì `warnings` nói ra tên tham
@@ -1173,7 +1173,7 @@ tuổi 17–46 · BMI 16,2–44,1 (trung vị 30,0) · hạn mức 1341–3124 k
 đếm lượt mà F1 đã gỡ — nên 9 người tụt xuống giai đoạn `content`.
 
 **`alpha` được ghi đúng `alpha(n_signals)`, không ghi 0.** `import_swipes.py`
-và `check_ml_e2e.py` trước đây ghi cứng 0 vào cột đó. `ml/serve.py` tính lại α
+và `check_ml_e2e.py` trước đây ghi cứng 0 vào cột đó. `ml/steps/serve.py` tính lại α
 lúc phục vụ nên không có gì vỡ khi chạy, nhưng cột này là thứ các truy vấn
 thống kê của Chương 3 đọc tới — để 0 thì bảng α trong báo cáo toàn số 0 trong
 khi hệ thống thì không chạy bằng 0. Đã sửa ở cả ba chỗ.
@@ -1221,7 +1221,7 @@ lượng vào mọi điểm nên không đổi thứ tự — nó **không thể
 bằng cách đọc ra nguồn mẫu.
 
 Đã sửa: bỏ `nguoi.n_tin_hieu` khỏi ma trận (53 → 52 cột). `n_signals` vẫn
-làm đúng việc của nó ở chỗ khác — `ml/scoring.py` dùng nó làm hệ số trộn α.
+làm đúng việc của nó ở chỗ khác — `ml/core/scoring.py` dùng nó làm hệ số trộn α.
 
 Các đặc trưng `nguoi.*` còn lại cũng hằng theo người nhưng được giữ: chúng ở
 đó để **tương tác** với đặc trưng món, và biến thiên của chúng là biến thiên
@@ -1240,7 +1240,7 @@ hiện vẫn in một thứ tự duy nhất.
 
 #### Bảng dùng được
 
-`python -m ml.evaluate --dataset v1 --model gb-v1-1`, 5 fold chia theo người,
+`python -m ml.training.evaluate --dataset v1 --model gb-v1-1`, 5 fold chia theo người,
 2927 mẫu · 52 đặc trưng · 50 người:
 
 | phương án | nDCG@5 | nDCG@10 | P@5 | MAP | AUC | F1 |
@@ -1368,7 +1368,7 @@ vuốt 45 món nhưng chỉ 21 lượt là khẩu vị.
 
 #### Mẫu âm cũng không được lấy món F1 đã chặn
 
-`ml/serve.py` chạy F1 trước mọi phép chấm điểm, nên món bị chặn không bao giờ
+`ml/steps/serve.py` chạy F1 trước mọi phép chấm điểm, nên món bị chặn không bao giờ
 là ứng viên lúc phục vụ. Trước khi sửa, **82/880 mẫu âm (9,3%)** là món mà F1
 đã loại cho đúng người đó — mẫu âm *quá dễ*: người ăn thuần chay thì mọi món
 thịt đều là nhãn 0, đoán được mà không cần biết gì về khẩu vị. `build_dataset`
@@ -1475,7 +1475,7 @@ thứ nhất, `ml_models.feature_version` theo cái thứ hai, và
 sửa này chặn được cách hỏng tệ nhất, không chữa được gốc: với tín hiệu phủ
 45/771 món, mô hình học rằng **vùng đặc trưng chưa ai được hỏi là vùng bị
 chối**, vì mẫu âm ngẫu nhiên rút từ cả danh mục còn mẫu dương chỉ có ở bộ
-phiếu. `ml/build_dataset.py` có cờ `--neg-pool shown` đưa con số lên 30,6 %
+phiếu. `ml/training/build_dataset.py` có cờ `--neg-pool shown` đưa con số lên 30,6 %
 nhưng chỉ còn 221 mẫu âm thay vì 880, làm vỡ tính tỷ lệ mà mục 9 dựng ra để
 bảo vệ. Đó là đánh đổi chưa chốt, và mặc định vẫn là `catalogue`.
 
@@ -1483,17 +1483,17 @@ bảo vệ. Đó là đánh đổi chưa chốt, và mặc định vẫn là `ca
 
 | # | Việc | Trạng thái |
 |---|---|---|
-| 1 | Bộ lọc F1 đối chiếu `condition_rules` | **Xong** — `ml/f1_filter.py` |
-| 2 | Trích xuất đặc trưng phía server (Python) | **Xong** — `ml/features.py`, có kiểm chứng chéo |
-| 3 | Bộ dựng tập dữ liệu: 7 nguồn → `ml_training_samples` | **Xong** — `ml/build_dataset.py` |
-| 4 | Huấn luyện 3 thuật toán, ghi `ml_models` | **Xong** — `ml/train.py` |
-| 5 | So sánh 4 phương án đối chứng → `ml_evaluations` | **Xong** — `ml/evaluate.py` |
-| 6 | Phục vụ mô hình `is_active = 1` | **Xong** — `ml/serve.py` |
+| 1 | Bộ lọc F1 đối chiếu `condition_rules` | **Xong** — `ml/steps/f1_filter.py` |
+| 2 | Trích xuất đặc trưng phía server (Python) | **Xong** — `ml/core/features.py`, có kiểm chứng chéo |
+| 3 | Bộ dựng tập dữ liệu: 7 nguồn → `ml_training_samples` | **Xong** — `ml/training/build_dataset.py` |
+| 4 | Huấn luyện 3 thuật toán, ghi `ml_models` | **Xong** — `ml/training/train.py` |
+| 5 | So sánh 4 phương án đối chứng → `ml_evaluations` | **Xong** — `ml/training/evaluate.py` |
+| 6 | Phục vụ mô hình `is_active = 1` | **Xong** — `ml/steps/serve.py` |
 | 7 | Rocchio + cái túi đa chiều **5 pha** | **Xong** trong app Flutter |
 | 8 | Cơ chế 70-30 cấp ngày | **Xong**, có test |
 | 9 | Tính `foods.popularity_score` từ tín hiệu thật | **Xong** — `tools/data/update_popularity.py`, chờ dữ liệu |
 | 10 | Thu dữ liệu từ người dùng thật | Bộ công cụ **xong**; **dữ liệu thật chờ thu**. Tập **mô phỏng** đã nạp vào CSDL và cả đường ống đã chạy hết — xem §11.4–11.7 |
-| 11 | Hạn mức theo ngày từ nhật ký + thực đơn | **Xong** — `ml/daily_limits.py` |
+| 11 | Hạn mức theo ngày từ nhật ký + thực đơn | **Xong** — `ml/steps/daily_limits.py` |
 | 12 | Lý do bị F1 loại, ba bậc | **Xong** — `f1_filter.ly_do_loai` |
 | 13 | Thi hành ràng buộc mềm | **Xong** — `scoring.hinh_phat`; phạm vi `per_meal` **chưa có tầng nhận** |
 | 14 | Giải thích gợi ý bằng câu | **Xong** — `serve.dong_gop`, `serve.cau_giai_thich` |
@@ -1502,7 +1502,7 @@ bảo vệ. Đó là đánh đổi chưa chốt, và mặc định vẫn là `ca
 **Mục 1–9 và 11–15 đã xong về mã. Mục 10 là thứ duy nhất còn chặn**, và nó
 không phải việc lập trình: đường ống chạy đầy đủ nhưng trên 0 người dùng, nên
 mọi con số nó sinh ra hiện giờ là của dữ liệu giả. Chạy
-`python -m ml.build_dataset --version v1` lúc này trả về:
+`python -m ml.training.build_dataset --version v1` lúc này trả về:
 
 ```
 tổng                0
@@ -1518,17 +1518,17 @@ thì cùng câu lệnh đó trả về 2642 mẫu, `train.py` ghi 3 mô hình v�
 Toàn bộ phần Python nằm ở thư mục `ml/`, chạy theo thứ tự:
 
 ```
-ml/features.py  →  ml/build_dataset.py  →  ml/train.py  →  ml/evaluate.py
+ml/core/features.py  →  ml/training/build_dataset.py  →  ml/training/train.py  →  ml/training/evaluate.py
   (vector)          (ml_training_samples)   (ml_models)     (ml_evaluations)
                                                  │
                                                  ▼
-                                            ml/serve.py
+                                            ml/steps/serve.py
                                       (chấm điểm cho người dùng)
 
-ml/f1_filter.py  — tầng an toàn, chạy TRƯỚC mọi phép chấm điểm
-ml/rocchio.py    — hồ sơ Rocchio: dựng tập, đánh giá và phục vụ đều dùng
-ml/scoring.py    — công thức chấm điểm bốn giai đoạn, **một chỗ duy nhất**
-ml/dataset.py    — ghép ba khối đặc trưng thành ma trận đầu vào
+ml/steps/f1_filter.py  — tầng an toàn, chạy TRƯỚC mọi phép chấm điểm
+ml/core/rocchio.py    — hồ sơ Rocchio: dựng tập, đánh giá và phục vụ đều dùng
+ml/core/scoring.py    — công thức chấm điểm bốn giai đoạn, **một chỗ duy nhất**
+ml/core/dataset.py    — ghép ba khối đặc trưng thành ma trận đầu vào
 ```
 
 Hai công cụ dựng và kiểm dữ liệu mô phỏng nằm ngoài `ml/` vì chúng là công cụ
@@ -1544,12 +1544,12 @@ Và tầng HTTP, thứ biến `ml/` từ một thư viện thành một **dịch
 
 ```
 ml/api.py               10 endpoint nội bộ — đặc tả mục 8
-ml/time_vn.py            một đồng hồ duy nhất cho Python: Asia/Ho_Chi_Minh
+ml/core/time_vn.py            một đồng hồ duy nhất cho Python: Asia/Ho_Chi_Minh
 tools/run/run_ml_service.py  nối .env, sinh ML_INTERNAL_KEY, chạy uvicorn
 tools/smoke/smoke_ml_api.py   227 phép kiểm qua HTTP thật trên CSDL thật
 ```
 
-Trước `ml/api.py`, `ml/serve.py` chạy được từ dòng lệnh nhưng Backend viết
+Trước `ml/api.py`, `ml/steps/serve.py` chạy được từ dòng lệnh nhưng Backend viết
 bằng C# **không có đường nào gọi tới**. Đó là một trong hai mối nối còn thiếu
 giữa ba tầng, và nó chặn các đợt 4, 5, 6 của Backend — khảo sát khẩu vị, sinh
 thực đơn, gợi ý — chứ không phải việc thiếu endpoint công khai.
@@ -1616,13 +1616,13 @@ chỗ được khóa lại bằng một cơ chế riêng:
 | Hai bản | Rủi ro nếu lệch | Khóa bằng |
 |---|---|---|
 | Vector món: Dart ↔ Python | Huấn luyện trên một không gian, suy luận trên một không gian khác | `food_vector_parity_test.dart` — đối chiếu từng chiều |
-| Chấm điểm: đánh giá ↔ phục vụ | Con số báo cáo không nói về hệ thống đang chạy | Cả hai gọi `ml/scoring.py`, không bên nào tự cài |
+| Chấm điểm: đánh giá ↔ phục vụ | Con số báo cáo không nói về hệ thống đang chạy | Cả hai gọi `ml/core/scoring.py`, không bên nào tự cài |
 | Ghép hàng đặc trưng: huấn luyện ↔ suy luận | Mô hình nhận sai thứ tự cột | Cả hai gọi `dataset.dung_hang_dac_trung` |
-| Phiên bản đặc trưng: mô hình ↔ mã | Mô hình cũ được nạp với vector mới | `feature_version` kiểm ở 3 chỗ trong `ml/serve.py` |
+| Phiên bản đặc trưng: mô hình ↔ mã | Mô hình cũ được nạp với vector mới | `feature_version` kiểm ở 3 chỗ trong `ml/steps/serve.py` |
 
 ### 12.0.2 Tầng phục vụ hạ cấp **có công bố**
 
-`ml/serve.py` chọn giai đoạn theo `n_signals`, không theo mô hình nào đang
+`ml/steps/serve.py` chọn giai đoạn theo `n_signals`, không theo mô hình nào đang
 có. Khi giai đoạn đòi mô hình mà không dùng được, nó lùi về giai đoạn thấp
 hơn và **nói ra lý do** trong `KetQuaGoiY.canh_bao`:
 
@@ -1651,11 +1651,11 @@ CSDL (đầu vào + vector mong đợi), và `mobile/test/food_vector_parity_tes
 món**. Đã thử phủ định bằng cách làm lệch một chiều đi `1e-6`: bài kiểm đổ và
 chỉ ra đúng món nào, chiều nào.
 
-Ba cái bẫy gặp khi dịch, ghi ở đầu `ml/features.py`: `kcal` làm tròn khác nhau
+Ba cái bẫy gặp khi dịch, ghi ở đầu `ml/core/features.py`: `kcal` làm tròn khác nhau
 giữa Dart và Python; ba chiều macro là tỷ lệ **năng lượng** chứ không phải tỷ
 lệ gam; thứ tự sắp xếp tên nhóm món.
 
-Việc **6** đã xong ở `ml/serve.py` — xem §12.0.2. `ml/train.py --activate`
+Việc **6** đã xong ở `ml/steps/serve.py` — xem §12.0.2. `ml/training/train.py --activate`
 đặt `is_active = 1` và hạ cờ của mọi mô hình khác **trong cùng giao dịch**,
 còn `scaler_params` lưu đủ tham số để nạp lại mà không tính lại gì: tính lại
 trung bình và độ lệch trên dữ liệu mới là một lỗi âm thầm làm điểm số lệch
@@ -1668,7 +1668,7 @@ không chờ mã xong.
 
 ### 12.2 `popularity_score` — mốc so sánh từng suy biến
 
-Phát hiện khi chạy `ml/evaluate.py` lần đầu: **cả 318 món đều có
+Phát hiện khi chạy `ml/training/evaluate.py` lần đầu: **cả 318 món đều có
 `popularity_score = 0`**, vì cột này mới chỉ có `DEFAULT 0` mà chưa ai tính.
 Đo lại ngày 2026-12-02, ở danh mục 771 món: **vẫn là 771/771 món bằng 0** —
 việc thêm 453 món không chạm tới cột này.
@@ -1686,10 +1686,10 @@ Hậu quả nghiêm trọng hơn vẻ ngoài của nó. §10.1 đặt `popularit
 được thứ tự nào: mọi món hòa điểm, và `precision@5` thu được chỉ phản ánh
 **cách phá hòa**. Con số vẫn in ra bình thường — đó mới là chỗ nguy hiểm, vì
 nó biến câu hỏi nghiên cứu cốt lõi thành một phép so với nhiễu.
-`ml/evaluate.py` giờ phát hiện và ghi rõ *"phép so này CHƯA có hiệu lực"* thay
+`ml/training/evaluate.py` giờ phát hiện và ghi rõ *"phép so này CHƯA có hiệu lực"* thay
 vì in một con số trông có vẻ dùng được.
 
-`ml/popularity.py` tính nó bằng **chặn dưới khoảng tin cậy Wilson** trên tỷ
+`ml/steps/popularity.py` tính nó bằng **chặn dưới khoảng tin cậy Wilson** trên tỷ
 lệ người thích, đếm **người dùng phân biệt** chứ không đếm lượt:
 
     n_thấy(món)  = số người có bất kỳ tín hiệu nào về món
@@ -1727,7 +1727,7 @@ vào cả phương án đối chứng *và* đặc trưng `mon.do_pho_bien` củ
 Khi **phục vụ** thì không có rò rỉ: độ phổ biến tính từ quá khứ, dùng cho
 tương lai. Rò rỉ chỉ xuất hiện trong đánh giá ngoại tuyến, nơi "quá khứ" và
 "tương lai" bị cắt theo *người dùng* chứ không theo *thời gian*. Nên
-`ml/evaluate.py` **dựng lại độ phổ biến từ riêng các fold huấn luyện** cho
+`ml/training/evaluate.py` **dựng lại độ phổ biến từ riêng các fold huấn luyện** cho
 từng fold.
 
 Từ phiên bản đầu vào mô hình `v3`, nó **không còn phải ghi đè cột đặc trưng**,

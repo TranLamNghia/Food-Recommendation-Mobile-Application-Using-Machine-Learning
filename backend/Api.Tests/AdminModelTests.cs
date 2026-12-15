@@ -159,7 +159,7 @@ public class AdminModelTests
 
     /// <summary>
     /// A new model does not go live because training finished. It goes
-    /// live after `ml/evaluate.py` has something to say about it.
+    /// live after `ml/training/evaluate.py` has something to say about it.
     /// </summary>
     [Fact]
     public void A_trained_model_is_not_activated_unless_asked()

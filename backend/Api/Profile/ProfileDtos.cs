@@ -101,7 +101,7 @@ public static class Enums
     /// <summary>
     /// <c>foods.dish_role</c> — what part of a meal a dish plays, which is
     /// what makes two dishes interchangeable. <c>MEAL_STRUCTURE</c> in
-    /// <c>ml/menu_builder.py</c> fills a meal by role, and
+    /// <c>ml/steps/menu_builder.py</c> fills a meal by role, and
     /// <c>Api.Planning.MealStructure</c> mirrors which roles belong to which
     /// meal.
     ///

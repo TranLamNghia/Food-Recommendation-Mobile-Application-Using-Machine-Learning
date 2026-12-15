@@ -3,7 +3,7 @@
 
 Before this file, Step 4 existed in exactly one place: `menu_builder.dart`,
 675 lines of Dart running on `MockFoods`. That left the server unable to
-produce a meal plan at all — `ml/serve.py` scores foods (Step 3) and stops.
+produce a meal plan at all — `ml/steps/serve.py` scores foods (Step 3) and stops.
 Since the backend delegates Steps 3 and 4 to this service, the plan has to be
 assembled here.
 
@@ -62,10 +62,10 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Iterable, Mapping, Sequence
 
-from ml.features import FeatureSpace, Food
-from ml.f1_filter import SoftRule
-from ml.rocchio import PreferenceProfile
-from ml.scoring import blend, meal_penalty
+from ml.core.features import FeatureSpace, Food
+from ml.steps.f1_filter import SoftRule
+from ml.core.rocchio import PreferenceProfile
+from ml.core.scoring import blend, meal_penalty
 
 # ── The shape of a day ────────────────────────────────────────────────
 

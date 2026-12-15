@@ -529,7 +529,7 @@ Future<void> main(List<String> args) async {
       '${soups.items.length} soups');
   final lunch = await foods.search(mealType: 'lunch', pageSize: 100);
   // Lunch is `main` + `side_protein` required, `soup` + `dessert` optional.
-  // Copied from `MEAL_STRUCTURE` in `ml/menu_builder.py`, which is the one
+  // Copied from `MEAL_STRUCTURE` in `ml/steps/menu_builder.py`, which is the one
   // authority — the Dart structure in `data/recommender/menu_builder.dart`
   // cannot be read here because it still keys on Vietnamese category names
   // rather than `dish_role`, the drift this project has yet to close.

@@ -10,7 +10,7 @@ import 'preference_profile.dart';
 /// of **one specific dish**: `p_u[i] · vᵢ[i]`, that is, its own term in the
 /// numerator of the cosine.
 ///
-/// Mirrors `contributions` in `ml/serve.py`, and uses the same clause table,
+/// Mirrors `contributions` in `ml/steps/serve.py`, and uses the same clause table,
 /// so the sentence shown on the phone matches the one the server produces.
 ///
 /// ## Why the number was dropped
@@ -30,7 +30,7 @@ import 'preference_profile.dart';
 /// contribution, and negative contributions are excluded from this list.
 ///
 /// Note on language: the keys of [clauseByDimension] are the dimension
-/// labels, which are data shared with `ml/features.py`'s `FIXED_LABELS`, and
+/// labels, which are data shared with `ml/core/features.py`'s `FIXED_LABELS`, and
 /// the clauses are text shown on screen — so both stay in Vietnamese.
 class MatchReason {
   const MatchReason({

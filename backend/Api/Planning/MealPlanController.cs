@@ -586,7 +586,7 @@ public sealed class MealPlanController(
         }
 
         // The two sides should agree on energy to the rounding. They are NOT
-        // compared on protein, carbohydrate or fat: `ml/features.py` imputes
+        // compared on protein, carbohydrate or fat: `ml/core/features.py` imputes
         // a missing macronutrient from its category's median so that a food
         // can be scored at all, while this side sums the columns as they
         // stand. For a food with a NULL macro the two legitimately differ,

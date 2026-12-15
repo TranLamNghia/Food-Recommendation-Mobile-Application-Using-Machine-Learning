@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Step 4's database wiring — what `ml/serve.py` is to Step 3.
+"""Step 4's database wiring — what `ml/steps/serve.py` is to Step 3.
 
-`ml/menu_builder.py` is pure: foods, a profile and targets in, a plan out.
+`ml/steps/menu_builder.py` is pure: foods, a profile and targets in, a plan out.
 This file is what reads those out of MySQL and hands the result to
 `POST /plan`.
 
@@ -48,9 +48,9 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Mapping, Sequence
 
-from ml.f1_filter import conditions_for_user, daily_limit_rules, soft_rules
-from ml.features import FEATURE_VERSION, FeatureSpace, Food, load_foods
-from ml.menu_builder import (
+from ml.steps.f1_filter import conditions_for_user, daily_limit_rules, soft_rules
+from ml.core.features import FEATURE_VERSION, FeatureSpace, Food, load_foods
+from ml.steps.menu_builder import (
     MEAL_TYPES,
     DailyPlan,
     MenuBuilder,
@@ -58,7 +58,7 @@ from ml.menu_builder import (
     PlanItem,
     targets_from_limit_rows,
 )
-from ml.serve import load_preference_profile, recommend
+from ml.steps.serve import load_preference_profile, recommend
 
 #: Energy per gram, for turning a macro percentage into grams. Protein and
 #: carbohydrate 4 kcal/g, fat 9 — the Atwater factors the whole project uses.
@@ -264,7 +264,7 @@ def build_daily_plan(
     `exclude_food_ids` are the foods not to use — what the user has already
     eaten today, so the plan does not repeat a dish. It comes from the
     backend because the request is the backend's: this service could read
-    `food_diary` itself, and `ml/daily_limits.py` does, but then two callers
+    `food_diary` itself, and `ml/steps/daily_limits.py` does, but then two callers
     would disagree about what "today" means for a user in another time zone.
 
     `seed` makes the exploration group reproducible. `None` is a fresh plan
@@ -321,7 +321,7 @@ def build_daily_plan(
 
     conditions = conditions_for_user(cn, user_id)
     # The hard per-day thresholds are what phase 5 repairs against. Soft
-    # per-day rules are `ml/daily_limits.py`'s business, not Step 4's.
+    # per-day rules are `ml/steps/daily_limits.py`'s business, not Step 4's.
     day_targets: list[NutrientTarget] = targets_from_limit_rows(
         daily_limit_rules(cn, conditions, hard_only=True)
     )

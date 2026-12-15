@@ -63,13 +63,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ml.db import use_utf8, connect  # noqa: E402
-from ml.f1_filter import allowed_foods  # noqa: E402
-from ml.features import FEATURE_VERSION, FeatureSpace, Food, load_foods  # noqa: E402
-# `pick_deck` lives in `ml/survey.py` so that this form and the in-app
+from ml.core.db import use_utf8, connect  # noqa: E402
+from ml.steps.f1_filter import allowed_foods  # noqa: E402
+from ml.core.features import FEATURE_VERSION, FeatureSpace, Food, load_foods  # noqa: E402
+# `pick_deck` lives in `ml/steps/survey.py` so that this form and the in-app
 # deck of §7.4.1 come from ONE implementation. Re-exported here because
 # `tools/check/check_ml_e2e.py` imports it from this module.
-from ml.survey import pick_deck  # noqa: E402,F401
+from ml.steps.survey import pick_deck  # noqa: E402,F401
 
 SURVEY_DIR = ROOT / "data" / "survey"
 DECK_JSON = SURVEY_DIR / "survey_deck.json"

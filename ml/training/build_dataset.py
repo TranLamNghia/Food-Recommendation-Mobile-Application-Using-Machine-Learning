@@ -46,10 +46,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Iterable, Sequence
 
-from .db import connect, use_utf8
-from .f1_filter import conditions_for_user, exclusion_reasons
-from .features import FeatureSpace, Food, load_foods
-from .rocchio import build_profile, empty_profile
+from ml.core.db import connect, use_utf8
+from ml.steps.f1_filter import conditions_for_user, exclusion_reasons
+from ml.core.features import FeatureSpace, Food, load_foods
+from ml.core.rocchio import build_profile, empty_profile
 
 #: Label and weight per source. `feedback` is absent because its label is
 #: derived from the star rating — see `label_from_rating`.
@@ -304,7 +304,7 @@ def random_negatives(
 
     ## Negatives must not be drawn from foods F1 already blocks
 
-    `ml/serve.py` runs F1 before any scoring, so a blocked food is never a
+    `ml/steps/serve.py` runs F1 before any scoring, so a blocked food is never a
     candidate at serving time. Training on them trains on a distribution the
     model will never meet — and they are **far too easy** negatives: for a
     vegan every meat dish is label 0, predictable without knowing anything
@@ -564,7 +564,7 @@ def split_label(fold: int, n_folds: int) -> str:
 
     The `split` column records a default split so a quick training run has
     train/val/test ready without splitting anything itself. The
-    cross-validation in `ml/evaluate.py` rotates the folds and ignores this
+    cross-validation in `ml/training/evaluate.py` rotates the folds and ignores this
     column.
 
     With exactly 2 folds there is no room for `val`: split into train/test

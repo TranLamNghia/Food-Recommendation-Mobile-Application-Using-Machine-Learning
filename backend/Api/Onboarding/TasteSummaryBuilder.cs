@@ -26,7 +26,7 @@ public static class TasteAxis
 /// A food with no <c>sodium_mg</c> figure read as 0 becomes the blandest item
 /// in the catalogue, which would drag a mean down and could produce the
 /// opposite verdict — the same reasoning as the imputation note in
-/// <c>ml/features.py</c>, except that here the honest move is to leave the
+/// <c>ml/core/features.py</c>, except that here the honest move is to leave the
 /// food out of that one axis rather than invent a value.</para>
 /// </summary>
 /// <param name="CategoryName">

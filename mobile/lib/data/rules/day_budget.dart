@@ -1,4 +1,4 @@
-// OFFLINE: the Dart copy of step 1, held in parity with ml/daily_limits.py.
+// OFFLINE: the Dart copy of step 1, held in parity with ml/steps/daily_limits.py.
 import '../models/diary_day.dart';
 import '../models/food.dart';
 import 'evidence_level.dart';
@@ -6,7 +6,7 @@ import 'evidence_level.dart';
 /// A nutrient's allowance for **one day**, together with how much of today's
 /// has been used.
 ///
-/// Mirrors `DailyLimit` in `ml/daily_limits.py`. It differs from
+/// Mirrors `DailyLimit` in `ml/steps/daily_limits.py`. It differs from
 /// [NutrientTarget] in carrying **state**: a threshold is always 2 000 mg of
 /// sodium, while an allowance says how much is left today — and what is left
 /// depends on what the user has eaten, so it is something that has to be

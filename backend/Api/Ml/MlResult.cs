@@ -93,7 +93,7 @@ public enum MlFailureKind
     /// exactly the case §8.1 describes.
     ///
     /// <para>Note that a missing model alone does NOT produce this.
-    /// <c>ml/serve.py</c> falls back to Stage 1 by itself and still returns
+    /// <c>ml/steps/serve.py</c> falls back to Stage 1 by itself and still returns
     /// content-based scores with <c>200</c>; the header comment of
     /// <c>ml/api.py</c> measures the difference as 0.862 vs 0.694 nDCG@5. So
     /// seeing this often means something worse than "the model is

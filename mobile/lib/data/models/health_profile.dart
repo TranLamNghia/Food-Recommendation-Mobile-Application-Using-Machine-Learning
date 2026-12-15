@@ -149,7 +149,7 @@ class HealthProfile {
     return w / (m * m);
   }
 
-  // OFFLINE: step 1's BMR, held in parity with ml/daily_limits.py.
+  // OFFLINE: step 1's BMR, held in parity with ml/steps/daily_limits.py.
   /// The basal metabolic rate, by the Mifflin-St Jeor formula.
   double? get bmr {
     final h = heightCm;

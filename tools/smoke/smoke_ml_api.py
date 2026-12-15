@@ -37,8 +37,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import _env  # noqa: E402
 
-from ml.db import connect  # noqa: E402
-from ml.features import FEATURE_VERSION  # noqa: E402
+from ml.core.db import connect  # noqa: E402
+from ml.core.features import FEATURE_VERSION  # noqa: E402
 
 BASE = "http://127.0.0.1:8000"
 KEY_ENV = "ML_INTERNAL_KEY"

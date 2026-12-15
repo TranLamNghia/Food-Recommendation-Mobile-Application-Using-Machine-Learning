@@ -927,7 +927,7 @@ public class MlClientTests
         Assert.False(GenerationSource.IsValid("ml_based"));
         Assert.False(GenerationSource.IsValid(null));
 
-        // The three `ml/serve.py` actually emits (SOURCE_BY_STAGE).
+        // The three `ml/steps/serve.py` actually emits (SOURCE_BY_STAGE).
         Assert.True(GenerationSource.IsValid(GenerationSource.RuleBased));
         Assert.True(GenerationSource.IsValid(GenerationSource.ContentBased));
         Assert.True(GenerationSource.IsValid(GenerationSource.Hybrid));

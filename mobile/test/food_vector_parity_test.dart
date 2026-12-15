@@ -9,7 +9,7 @@ import 'package:nutrition_app/data/recommender/food_vector.dart';
 /// A cross-check: the Dart and the Python implementation have to produce
 /// **the same vector**.
 ///
-/// The machine learning model is trained with `ml/features.py` on the server,
+/// The machine learning model is trained with `ml/core/features.py` on the server,
 /// but at serving time the score is computed by `FoodVectorSpace` here. The
 /// two differing by even one dimension means the model learns in one space
 /// and infers in another — and **nothing reports an error**: the model still

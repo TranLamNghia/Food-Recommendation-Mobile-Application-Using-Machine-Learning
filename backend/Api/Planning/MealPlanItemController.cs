@@ -120,7 +120,7 @@ public sealed class MealPlanItemController(
             .ToDictionary(g => g.Key, g => g.First().Score);
 
         // Same role, and visible to this user. The role is what makes a dish
-        // interchangeable: `MEAL_STRUCTURE` in `ml/menu_builder.py` fills a
+        // interchangeable: `MEAL_STRUCTURE` in `ml/steps/menu_builder.py` fills a
         // meal by role, so a soup can only be replaced by a soup — otherwise
         // a lunch ends up with two mains and no vegetable.
         // `?? string.Empty` only to satisfy nullability: the row cannot be

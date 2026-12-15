@@ -1,4 +1,4 @@
-// OFFLINE: the Dart copy of step 4, held in parity with ml/menu_builder.py.
+// OFFLINE: the Dart copy of step 4, held in parity with ml/steps/menu_builder.py.
 import 'dart:math' as math;
 
 import '../models/food.dart';
@@ -31,7 +31,7 @@ class _MealShape {
 
 const _mealStructure = <MealType, _MealShape>{
   // Dessert and drink are optional only: a day with no fruit is still a
-  // day. See "Dessert and drink" in ml/menu_builder.py.
+  // day. See "Dessert and drink" in ml/steps/menu_builder.py.
   MealType.breakfast: _MealShape(
     required: ['Món chính'],
     optional: ['Món phụ', 'Đồ uống'],
@@ -252,7 +252,7 @@ class MenuBuilder {
     // before this phase existed: 16 of 500 plans over 10 %, worst 12.46 %,
     // every one of them over rather than short.
     //
-    // Mirrors `MenuBuilder._trim_energy` in `ml/menu_builder.py`. It has to
+    // Mirrors `MenuBuilder._trim_energy` in `ml/steps/menu_builder.py`. It has to
     // mirror it: `tools/check/check_step4_parity.py` compares the two builders'
     // plans to 1e-9, and until this existed the Python side dropped a
     // serving where this one kept it.

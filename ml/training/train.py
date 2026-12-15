@@ -61,17 +61,17 @@ from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
-from .dataset import (
+from ml.core.dataset import (
     LIKE_THRESHOLD,
     FeatureSet,
     load_feature_set,
     load_space,
     summary,
 )
-from .db import connect, use_utf8
-from .features import MODEL_INPUT_VERSION
+from ml.core.db import connect, use_utf8
+from ml.core.features import MODEL_INPUT_VERSION
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 ARTIFACT_DIR = ROOT / "ml" / "artifacts"
 
 #: Hyperparameters. Kept modest and fixed rather than grid-searched: at this
@@ -131,7 +131,7 @@ class TrainResult:
     feature_importance: dict[str, float]
     scaler_params: dict[str, Any]
     #: A few numbers for a quick look. The official figures are written to
-    #: `ml_evaluations` by `ml/evaluate.py`, alongside the four baselines.
+    #: `ml_evaluations` by `ml/training/evaluate.py`, alongside the four baselines.
     quick_metrics: dict[str, float]
 
 
