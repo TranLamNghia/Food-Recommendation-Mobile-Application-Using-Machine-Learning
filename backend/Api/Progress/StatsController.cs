@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Data;
 using Api.Http;
 using Api.Planning;
@@ -19,18 +20,12 @@ namespace Api.Progress;
 [ApiController]
 [Route("api/v1/stats")]
 [Authorize]
-public sealed class StatsController(AppDbContext db) : ControllerBase
+public sealed class StatsController(AppDbContext db) : ApiController
 {
     /// <summary>§7.9.1's ceiling: <c>to</c> at most 365 days after <c>from</c>.</summary>
     public const int MaxRangeDays = 365;
 
     private string? UserId => User.FindFirst("sub")?.Value;
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     [HttpGet("progress")]
     public async Task<IActionResult> Progress(

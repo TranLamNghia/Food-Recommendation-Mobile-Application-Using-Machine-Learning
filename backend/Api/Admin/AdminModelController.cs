@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Http;
 using Api.Ml;
 using Microsoft.AspNetCore.Authorization;
@@ -38,7 +39,7 @@ namespace Api.Admin;
 [Authorize]
 [AdminOnly]
 public sealed class AdminModelController(
-    IMlClient ml, ILogger<AdminModelController> log) : ControllerBase
+    IMlClient ml, ILogger<AdminModelController> log) : ApiController
 {
     /// <summary>
     /// §7.11.10 — rebuild <c>ml_training_samples</c> from every signal now
@@ -90,15 +91,10 @@ public sealed class AdminModelController(
     {
         if (string.IsNullOrWhiteSpace(req.DatasetVersion))
         {
-            return ApiProblem.Make(
-                400, ErrorCode.ValidationFailed,
-                "Dữ liệu gửi lên không hợp lệ", HttpContext.TraceIdentifier,
-                [new ApiError.FieldError
-                 {
-                     Field = "datasetVersion",
-                     Message = "Thiếu phiên bản tập huấn luyện. Gọi "
-                               + "POST /admin/models/dataset trước để tạo.",
-                 }]);
+            return Invalid(
+                "datasetVersion",
+                "Thiếu phiên bản tập huấn luyện. Gọi "
+                + "POST /admin/models/dataset trước để tạo.");
         }
 
         var result = await ml.TrainAsync(

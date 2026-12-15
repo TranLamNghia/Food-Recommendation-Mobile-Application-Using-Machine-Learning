@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Data;
 using Api.Entities;
 using Api.Http;
@@ -22,7 +23,7 @@ public sealed class PasswordController(
     AppDbContext db,
     TokenService tokens,
     ResetMailQueue mail,
-    ILogger<PasswordController> log) : ControllerBase
+    ILogger<PasswordController> log) : ApiController
 {
     /// <summary>§7.1.6: a code lives 15 minutes.</summary>
     public static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(15);
@@ -34,12 +35,6 @@ public sealed class PasswordController(
     public const string ResetPolicy = "reset-password";
 
     private const string Done = "Đã đổi mật khẩu. Hãy đăng nhập lại.";
-
-    private ObjectResult Fail(
-        int status, string code, string message,
-        List<ApiError.FieldError>? details = null)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier,
-                           details);
 
     // ── 7.1.5 Forgot password ────────────────────────────────────────────
 
@@ -127,7 +122,7 @@ public sealed class PasswordController(
         if (row is null || row.UsedAt is not null || row.ExpiresAt <= now
             || user is null || !user.IsActive)
         {
-            return Invalid();
+            return ResetTokenInvalid();
         }
 
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -145,7 +140,7 @@ public sealed class PasswordController(
         if (claimed == 0)
         {
             await tx.RollbackAsync();
-            return Invalid();
+            return ResetTokenInvalid();
         }
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.NewPassword);
@@ -158,7 +153,18 @@ public sealed class PasswordController(
         return Ok(new MessageResponse { Message = Done });
     }
 
-    private ObjectResult Invalid()
+    /// <summary>
+    /// The reset link is no good — wrong, expired, or already spent.
+    ///
+    /// <para>Renamed off the bare <c>Invalid()</c> it used to be. The base
+    /// class now carries <c>Invalid(field, message)</c> for a bad body
+    /// field, and two methods of the same name meaning different things in
+    /// the same type is how somebody later calls the wrong one. This is
+    /// not a field complaint: it deliberately will not say which of the
+    /// three went wrong, because telling an unauthenticated caller whether
+    /// a token merely expired is telling them the token existed.</para>
+    /// </summary>
+    private ObjectResult ResetTokenInvalid()
         => Fail(StatusCodes.Status400BadRequest, ErrorCode.ResetTokenInvalid,
                 "Mã đặt lại không đúng, đã hết hạn hoặc đã được dùng. Hãy "
                 + "gửi lại yêu cầu quên mật khẩu.");

@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Auth;
 using Api.Data;
 using Api.Http;
@@ -34,7 +35,7 @@ namespace Api.Admin;
 public sealed class AdminUserController(
     AppDbContext db,
     TokenService tokens,
-    ILogger<AdminUserController> log) : ControllerBase
+    ILogger<AdminUserController> log) : ApiController
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
@@ -44,15 +45,6 @@ public sealed class AdminUserController(
 
     /// <summary><c>users.role</c>'s ENUM.</summary>
     private static readonly string[] Roles = ["user", "admin"];
-
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     private string? CallerId => User.FindFirst("sub")?.Value;
 

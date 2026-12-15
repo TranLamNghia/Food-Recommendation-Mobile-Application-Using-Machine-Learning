@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Catalogue;
 using Api.Data;
 using Api.Entities;
@@ -43,19 +44,10 @@ namespace Api.Diary;
 public sealed class FoodDiaryController(
     AppDbContext db,
     IMlClient ml,
-    ILogger<FoodDiaryController> log) : ControllerBase
+    ILogger<FoodDiaryController> log) : ApiController
 {
     /// <summary>§7.7.1's ceiling on the range.</summary>
     public const int MaxRangeDays = 90;
-
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     /// <summary>
     /// A request that is well formed and refused by the state of the row —
@@ -140,7 +132,7 @@ public sealed class FoodDiaryController(
             .Select(g => new DiaryDayDto
             {
                 Date = g.Key,
-                TotalCaloriesKcal = Round2(
+                TotalCaloriesKcal = Figures.Round2(
                     g.Sum(r => view.Calories(r) ?? 0m)),
                 Entries = g.Select(view.Entry).ToList(),
             })
@@ -493,17 +485,17 @@ public sealed class FoodDiaryController(
 
         var consumed = new MacrosDto
         {
-            CaloriesKcal = Round2(Eaten("calories_kcal")),
-            ProteinG = Round2(Eaten("protein_g")),
-            CarbsG = Round2(Eaten("carbs_g")),
-            FatG = Round2(Eaten("fat_g")),
+            CaloriesKcal = Figures.Round2(Eaten("calories_kcal")),
+            ProteinG = Figures.Round2(Eaten("protein_g")),
+            CarbsG = Figures.Round2(Eaten("carbs_g")),
+            FatG = Figures.Round2(Eaten("fat_g")),
         };
 
         var byMeal = Enums.MealType
             .Select(meal => new MealEnergyDto
             {
                 MealType = meal,
-                CaloriesKcal = Round2(rows
+                CaloriesKcal = Figures.Round2(rows
                     .Where(r => r.MealType == meal)
                     .Sum(r => nutrition.TryGetValue(r.FoodId, out var n)
                         ? n.CaloriesKcal * r.PortionMultiplier
@@ -521,219 +513,28 @@ public sealed class FoodDiaryController(
             Consumed = consumed,
             Remaining = new MacrosDto
             {
-                CaloriesKcal = Round2(
+                CaloriesKcal = Figures.Round2(
                     targets.CaloriesKcal - consumed.CaloriesKcal),
-                ProteinG = Round2(targets.ProteinG - consumed.ProteinG),
-                CarbsG = Round2(targets.CarbsG - consumed.CarbsG),
-                FatG = Round2(targets.FatG - consumed.FatG),
+                ProteinG = Figures.Round2(targets.ProteinG - consumed.ProteinG),
+                CarbsG = Figures.Round2(targets.CarbsG - consumed.CarbsG),
+                FatG = Figures.Round2(targets.FatG - consumed.FatG),
             },
             ProgressPct = new ProgressPctDto
             {
-                Calories = Pct(consumed.CaloriesKcal, targets.CaloriesKcal),
-                Protein = Pct(consumed.ProteinG, targets.ProteinG),
-                Carbs = Pct(consumed.CarbsG, targets.CarbsG),
-                Fat = Pct(consumed.FatG, targets.FatG),
+                Calories = Figures.Pct(consumed.CaloriesKcal, targets.CaloriesKcal),
+                Protein = Figures.Pct(consumed.ProteinG, targets.ProteinG),
+                Carbs = Figures.Pct(consumed.CarbsG, targets.CarbsG),
+                Fat = Figures.Pct(consumed.FatG, targets.FatG),
             },
             ByMeal = byMeal,
-            Micronutrients = await MicronutrientsAsync(
+            Micronutrients = await DiarySummaryReader.MicronutrientsAsync(
+                db,
                 profile, day, rows, nutrition, ct),
-            PlanCompliance = await ComplianceAsync(uid, day, plan, ct),
-            ConditionLimits = await ConditionLimitsAsync(uid, day, ct),
+            PlanCompliance = await DiarySummaryReader.ComplianceAsync(db, uid, day, plan, ct),
+            ConditionLimits = await DiarySummaryReader.ConditionLimitsAsync(ml, log, uid, day, ct),
         });
     }
 
-    /// <summary>
-    /// The day's per-day thresholds, or <c>null</c> when the ML service
-    /// could not be asked.
-    ///
-    /// <para><b>A failure here does not fail the summary.</b> Everything
-    /// else in the answer is this backend's own arithmetic over
-    /// <c>food_diary</c>, and it is correct whether or not the thresholds
-    /// arrived. Returning <c>503</c> for the whole day because one figure is
-    /// missing would take away the figures that are not.</para>
-    ///
-    /// <para>But it returns <c>null</c>, never an empty list. Empty means
-    /// "no condition sets a threshold", and a screen can honestly show
-    /// nothing for it. <c>null</c> means nobody knows, and a screen showing
-    /// nothing for THAT would be telling a hypertensive user there is
-    /// nothing to watch.</para>
-    /// </summary>
-    private async Task<List<ConditionLimitDto>?> ConditionLimitsAsync(
-        string uid, DateOnly day, CancellationToken ct)
-    {
-        var answer = await ml.DailyLimitsAsync(
-            new MlDailyLimitsRequest
-            {
-                UserId = uid,
-                Date = day.ToString("yyyy-MM-dd"),
-            },
-            ct);
-
-        if (!answer.Ok)
-        {
-            log.LogWarning(
-                "The day summary of {Day} for {User} has no condition "
-                + "thresholds: {Detail}. The rest of the figures stand.",
-                day, uid, answer.Failure!.Detail);
-            return null;
-        }
-
-        return answer.Required.Limits
-            .Select(limit =>
-            {
-                var threshold = (decimal)limit.Threshold;
-                var eaten = (decimal)limit.Eaten;
-                var planned = (decimal)limit.Planned;
-                return new ConditionLimitDto
-                {
-                    Condition = limit.Condition,
-                    Nutrient = limit.Nutrient,
-                    Comparator = limit.Comparator,
-                    Threshold = Round2(threshold),
-                    Eaten = Round2(eaten),
-                    Planned = Round2(planned),
-                    // Not clamped. A negative figure is the screen's whole
-                    // reason to exist on a day the limit was passed.
-                    Remaining = Round2(threshold - eaten - planned),
-                    MissingServings =
-                        limit.MissingEaten + limit.MissingPlanned,
-                    IsHard = limit.IsHard,
-                    EvidenceLevel = limit.EvidenceLevel,
-                    Note = limit.Note,
-                };
-            })
-            .ToList();
-    }
-
-    /// <summary>
-    /// The <c>rda_reference.qualifier</c> read for a nutrient the source
-    /// splits: iron at 10 % bioavailability ("trung bình"), zinc at medium
-    /// absorption ("vừa"). See <see cref="MicronutrientsAsync"/>.
-    /// </summary>
-    internal static readonly string[] DefaultQualifiers =
-        ["bioavail_10pct", "absorb_medium"];
-
-    /// <summary>
-    /// Every nutrient with a recommended intake for this user, other than
-    /// the four already in <c>targets</c>.
-    ///
-    /// <para>The list is driven by <c>rda_reference</c> rather than by a
-    /// hard-coded set of micronutrients, so loading more of the source
-    /// document widens this screen without a code change.</para>
-    ///
-    /// <para><b>Iron and zinc are read at the middle of their axis.</b> The
-    /// source gives iron by dietary bioavailability (10 % and 15 %) and zinc
-    /// by absorption (low, medium, high) — two different axes, which is why
-    /// the schema keeps each label verbatim instead of ranking them. Which
-    /// row applies depends on how much meat, fish and vitamin C the user's
-    /// diet holds, and the app does not know that; the middle row of each
-    /// axis (<see cref="DefaultQualifiers"/>) is the assumption that is
-    /// least wrong in both directions. No figure is converted: each value
-    /// shown is one the document prints.</para>
-    /// </summary>
-    private async Task<List<MicronutrientDto>> MicronutrientsAsync(
-        HealthProfiles profile,
-        DateOnly day,
-        List<FoodDiary> rows,
-        Dictionary<string, FoodNutrition> nutrition,
-        CancellationToken ct)
-    {
-        // The age the user was on the day being summarised, not today: a
-        // summary of last year's diary belongs to last year's age band.
-        var age = NutritionTargets.Age(profile.DateOfBirth, day);
-
-        var reference = await db.RdaReference
-            .Where(r => (r.Qualifier == null
-                         // Enumerable.Contains named outright: C# 14 binds
-                         // `array.Contains` to the ReadOnlySpan overload,
-                         // which EF cannot translate (a 500 at run time).
-                         || Enumerable.Contains(DefaultQualifiers, r.Qualifier))
-                        && (r.Gender == profile.Gender || r.Gender == "all")
-                        && r.AgeMin <= age && age <= r.AgeMax)
-            .ToListAsync(ct);
-
-        var result = new List<MicronutrientDto>();
-        foreach (var group in reference.GroupBy(r => r.Nutrient))
-        {
-            var nutrient = group.Key;
-            if (NutrientAmounts.IsMacro(nutrient)
-                || !NutrientAmounts.Vocabulary.ContainsKey(nutrient))
-            {
-                continue;
-            }
-
-            // A sex-specific row wins over an `all` row covering the same
-            // age, which is how the source states the figures that differ
-            // between men and women.
-            var rda = group
-                .OrderBy(r => r.Gender == "all" ? 1 : 0)
-                .ThenBy(r => r.AgeMax - r.AgeMin)
-                .First();
-
-            var consumed = rows.Sum(r =>
-                nutrition.TryGetValue(r.FoodId, out var n)
-                    ? (NutrientAmounts.Of(nutrient, n) ?? 0m)
-                      * r.PortionMultiplier
-                    : 0m);
-
-            result.Add(new MicronutrientDto
-            {
-                Nutrient = nutrient,
-                NameVi = NutrientLabels.Name(nutrient),
-                Consumed = Round2(consumed),
-                Rda = rda.RdaValue,
-                Pct = Pct(consumed, rda.RdaValue),
-                Unit = rda.Unit,
-            });
-        }
-
-        return result
-            .OrderBy(m => m.Nutrient, StringComparer.Ordinal)
-            .ToList();
-    }
-
-    /// <summary>
-    /// §8.4's compliance figure, narrowed to one day: of the dishes the plan
-    /// suggested, how many have a diary line on the natural key.
-    /// </summary>
-    private async Task<PlanComplianceDto> ComplianceAsync(
-        string uid, DateOnly day, MealPlans? plan, CancellationToken ct)
-    {
-        if (plan is null)
-        {
-            return new PlanComplianceDto
-            {
-                SuggestedItems = 0,
-                EatenItems = 0,
-                CompliancePct = null,
-            };
-        }
-
-        var items = await db.MealPlanItems
-            .Where(i => i.MealPlanId == plan.Id)
-            .Select(i => new { i.MealType, i.FoodId })
-            .ToListAsync(ct);
-
-        var eatenKeys = await db.FoodDiary
-            .Where(d => d.UserId == uid && d.AteOn == day)
-            .Select(d => new { d.MealType, d.FoodId })
-            .ToListAsync(ct);
-
-        var eaten = eatenKeys
-            .Select(k => (k.MealType, k.FoodId))
-            .ToHashSet();
-
-        var hit = items.Count(i => eaten.Contains((i.MealType, i.FoodId)));
-
-        return new PlanComplianceDto
-        {
-            SuggestedItems = items.Count,
-            EatenItems = hit,
-            CompliancePct = items.Count == 0
-                ? null
-                : Round2(100m * hit / items.Count),
-        };
-    }
 
     // ── shared ───────────────────────────────────────────────────────────
 
@@ -814,13 +615,6 @@ public sealed class FoodDiaryController(
             + $"{nutrition.ServingSizeG * 5} gam (0,1 đến 5 suất của món "
             + "này)";
 
-    private static decimal Round2(decimal value)
-        => Math.Round(value, 2, MidpointRounding.AwayFromZero);
-
-    private static decimal Pct(decimal part, decimal whole)
-        => whole <= 0m
-            ? 0m
-            : Math.Round(100m * part / whole, 1, MidpointRounding.AwayFromZero);
 
     /// <summary>
     /// Everything the entries of a response need that is not on the row
@@ -903,7 +697,7 @@ public sealed class FoodDiaryController(
                 Food = MealPlanMapper.Brief(row.FoodId, cards),
                 MealType = row.MealType,
                 ServingSizeG = serving,
-                ActualCaloriesKcal = Round2(Calories(row) ?? 0m),
+                ActualCaloriesKcal = Figures.Round2(Calories(row) ?? 0m),
                 FromMealPlan = planned.Contains(
                     (row.AteOn, row.MealType, row.FoodId)),
                 HasFeedback = hasRating,

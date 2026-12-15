@@ -1,3 +1,4 @@
+using Api.Shared;
 using Api.Catalogue;
 using Api.Data;
 using Api.Entities;
@@ -36,20 +37,11 @@ namespace Api.Planning;
 public sealed class MealPlanItemController(
     AppDbContext db,
     IMlClient ml,
-    ILogger<MealPlanItemController> log) : ControllerBase
+    ILogger<MealPlanItemController> log) : ApiController
 {
     /// <summary>§7.6.4's defaults.</summary>
     public const int AlternativesDefaultLimit = 10;
     public const int AlternativesMaxLimit = 30;
-
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     private string? UserId => User.FindFirst("sub")?.Value;
 

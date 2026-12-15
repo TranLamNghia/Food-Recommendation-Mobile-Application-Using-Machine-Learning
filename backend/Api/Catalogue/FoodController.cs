@@ -1,3 +1,5 @@
+using Api.Nutrition;
+using Api.Shared;
 using Api.Data;
 using Api.Entities;
 using Api.Http;
@@ -42,19 +44,10 @@ namespace Api.Catalogue;
 public sealed class FoodController(
     AppDbContext db,
     IMlClient ml,
-    ILogger<FoodController> log) : ControllerBase
+    ILogger<FoodController> log) : ApiController
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
-
-    private ObjectResult Fail(int status, string code, string message)
-        => ApiProblem.Make(status, code, message, HttpContext.TraceIdentifier);
-
-    private ObjectResult Invalid(string field, string message)
-        => ApiProblem.Make(
-            400, ErrorCode.ValidationFailed, "Dữ liệu gửi lên không hợp lệ",
-            HttpContext.TraceIdentifier,
-            [new ApiError.FieldError { Field = field, Message = message }]);
 
     private string? UserId => User.FindFirst("sub")?.Value;
 
@@ -553,14 +546,14 @@ public sealed class FoodController(
             Id = Guid.NewGuid().ToString(),
             FoodId = food.Id,
             ServingSizeG = (ushort)req.ServingSizeG!.Value,
-            CaloriesKcal = Round2(n.Calories!.Value),
-            ProteinG = Round2(n.ProteinG ?? 0m),
-            CarbsG = Round2(n.CarbsG ?? 0m),
-            FatG = Round2(n.FatG ?? 0m),
-            FiberG = Round2(n.FiberG),
-            SugarG = Round2(n.SugarG),
-            SodiumMg = Round2(n.SodiumMg),
-            PurineMg = Round2(n.PurineMg),
+            CaloriesKcal = Figures.Round2(n.Calories!.Value),
+            ProteinG = Figures.Round2(n.ProteinG ?? 0m),
+            CarbsG = Figures.Round2(n.CarbsG ?? 0m),
+            FatG = Figures.Round2(n.FatG ?? 0m),
+            FiberG = Figures.Round2(n.FiberG),
+            SugarG = Figures.Round2(n.SugarG),
+            SodiumMg = Figures.Round2(n.SodiumMg),
+            PurineMg = Figures.Round2(n.PurineMg),
             UpdatedAt = now,
         });
         foreach (var tag in tagIds)
@@ -575,11 +568,6 @@ public sealed class FoodController(
         return problem ?? StatusCode(StatusCodes.Status201Created, body);
     }
 
-    private static decimal Round2(decimal v)
-        => Math.Round(v, 2, MidpointRounding.AwayFromZero);
-
-    private static decimal? Round2(decimal? v)
-        => v is { } x ? Round2(x) : null;
 
     // ── Bookmark a dish, or ask for it not to be suggested ───────────────
 
