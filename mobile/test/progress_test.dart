@@ -416,9 +416,15 @@ void main() {
       expect(find.text('Tuân thủ thực đơn · 30 ngày'), findsOneWidget);
     });
 
-    /// The stage is the one the server used, not one derived from the
-    /// signals this device happens to know about.
-    testWidgets('the stage comes from the plan the server built', (
+    /// A plan from the server, and nothing eaten from it yet.
+    ///
+    /// This used to also pin which STAGE the card named, because the card
+    /// once derived it from the signals this device happened to know about
+    /// rather than from the plan the server actually built. The card no
+    /// longer names a stage at all — the whole explanation was dropped as
+    /// something written for a developer, not a user — so what is left to
+    /// check is the figure a reader does care about.
+    testWidgets('a day with no report yet shows a dash, not zero', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1080, 6000);
@@ -473,23 +479,14 @@ void main() {
       await tester.pumpWidget(_app(session, const ProgressScreen()));
       await tester.pumpAndSettle();
 
-      expect(session.mlBlendFactor, 0);
-      expect(
-        find.text('Giai đoạn 2 — mô hình học máy có giám sát'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Giai đoạn 1 — chấm điểm theo độ tương đồng nội dung'),
-        findsNothing,
-      );
-      // And the local α is labelled as the estimate it is.
-      expect(
-        find.textContaining('ước lượng trên máy này'),
-        findsOneWidget,
-      );
       // Nothing to report yet, so a dash rather than 0 %, which would read
       // as "ate none of it".
       expect(find.text('—'), findsWidgets);
+
+      // And nothing of the old stage explanation survives.
+      expect(find.textContaining('Giai đoạn'), findsNothing);
+      expect(find.textContaining('ước lượng trên máy này'), findsNothing);
+      expect(find.textContaining('Hệ số trộn'), findsNothing);
     });
   });
 }

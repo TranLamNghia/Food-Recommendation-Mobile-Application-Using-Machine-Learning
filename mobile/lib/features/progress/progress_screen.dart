@@ -119,11 +119,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 },
               ),
               const SizedBox(height: 14),
-              _LearningCard(
-                session: session,
-                report: _report,
-                days: _days,
-              ),
+              _LearningCard(session: session, report: _report, days: _days),
               const SizedBox(height: 14),
               _TasteCard(session: session),
             ],
@@ -281,77 +277,11 @@ class _LearningCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final alpha = session.mlBlendFactor;
-    final signals = session.signalCount;
-
-    // The stage the SERVER used, when there is a plan from it. `alpha` on
-    // this side is an estimate from the signals this device knows about —
-    // good enough for a progress bar, not good enough to name the stage.
-    final stage = switch (session.todayPlan?.generationSource) {
-      'rule_based' => 'Giai đoạn 0 — chấm điểm theo quy tắc dinh dưỡng',
-      'content_based' => 'Giai đoạn 1 — chấm điểm theo độ tương đồng nội dung',
-      'hybrid' => 'Đang chuyển tiếp giữa hai giai đoạn',
-      'ml' => 'Giai đoạn 2 — mô hình học máy có giám sát',
-      // No plan from the server yet: fall back to the local estimate, and
-      // the line below says it is one.
-      _ => switch (alpha) {
-        0 => 'Giai đoạn 1 — chấm điểm theo độ tương đồng nội dung',
-        1 => 'Giai đoạn 2 — mô hình học máy có giám sát',
-        _ => 'Đang chuyển tiếp giữa hai giai đoạn',
-      },
-    };
-    final stageFromServer = session.todayPlan?.generationSource != null;
-
     return _Card(
-      title: 'Hệ thống đã hiểu bạn tới đâu',
+      title: 'Bạn đã làm được gì',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            stage,
-            style: const TextStyle(
-              fontSize: 14.5,
-              height: 1.4,
-              color: AppColors.textPrimary,
-              fontVariations: [FontVariation('wght', 700)],
-            ),
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: alpha,
-              minHeight: 7,
-              backgroundColor: AppColors.surfaceMuted,
-              valueColor: const AlwaysStoppedAnimation(AppColors.accentInk),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            stageFromServer
-                ? 'Hệ số trộn α ≈ ${alpha.toStringAsFixed(2)} (ước lượng trên '
-                      'máy này) · đã thu $signals tín hiệu'
-                : 'Hệ số trộn α ≈ ${alpha.toStringAsFixed(2)} · đã thu '
-                      '$signals tín hiệu · giai đoạn ước lượng, chưa có thực '
-                      'đơn nào từ máy chủ',
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'Điểm gợi ý hiện là kết hợp có trọng số giữa mô hình học máy và '
-            'độ tương đồng với hồ sơ sở thích. Càng nhiều tín hiệu, phần học '
-            'máy càng chiếm ưu thế — chuyển dần chứ không nhảy đột ngột, để '
-            'thực đơn không thay đổi bất thường.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const Divider(height: 26),
           // §7.9.1's `avgCompliancePct`, not a figure computed here: the
           // same number under the same name has to mean the same thing on
           // both sides. `—` while the report is still loading, rather than
