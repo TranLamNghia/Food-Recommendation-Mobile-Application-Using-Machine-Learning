@@ -54,6 +54,20 @@ _checks = 0
 _skipped: list[str] = []
 
 
+def deviation_of(plan: dict | None) -> float:
+    """`calorieDeviationPct`, with a missing one treated as far too big.
+
+    Written out because `plan.get("calorieDeviationPct") or 999` is wrong
+    in exactly the case the system is trying hardest to reach: **0.0 is
+    falsy in Python**, so a plan that hit its energy target perfectly fell
+    through to 999 and failed the check. It fired once in roughly twenty
+    runs, which is the worst frequency — often enough to waste an
+    afternoon, rare enough to be blamed on whatever was changed that day.
+    """
+    value = (plan or {}).get("calorieDeviationPct")
+    return 999.0 if value is None else abs(float(value))
+
+
 def call(method: str, path: str, body=None, token: str | None = None):
     """Call the API; returns `(HTTP status, JSON-decoded body or None)`."""
     url = _base + path
@@ -1415,7 +1429,7 @@ def run(args: argparse.Namespace, email: str) -> int:
               len(food_ids) == len(set(food_ids)),
               f"{len(food_ids) - len(set(food_ids))} repeats")
         check("the energy deviation is inside the 10 % commitment",
-              abs(plan.get("calorieDeviationPct") or 999) <= 10,
+              deviation_of(plan) <= 10,
               f"got {plan.get('calorieDeviationPct')} %")
         equals("and withinTolerance agrees", plan.get("withinTolerance"),
                True)
@@ -2385,7 +2399,7 @@ def run(args: argparse.Namespace, email: str) -> int:
         check(
             "and it is still measured against the day's own target, within "
             "the ±10 % the proposal commits to",
-            abs(partial.get("calorieDeviationPct") or 999) <= 10,
+            deviation_of(partial) <= 10,
             f"got {partial.get('calorieDeviationPct')} %",
         )
         check(
@@ -2472,7 +2486,7 @@ def run(args: argparse.Namespace, email: str) -> int:
             check(
                 "still inside the 10 % commitment, so losing a dish cost "
                 "accuracy and not the guarantee",
-                abs((after or {}).get("calorieDeviationPct") or 999) <= 10,
+                deviation_of(after) <= 10,
                 f"got {(after or {}).get('calorieDeviationPct')} %",
             )
 
