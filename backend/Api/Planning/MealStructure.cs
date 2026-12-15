@@ -2,7 +2,7 @@ namespace Api.Planning;
 
 /// <summary>
 /// Which dish roles belong to which meal — a mirror of
-/// <c>MEAL_STRUCTURE</c> in <c>ml/menu_builder.py</c>.
+/// <c>MEAL_STRUCTURE</c> in <c>ml/steps/menu_builder.py</c>.
 ///
 /// <para><b>Why a copy exists at all.</b> §7.5.1's <c>mealType</c> filter
 /// asks for "only dishes that fit this meal", and answering it in SQL needs
@@ -115,7 +115,7 @@ public static class MealStructure
 
     /// <summary>
     /// The four meals in the order they are eaten — <c>MEAL_TYPES</c> of
-    /// <c>ml/menu_builder.py</c>, which is in that same order.
+    /// <c>ml/steps/menu_builder.py</c>, which is in that same order.
     /// </summary>
     public static readonly IReadOnlyList<string> MealOrder =
         ["breakfast", "lunch", "dinner", "snack"];

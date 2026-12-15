@@ -154,7 +154,7 @@ public sealed class MeResponse
     /// <para><c>cold</c> when there is no row yet: stage 0 is the state of
     /// someone who has given no signal, not a state of missing data.
     /// Returning <c>null</c> here would force the frontend to guess, and it
-    /// would guess differently from <c>ml/serve.py</c>.</para>
+    /// would guess differently from <c>ml/steps/serve.py</c>.</para>
     /// </summary>
     public string PreferenceStage { get; init; } = "cold";
 

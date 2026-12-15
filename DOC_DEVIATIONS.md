@@ -56,7 +56,7 @@ Sáu endpoint nội bộ thêm so với I1–I4 của §6:
 | `POST /candidates/count` | Đếm món còn lại cho màn lọc dần |
 | `POST /foods/safety` | Kết luận an toàn + lý do loại, cho §7.5.1 và §7.5.2 |
 | `POST /condition-rules/preview` | Thử một quy tắc bệnh lý **chưa lưu**: áp nó vào danh mục trong một transaction rồi `ROLLBACK`, trả về số món còn lại theo từng vai trò và những vai trò bắt buộc đã cạn. Có vì `PUT /admin/condition-rules/{id}` (§7.11.8) phải đo trước khi lưu, và phép đo đó là ba câu SQL đọc `condition_rules` — đúng bộ lọc F1. Viết lại bằng C# sẽ là bản thứ hai của bộ lọc an toàn, bản không có gì đối chiếu, nên phép thử chạy bằng chính bộ lọc thật |
-| `POST /daily-limits` | Ngưỡng **theo ngày** của một người trong một ngày, kèm đã dùng bao nhiêu. Có để backend **không** thành nơi thứ tư đọc `condition_rules`: `severity_min`, ranh giới cứng/mềm và luật thiếu số liệu đều đã cài trong `ml/daily_limits.py`, bản thứ hai bằng C# sẽ là bản không có gì đối chiếu. Nó **không lọc và không từ chối gì** — ngưỡng theo ngày không loại được món nào, một món mặn vẫn được nếu cả ngày vẫn dưới vạch |
+| `POST /daily-limits` | Ngưỡng **theo ngày** của một người trong một ngày, kèm đã dùng bao nhiêu. Có để backend **không** thành nơi thứ tư đọc `condition_rules`: `severity_min`, ranh giới cứng/mềm và luật thiếu số liệu đều đã cài trong `ml/steps/daily_limits.py`, bản thứ hai bằng C# sẽ là bản không có gì đối chiếu. Nó **không lọc và không từ chối gì** — ngưỡng theo ngày không loại được món nào, một món mặn vẫn được nếu cả ngày vẫn dưới vạch |
 
 ---
 
@@ -132,7 +132,7 @@ thêm vào §4).
   món vừa tạo. Màn chi tiết hỏi lại khi mở.
 - **`ownerId` có ở cả §7.5.2**, không chỉ ở response của §7.5.3: `null` với
   món danh mục chung.
-- **Món riêng không tham gia dựng không gian đặc trưng.** `ml/features.py`
+- **Món riêng không tham gia dựng không gian đặc trưng.** `ml/core/features.py`
   tính min–max, danh sách nhóm món (one-hot) và trung vị điền số liệu thiếu
   **chỉ từ danh mục chung**. Trước đây `load_foods` nạp cả món riêng của mọi
   người vào cùng phép tính: một món 4000 kcal của một người sẽ kéo chiều năng
@@ -382,7 +382,7 @@ Ba khoảng hở **dữ liệu**, không phải mã:
    chiều (thiếu nhãn, và nhãn không nguyên liệu nào giải thích).
 3. **46 món tráng miệng / đồ uống — đã đóng.** Thêm làm suất **tùy chọn**:
    `drink` ở bữa sáng, `dessert` ở bữa trưa và bữa tối; không bao giờ bắt
-   buộc. Sửa cả ba bản: `ml/menu_builder.py`, `menu_builder.dart`,
+   buộc. Sửa cả ba bản: `ml/steps/menu_builder.py`, `menu_builder.dart`,
    `MealStructure.cs`. Hệ quả lên §7.5.1: `mealType=lunch|dinner` nay trả cả
    món tráng miệng, `mealType=breakfast` cả đồ uống. Đo trên 18 mức năng
    lượng 1300–3000 kcal: đồ uống vào 9/18 bữa sáng, tráng miệng vào 9/18 bữa
@@ -600,7 +600,7 @@ Ba khoảng hở **dữ liệu**, không phải mã:
    `foods.popularity_score` bằng **0 cho cả 771 món** (cũ và mới như nhau).
    Tôi đã ghi rằng vì vậy biến thể `popularity` — mốc mà §10.1 đặt ra là
    **phải** vượt qua — đang xếp hạng trên toàn số 0, nên nDCG@5 0,694 của nó
-   là so với nhiễu. **Không phải.** `ml/evaluate.py:358` không bao giờ đọc
+   là so với nhiễu. **Không phải.** `ml/training/evaluate.py:358` không bao giờ đọc
    `foods.popularity_score`; nó dựng lại popularity từ **chỉ các fold huấn
    luyện** bằng `popularity.from_samples`, đúng như docstring của hàm đó nói
    ("carry no information from the test fold — which is the whole point").
@@ -620,10 +620,10 @@ Ba khoảng hở **dữ liệu**, không phải mã:
 8. **Bốn con số trích dẫn CỐ TÌNH chưa cập nhật, vì chúng phụ thuộc khối
    lượng suất.** Đợt này đã sửa các con số *không* phụ thuộc năng lượng: độ
    phủ purin (`262/339` → **`611/771`**, và `77/339` → **`160/771`**) ở
-   `ml/api.py`, `ml/daily_limits.py` (4 chỗ), `ml/f1_filter.py`,
-   `ml/menu_builder.py`, `tools/check/check_ml.py`, `tools/check/check_step4.py`,
+   `ml/api.py`, `ml/steps/daily_limits.py` (4 chỗ), `ml/steps/f1_filter.py`,
+   `ml/steps/menu_builder.py`, `tools/check/check_ml.py`, `tools/check/check_step4.py`,
    `tools/check/check_ml_e2e.py` và bốn tệp Dart; số món không cay (`307/339` →
-   **`584/771`**) ở `ml/survey.py`, `tools/data/make_survey_deck.py`,
+   **`584/771`**) ở `ml/steps/survey.py`, `tools/data/make_survey_deck.py`,
    `SurveyController.cs`; số món tráng miệng/đồ uống (`46/339` →
    **`133/771`**) ở `food.dart`; cỡ danh mục trong `dish_look.dart`,
    `food_api.dart`, `food_brief.dart`, `session.dart`,
@@ -633,8 +633,8 @@ Ba khoảng hở **dữ liệu**, không phải mã:
 
    | chỗ | vì sao hoãn |
    |---|---|
-   | `ml/features.py:115` | Là phép đo **trên danh mục cũ** để biện minh một thay đổi trong quá khứ (công thức v1 `sugar/carbs` làm 28 món kẹp ở 1,000). Đổi thành 771 sẽ là viết lại lịch sử |
-   | `ml/features.py:126` | Mô tả trạng thái hiện tại, nhưng các ví dụ (`trứng luộc 0,048`, `nước ép lựu 1,000`) đo theo `sugar_density`, mà đỉnh thang đang do `Chè hạt sen` sai khối lượng suất định nghĩa. Đo lại bây giờ sẽ phải đo lại lần nữa |
+   | `ml/core/features.py:115` | Là phép đo **trên danh mục cũ** để biện minh một thay đổi trong quá khứ (công thức v1 `sugar/carbs` làm 28 món kẹp ở 1,000). Đổi thành 771 sẽ là viết lại lịch sử |
+   | `ml/core/features.py:126` | Mô tả trạng thái hiện tại, nhưng các ví dụ (`trứng luộc 0,048`, `nước ép lựu 1,000`) đo theo `sugar_density`, mà đỉnh thang đang do `Chè hạt sen` sai khối lượng suất định nghĩa. Đo lại bây giờ sẽ phải đo lại lần nữa |
    | `mobile/.../food.dart:155,163` | Bản sao Dart của hai dòng trên; phải đổi cùng lúc nếu không thì lệch nhau |
    | `mobile/test/nutrient_target_test.dart:51` | "200 g là khẩu phần phổ biến nhất (48/339)" — hiện là 57/771, nhưng đây đúng là con số một đợt sửa khối lượng suất sẽ làm đổi |
 
@@ -662,7 +662,7 @@ Ba khoảng hở **dữ liệu**, không phải mã:
     §7.6 vẫn trả về và app trước đây không đọc; α cục bộ còn lại chỉ là
     *ước lượng* và được dán nhãn đúng như vậy trên màn hình, vì API không
     mang α. Hai ngưỡng thành `AppSession.alphaSignalsMin/Max` để đọc đối
-    chiếu với `ml/rocchio.py`.
+    chiếu với `ml/core/rocchio.py`.
 
     **Không nâng α thật lên API.** Thêm `alpha` vào response của §7.6 là
     đổi đặc tả; nếu muốn app hiện đúng α của máy chủ thì đó là việc cần
@@ -1003,7 +1003,7 @@ Con số đáng nói là cái cuối: **đọc tệp mô hình chỉ tốn 52 ms
 phần còn lại là import Python.
 
 Và chỗ bất ngờ: `sklearn` **không được import ở đâu trên đường phục vụ**.
-`ml/api.py` không import nó, `ml/serve.py` cũng không — chỉ `train.py` và
+`ml/api.py` không import nó, `ml/steps/serve.py` cũng không — chỉ `train.py` và
 `evaluate.py` có, mà API không bao giờ chạm tới. Nó chui vào tiến trình khi
 `joblib.load` giải nén mô hình, vì bản pickle gọi tên các lớp của sklearn.
 
@@ -1027,7 +1027,7 @@ thật, lặp đi lặp lại**.
    cần mô hình nào — nên một dịch vụ từ chối khởi động vì thiếu mô hình sẽ
    làm hỏng đường sinh thực đơn cho đúng những người ít cần nó nhất. CSDL
    chưa kịp lên cũng vậy: in ra rồi phục vụ tiếp.
-2. `ml/serve.py` giữ mô hình giữa các lời gọi, **khóa theo `(id,
+2. `ml/steps/serve.py` giữ mô hình giữa các lời gọi, **khóa theo `(id,
    artifact_path)`** đọc lại từ CSDL mỗi lần.
 
 Khóa là phần quan trọng. `is_active` **di chuyển**: quản trị viên huấn
@@ -1237,7 +1237,7 @@ Một điểm đáng viết vào chương thiết kế chứ không chỉ sửa 
 là mọi tín hiệu ML đều mềm — nhãn 0.0 chỉ hạ điểm và món vẫn đủ điều kiện —
 nên món người dùng đã từ chối sẽ quay lại ngay khi nhóm vai trò của nó cạn
 (`side_protein` có lúc chỉ còn 2 món). Nhưng nó **không** đi vào tập huấn
-luyện: `ml/build_dataset.py` gọi bộ lọc với `public_only=True` và **không có
+luyện: `ml/training/build_dataset.py` gọi bộ lọc với `public_only=True` và **không có
 `user_id`**, nên sở thích riêng của một người không chạm tới mô hình chung —
 và `ml_training_samples.source` vẫn đúng **5 giá trị** như chương 3 ghi.
 

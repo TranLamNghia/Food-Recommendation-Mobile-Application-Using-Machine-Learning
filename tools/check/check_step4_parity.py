@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Cross-check the two Step 4 implementations — Python and Dart.
 
-Why it is needed. `ml/menu_builder.py` is a port of
+Why it is needed. `ml/steps/menu_builder.py` is a port of
 `mobile/lib/data/recommender/menu_builder.dart`, and the Dart one stays: it is
 the app's fallback when the ML service cannot be reached. Two implementations
 of the same five phases is exactly the situation `tools/check/check_be_parity.py`
@@ -76,15 +76,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ml.db import connect, use_utf8  # noqa: E402
-from ml.features import FeatureSpace, load_foods  # noqa: E402
-from ml.menu_builder import (  # noqa: E402
+from ml.core.db import connect, use_utf8  # noqa: E402
+from ml.core.features import FeatureSpace, load_foods  # noqa: E402
+from ml.steps.menu_builder import (  # noqa: E402
     MEAL_STRUCTURE,
     ROLE_FROM_DART,
     MenuBuilder,
     NutrientTarget,
 )
-from ml.rocchio import PreferenceProfile  # noqa: E402
+from ml.core.rocchio import PreferenceProfile  # noqa: E402
 
 FIXTURE = ROOT / "mobile" / "test" / "fixtures" / "step4_parity.json"
 DART_TEST = "test/step4_parity_test.dart"

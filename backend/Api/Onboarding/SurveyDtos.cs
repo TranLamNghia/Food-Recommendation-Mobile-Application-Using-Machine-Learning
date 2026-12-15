@@ -46,7 +46,7 @@ public sealed class SurveySwipeDto
     ///
     /// <para><c>unknown</c> ("chưa từng ăn") is stored like the rest but
     /// carries no taste information, so it does not count towards
-    /// <c>minRequired</c> and <c>ml/rocchio.py</c> leaves it out of the
+    /// <c>minRequired</c> and <c>ml/core/rocchio.py</c> leaves it out of the
     /// vector. Dropping it instead would lose the fact that the user was
     /// asked at all.</para>
     /// </summary>

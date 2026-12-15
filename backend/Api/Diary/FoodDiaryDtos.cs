@@ -197,7 +197,7 @@ public sealed class DiarySummaryResponse
 /// <para>Read from the ML service, which is the one place
 /// <c>condition_rules</c> is interpreted — <c>severity_min</c>, the
 /// hard/soft split and the missing-measurement rule all live in
-/// <c>ml/daily_limits.py</c>. Computing it here would be a second
+/// <c>ml/steps/daily_limits.py</c>. Computing it here would be a second
 /// implementation of all three.</para>
 /// </summary>
 public sealed class ConditionLimitDto

@@ -43,8 +43,8 @@ enum ExclusionTier {
 
 /// One reason a dish was dropped.
 ///
-/// Mirrors `ExclusionReason` in `ml/f1_filter.py` plus `LimitExceedance` in
-/// `ml/daily_limits.py` — two sources, one type, because the interface lists
+/// Mirrors `ExclusionReason` in `ml/steps/f1_filter.py` plus `LimitExceedance` in
+/// `ml/steps/daily_limits.py` — two sources, one type, because the interface lists
 /// them side by side.
 class ExclusionReason {
   const ExclusionReason({

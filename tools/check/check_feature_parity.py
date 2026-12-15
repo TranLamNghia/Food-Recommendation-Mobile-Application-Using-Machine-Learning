@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Cross-check the two feature extractors — the Python one and the Dart one.
 
-Why it is needed. The model is trained with `ml/features.py` but runs for real
+Why it is needed. The model is trained with `ml/core/features.py` but runs for real
 through `mobile/lib/data/recommender/food_vector.dart`. If the two drift by a
 single dimension, the model learns in one space and infers in another. **That
 defect never reports itself**: the model still runs, still returns scores, the
@@ -42,8 +42,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ml.db import use_utf8, connect  # noqa: E402
-from ml.features import FeatureSpace, load_foods  # noqa: E402
+from ml.core.db import use_utf8, connect  # noqa: E402
+from ml.core.features import FeatureSpace, load_foods  # noqa: E402
 
 FIXTURE = ROOT / "mobile" / "test" / "fixtures" / "food_vector_parity.json"
 DART_TEST = "test/food_vector_parity_test.dart"

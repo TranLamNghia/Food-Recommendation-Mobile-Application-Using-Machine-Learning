@@ -27,7 +27,7 @@ namespace Api.Feedback;
 /// <para><b>Rating the same dish again is allowed.</b> There is no unique key
 /// on <c>(user_id, food_id)</c> and this writes a new row every time, because
 /// taste changes: five stars today and two stars in three months are two
-/// facts, not a correction. <c>ml/build_dataset.py</c> takes the latest
+/// facts, not a correction. <c>ml/training/build_dataset.py</c> takes the latest
 /// rating as of the dataset cut-off, so the newest one wins without the older
 /// one being destroyed.</para>
 /// </summary>

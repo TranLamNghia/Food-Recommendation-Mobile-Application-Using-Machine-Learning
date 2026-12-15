@@ -312,7 +312,7 @@ public sealed class MlClient : IMlClient
             return Task.FromResult(MlResult<MlBuildDatasetResponse>.Fail(
                 MlFailureKind.BadRequest, null, "UNKNOWN_NEGATIVE_POOL",
                 $"Unknown negative pool '{request.NegativePool}'. "
-                + "ml/build_dataset.py implements: "
+                + "ml/training/build_dataset.py implements: "
                 + string.Join(", ", MlNegativePool.All)));
         }
 
@@ -342,7 +342,7 @@ public sealed class MlClient : IMlClient
         {
             return Task.FromResult(MlResult<MlTrainResponse>.Fail(
                 MlFailureKind.BadRequest, null, "UNKNOWN_ALGORITHM",
-                $"Unknown algorithm '{request.Algorithm}'. ml/train.py "
+                $"Unknown algorithm '{request.Algorithm}'. ml/training/train.py "
                 + "implements: "
                 + string.Join(", ", MlAlgorithm.All)));
         }

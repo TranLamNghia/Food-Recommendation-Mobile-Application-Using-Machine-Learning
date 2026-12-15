@@ -1038,8 +1038,8 @@ class AppSession extends ChangeNotifier {
     // themselves; a per-day allowance belongs to a day in progress, and
     // reading `dayBudget` here would ask for the plan that is being built.
     // The per-day thresholds reach step 4 through [nutrientTargets] instead,
-    // which is phase 5's input — the same split as `ml/f1_filter.py` and
-    // `ml/menu_builder.py`.
+    // which is phase 5's input — the same split as `ml/steps/f1_filter.py` and
+    // `ml/steps/menu_builder.py`.
     final safe = screenDishes(
       foods: candidates,
       conditions: userConditions,
@@ -2056,7 +2056,7 @@ class AppSession extends ChangeNotifier {
   ///       ⎩ 1                                if n > n_max
   /// ```
   ///
-  /// The thresholds mirror `ml/rocchio.py`'s `alpha(n, 30, 100)`, and the
+  /// The thresholds mirror `ml/core/rocchio.py`'s `alpha(n, 30, 100)`, and the
   /// server's answer is the one that decides what a plan is built from —
   /// §7.6 returns `generationSource` for exactly that reason, and
   /// [DailyPlan.generationSource] is what the interface shows as the stage.
@@ -2075,7 +2075,7 @@ class AppSession extends ChangeNotifier {
 
   /// Below this many signals the model gets no weight at all; above
   /// [alphaSignalsMax] it gets all of it. Named rather than inline so the
-  /// pair can be read against `ml/rocchio.py`, which is where the real ones
+  /// pair can be read against `ml/core/rocchio.py`, which is where the real ones
   /// live.
   static const int alphaSignalsMin = 30;
   static const int alphaSignalsMax = 100;

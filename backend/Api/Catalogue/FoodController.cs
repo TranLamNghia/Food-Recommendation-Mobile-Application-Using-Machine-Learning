@@ -447,7 +447,7 @@ public sealed class FoodController(
     ///
     /// <para>It is not part of the feature space's scale: the ML service
     /// builds the min–max bounds and the imputation medians from the shared
-    /// catalogue only (<c>ml/features.py</c>), so one user's 4000-kcal entry
+    /// catalogue only (<c>ml/core/features.py</c>), so one user's 4000-kcal entry
     /// cannot move everyone else's vectors.</para>
     /// </summary>
     [HttpPost]

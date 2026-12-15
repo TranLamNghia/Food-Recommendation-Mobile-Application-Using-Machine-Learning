@@ -144,7 +144,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from _env import use_utf8  # noqa: E402
 
-from ml.db import connect  # noqa: E402
+from ml.core.db import connect  # noqa: E402
 
 # `FORM_SEVERITY` must be the **same value** as the severity the importer
 # writes into `user_conditions`: the paper form does not ask for severity, so
@@ -545,13 +545,13 @@ def f1_exclusions_per_user(
 ) -> dict[str, list[str]]:
     """Per person, the foods the F1 filter would not let them eat.
 
-    Calls `ml.f1_filter` directly — the same function `import_swipes.py`,
-    `import_simulation.py` and `ml/serve.py` call. Reimplementing the filter
+    Calls `ml.steps.f1_filter` directly — the same function `import_swipes.py`,
+    `import_simulation.py` and `ml/steps/serve.py` call. Reimplementing the filter
     here would let the generator and the importer drift apart, and that drift
     would mean the simulated data carries a different constraint from the one
     the system enforces.
     """
-    from ml.f1_filter import conditions_by_name, exclusion_reasons
+    from ml.steps.f1_filter import conditions_by_name, exclusion_reasons
 
     out: dict[str, list[str]] = {}
     cache: dict[tuple[str, ...], list[str]] = {}
@@ -741,7 +741,7 @@ def generate(
         # A DIFFERENT ORDER per person, and this is not a presentation matter.
         #
         # With one fixed order for everyone, `nguoi.n_tin_hieu` — the number
-        # of signals accumulated at swipe time, which `ml/dataset.py` feeds in
+        # of signals accumulated at swipe time, which `ml/core/dataset.py` feeds in
         # as a feature — becomes **an identifier of the food**: swipe number i
         # is always the same food for everyone. Measured on a run with a fixed
         # order: 42 of 43 `n_tin_hieu` levels map to only 1-4 of the 45 foods,

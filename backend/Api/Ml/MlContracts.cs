@@ -14,7 +14,7 @@ namespace Api.Ml;
 ///
 /// <para>Note on language: nothing in this file is user-facing. The strings
 /// that travel in <see cref="MlPredictResponse.Warnings"/> come from
-/// <c>ml/serve.py</c> and are developer-facing English, for the log — they
+/// <c>ml/steps/serve.py</c> and are developer-facing English, for the log — they
 /// are not an <c>error.message</c>.</para>
 /// </summary>
 public sealed record MlPredictRequest
@@ -118,7 +118,7 @@ public sealed record MlPredictResponse
     /// What to write into <c>meal_plans.generation_source</c>:
     /// <c>rule_based</c> | <c>content_based</c> | <c>hybrid</c>. Take it
     /// from here rather than deriving it from <see cref="Stage"/> — the
-    /// mapping lives in <c>ml/serve.py</c> (<c>SOURCE_BY_STAGE</c>) and
+    /// mapping lives in <c>ml/steps/serve.py</c> (<c>SOURCE_BY_STAGE</c>) and
     /// deriving it again here is a second copy that can drift.
     ///
     /// <para>The column also accepts <c>ml</c>, which the service never
@@ -243,14 +243,14 @@ public sealed record MlTrainRequest
 
     /// <summary>
     /// <c>logistic_regression</c> | <c>random_forest</c> |
-    /// <c>gradient_boosting</c> — exactly the three <c>ml/train.py</c>
+    /// <c>gradient_boosting</c> — exactly the three <c>ml/training/train.py</c>
     /// implements. See <see cref="MlAlgorithm"/>.
     /// </summary>
     public string Algorithm { get; init; } = MlAlgorithm.GradientBoosting;
 
     /// <summary>
     /// Whether the new model becomes <c>is_active = 1</c> at once. Defaults
-    /// to <c>false</c>: a model goes live after <c>ml/evaluate.py</c> has
+    /// to <c>false</c>: a model goes live after <c>ml/training/evaluate.py</c> has
     /// something to say about it, not because training finished.
     /// </summary>
     public bool Activate { get; init; }

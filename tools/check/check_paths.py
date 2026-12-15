@@ -1,7 +1,7 @@
 """Tìm đường dẫn tệp được nhắc tới trong kho mã nhưng không tồn tại.
 
 Kho này nhắc tên tệp **569 lần** ở 153 tệp: tài liệu bảo gõ
-`python tools/check/check_ml.py`, chú thích C# trỏ sang `ml/serve.py`,
+`python tools/check/check_ml.py`, chú thích C# trỏ sang `ml/steps/serve.py`,
 `cloudbuild.yaml` trỏ `backend/Dockerfile`. Đổi tên một tệp là mọi chỗ nhắc
 nó im lặng trở thành sai — không trình biên dịch nào bắt được, không bộ
 kiểm nào đỏ lên, và cái sai chỉ lộ ra khi có người gõ theo tài liệu.

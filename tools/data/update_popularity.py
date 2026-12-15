@@ -10,13 +10,13 @@ ranks nothing — every food ties, and the core research question becomes a
 comparison against noise.
 
 The formula, the definitions of "seen / liked", and the reasoning behind the
-Wilson lower bound all live in `ml/popularity.py`. This file is only the
+Wilson lower bound all live in `ml/steps/popularity.py`. This file is only the
 command-line wrapper.
 
 One important note: the score written here is computed from **every** signal,
 so it is right for **serving** but must not be used when **evaluating** —
-`ml/evaluate.py` rebuilds popularity from the training folds alone. See the
-header of `ml/popularity.py`.
+`ml/training/evaluate.py` rebuilds popularity from the training folds alone. See the
+header of `ml/steps/popularity.py`.
 
 Run:
     python tools/data/update_popularity.py            # dry run, writes nothing
@@ -32,8 +32,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ml.db import connect, use_utf8  # noqa: E402
-from ml.popularity import from_database  # noqa: E402
+from ml.core.db import connect, use_utf8  # noqa: E402
+from ml.steps.popularity import from_database  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
                 "This is NOT an error: `popularity_score` is derived from\n"
                 "behaviour, so it only means anything once real data has been\n"
                 "collected (ML_PIPELINE.md section 11.3). Until then the\n"
-                "`popularity` baseline stays degenerate and `ml/evaluate.py`\n"
+                "`popularity` baseline stays degenerate and `ml/training/evaluate.py`\n"
                 "will keep reporting that the comparison carries no weight."
             )
             return 0

@@ -54,10 +54,10 @@ sys.path.insert(0, str(ROOT))
 
 import pymysql  # noqa: E402
 
-from ml.build_dataset import main as run_build_dataset  # noqa: E402
-from ml.db import connect, use_utf8  # noqa: E402
-from ml.evaluate import main as run_evaluate  # noqa: E402
-from ml.f1_filter import (  # noqa: E402
+from ml.training.build_dataset import main as run_build_dataset  # noqa: E402
+from ml.core.db import connect, use_utf8  # noqa: E402
+from ml.training.evaluate import main as run_evaluate  # noqa: E402
+from ml.steps.f1_filter import (  # noqa: E402
     USER_BLOCKED_LABEL,
     conditions_for_user,
     conditions_by_name,
@@ -68,25 +68,25 @@ from ml.f1_filter import (  # noqa: E402
     soft_rules_by_scope,
     exclusion_reasons,
 )
-from ml.scoring import penalty  # noqa: E402
-from ml.daily_limits import (  # noqa: E402
+from ml.core.scoring import penalty  # noqa: E402
+from ml.steps.daily_limits import (  # noqa: E402
     eaten_totals,
     planned_totals,
     check_double_counting,
     classify_foods,
     status,
 )
-from ml.features import (  # noqa: E402
+from ml.core.features import (  # noqa: E402
     FEATURE_VERSION,
     MODEL_INPUT_VERSION,
     FeatureSpace,
     load_foods,
 )
-from ml.rocchio import alpha, build_profile, stage  # noqa: E402
-from ml.serve import (  # noqa: E402
+from ml.core.rocchio import alpha, build_profile, stage  # noqa: E402
+from ml.steps.serve import (  # noqa: E402
     recommend, load_active_model, rebuild_profile,
 )
-from ml.train import main as run_train  # noqa: E402
+from ml.training.train import main as run_train  # noqa: E402
 from tools.data.make_survey_deck import pick_deck  # noqa: E402
 from tools.data.update_popularity import main as _update_popularity  # noqa: E402
 
@@ -1140,7 +1140,7 @@ def check_model_cache(db: str) -> None:
     the holding on.
     """
     print("\n5b. The model cache — held between calls, dropped when it moves")
-    import ml.serve as serve
+    import ml.steps.serve as serve
 
     cn = connect(db)
     try:

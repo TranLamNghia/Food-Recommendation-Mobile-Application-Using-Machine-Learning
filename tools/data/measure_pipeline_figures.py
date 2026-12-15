@@ -51,15 +51,15 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import _env  # noqa: E402
 
-from ml.db import connect  # noqa: E402
-from ml.features import (  # noqa: E402
+from ml.core.db import connect  # noqa: E402
+from ml.core.features import (  # noqa: E402
     FeatureSpace,
     Food,
     cosine_similarity,
     load_foods,
 )
-from ml.menu_builder import MenuBuilder, NutrientTarget  # noqa: E402
-from ml.rocchio import build_profile, empty_profile  # noqa: E402
+from ml.steps.menu_builder import MenuBuilder, NutrientTarget  # noqa: E402
+from ml.core.rocchio import build_profile, empty_profile  # noqa: E402
 
 #: The day the plans are built for. Fixed, so a rerun gives the same answer.
 DAY = __import__("datetime").date(2026, 12, 2)

@@ -34,15 +34,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ml import scoring  # noqa: E402
-from ml.build_dataset import (  # noqa: E402
+from ml.core import scoring  # noqa: E402
+from ml.training.build_dataset import (  # noqa: E402
     Sample,
     assign_folds,
     deduplicate,
     split_label,
     label_from_rating,
 )
-from ml.f1_filter import (  # noqa: E402
+from ml.steps.f1_filter import (  # noqa: E402
     CITABLE_EVIDENCE,
     EVIDENCE_LEVELS,
     EVIDENCE_LABELS,
@@ -54,8 +54,8 @@ from ml.f1_filter import (  # noqa: E402
     unenforced_rules,
     soft_rules_by_scope,
 )
-from ml.scoring import penalty  # noqa: E402
-from ml.serve import (  # noqa: E402
+from ml.core.scoring import penalty  # noqa: E402
+from ml.steps.serve import (  # noqa: E402
     PHRASE_BY_DIMENSION,
     CATEGORY_PREFIX,
     explanation_sentences,
@@ -63,20 +63,20 @@ from ml.serve import (  # noqa: E402
     debug_explanation,
     dimensions_without_phrase,
 )
-from ml.dataset import LIKE_THRESHOLD  # noqa: E402
-from ml.daily_limits import (  # noqa: E402
+from ml.core.dataset import LIKE_THRESHOLD  # noqa: E402
+from ml.steps.daily_limits import (  # noqa: E402
     DailyLimit,
     NutrientTotals,
     DailyLimitStatus,
     classify_foods,
 )
-from ml.db import use_utf8  # noqa: E402
-from ml.evaluate import (  # noqa: E402
+from ml.core.db import use_utf8  # noqa: E402
+from ml.training.evaluate import (  # noqa: E402
     _dcg,
     ranking_metrics,
     mean_average_precision,
 )
-from ml.features import (  # noqa: E402
+from ml.core.features import (  # noqa: E402
     FEATURE_VERSION,
     MODEL_INPUT_VERSION,
     FeatureSpace,
@@ -84,12 +84,12 @@ from ml.features import (  # noqa: E402
     cosine_similarity,
     round_kcal,
 )
-from ml.rocchio import (  # noqa: E402
+from ml.core.rocchio import (  # noqa: E402
     alpha, build_profile, build_profile_from_signals, stage, empty_profile,
     rating_weight,
 )
 
-from ml.popularity import POSITIVE_STARS, from_samples, wilson_lower_bound  # noqa: E402
+from ml.steps.popularity import POSITIVE_STARS, from_samples, wilson_lower_bound  # noqa: E402
 
 from datetime import date, datetime  # noqa: E402
 
@@ -930,7 +930,7 @@ def check_popularity() -> None:
     )
 
     # Counting the TEST fold too would make fA 3/3 — distinctly higher. That
-    # gap is exactly the leakage `ml/evaluate.py` has to remove.
+    # gap is exactly the leakage `ml/training/evaluate.py` has to remove.
     leaky = from_samples(
         users, foods, labels, sources, range(len(users)),
         positive_threshold=0.5,
@@ -1845,7 +1845,7 @@ def check_evidence_levels() -> None:
 
 def check_private_dish_scale() -> None:
     print("16. A user's own dish (§7.5.3) is encoded in the space, never shapes it")
-    from ml.features import FeatureSpace
+    from ml.core.features import FeatureSpace
 
     catalogue = [
         _food(id="a", kcal=200, sodium=100.0),

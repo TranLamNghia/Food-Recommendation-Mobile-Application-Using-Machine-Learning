@@ -48,7 +48,7 @@ from _env import use_utf8  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
-from ml.rocchio import WEIGHTS, build_profile  # noqa: E402
+from ml.core.rocchio import WEIGHTS, build_profile  # noqa: E402
 
 DECK = ROOT / "data" / "survey" / "survey_deck.json"
 SIMULATED = ROOT / "data" / "survey" / "mo_phong" / "hanh_vi.csv"

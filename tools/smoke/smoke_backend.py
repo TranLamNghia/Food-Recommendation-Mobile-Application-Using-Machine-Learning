@@ -2000,7 +2000,7 @@ def run(args: argparse.Namespace, email: str) -> int:
         #
         # Read from the ML service, which is the one place `condition_rules`
         # is interpreted: `severity_min`, the hard/soft split and the
-        # missing-measurement rule all live in `ml/daily_limits.py`.
+        # missing-measurement rule all live in `ml/steps/daily_limits.py`.
         limits = summary.get("conditionLimits")
         check(
             "conditionLimits is a list, not null - null means the ML service "

@@ -3,7 +3,7 @@
 """Load the simulated set into the database: 50 people, 2250 swipes, Rocchio
 profiles.
 
-The blocker this file opens. `ml/build_dataset.py` returned 0 samples because
+The blocker this file opens. `ml/training/build_dataset.py` returned 0 samples because
 the database had no users, so `train.py`, `evaluate.py` and the whole Chapter 3
 comparison table could not run. This file is the missing step between the two
 CSV files in `data/survey/mo_phong/` and the tables the pipeline reads.
@@ -102,9 +102,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ml.db import use_utf8, connect  # noqa: E402
-from ml.features import FEATURE_VERSION, FeatureSpace, load_foods  # noqa: E402
-from ml.rocchio import alpha, build_profile, stage  # noqa: E402
+from ml.core.db import use_utf8, connect  # noqa: E402
+from ml.core.features import FEATURE_VERSION, FeatureSpace, load_foods  # noqa: E402
+from ml.core.rocchio import alpha, build_profile, stage  # noqa: E402
 
 from tools.data.gen_step1_cases import (  # noqa: E402
     age,
@@ -171,7 +171,7 @@ BIRTH_DATE_SPREAD = 300
 #: UUID v5.
 #:
 #: **It must be UUID v5, never `uuid4()`,** and this is not a matter of taste.
-#: `ml/build_dataset.py` assigns folds with
+#: `ml/training/build_dataset.py` assigns folds with
 #: `sorted(people, key=sha256(f"{seed}:{user_id}"))` and draws `random_neg`
 #: samples with `random.Random(f"{seed}:{user_id}")`. Both are keyed on
 #: `user_id`, so with `uuid4()` **every reload produces a different fold split
@@ -570,7 +570,7 @@ def write(
             preference = build_profile(
                 space, [(foods_by_id[f], a) for f, a in swipes[key]]
             )
-            # `alpha` records the real `alpha(n_signals)`, not 0. `ml/serve.py`
+            # `alpha` records the real `alpha(n_signals)`, not 0. `ml/steps/serve.py`
             # recomputes α at serving time so a 0 breaks nothing at runtime,
             # but this column is what Chapter 3's statistical queries read —
             # leaving it 0 makes the α table in the report all zeros while the
@@ -783,7 +783,7 @@ def main() -> int:
             f"{len(written)} `health_profiles` and "
             f"`user_preference_profiles` rows."
         )
-        print("Next: python -m ml.build_dataset --version v1")
+        print("Next: python -m ml.training.build_dataset --version v1")
         return 0
     finally:
         cn.close()

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Check Step 4 — the meal-plan builder. **No database needed.**
 
-`ml/menu_builder.py` is a port of 675 lines of Dart, and a port is exactly
+`ml/steps/menu_builder.py` is a port of 675 lines of Dart, and a port is exactly
 where a silent difference hides: both implementations return a plan, both
 plans look like plans, and only the numbers differ. So every phase is checked
 here on hand-built input, where the right answer can be worked out by hand.
@@ -34,10 +34,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ml.db import use_utf8  # noqa: E402
-from ml.f1_filter import ENFORCED_BY, SoftRule, unenforced_rules  # noqa: E402
-from ml.features import FeatureSpace, Food  # noqa: E402
-from ml.menu_builder import (  # noqa: E402
+from ml.core.db import use_utf8  # noqa: E402
+from ml.steps.f1_filter import ENFORCED_BY, SoftRule, unenforced_rules  # noqa: E402
+from ml.core.features import FeatureSpace, Food  # noqa: E402
+from ml.steps.menu_builder import (  # noqa: E402
     MEAL_ENERGY_SHARE,
     MEAL_STRUCTURE,
     MEAL_TYPES,
@@ -51,8 +51,8 @@ from ml.menu_builder import (  # noqa: E402
     targets_from_limit_rows,
     value_of,
 )
-from ml.rocchio import PreferenceProfile, empty_profile  # noqa: E402
-from ml.scoring import meal_penalty  # noqa: E402
+from ml.core.rocchio import PreferenceProfile, empty_profile  # noqa: E402
+from ml.core.scoring import meal_penalty  # noqa: E402
 
 #: The `foods.dish_role` ENUM, copied from `db/schema.sql:409`. Written out
 #: rather than read from the schema on purpose: if someone edits the ENUM, the
@@ -1493,7 +1493,7 @@ def check_csharp_mirror() -> None:
     # day, which is what the refusal to block a dish is measured against.
     # `ml/survey.REQUIRED_ROLES` derives that from the same structure, so the
     # two derivations have to land on the same four roles.
-    from ml.survey import REQUIRED_ROLES
+    from ml.steps.survey import REQUIRED_ROLES
 
     derived = sorted({
         role for meal in MEAL_TYPES for role in on_disk[meal + "required"]

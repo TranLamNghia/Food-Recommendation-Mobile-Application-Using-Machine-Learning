@@ -21,7 +21,7 @@ phao cho hôm bảo vệ nếu máy không ra được mạng.
 Mỗi tệp hoặc mỗi phương thức thuộc **logic nội bộ** mở đầu bằng **một dòng**:
 
 ```dart
-// OFFLINE: the Dart copy of step 4, held in parity with ml/menu_builder.py.
+// OFFLINE: the Dart copy of step 4, held in parity with ml/steps/menu_builder.py.
 ```
 
 Mã gọi server được dán nhãn đối xứng, để ở những tệp có cả hai thì nhìn là thấy:

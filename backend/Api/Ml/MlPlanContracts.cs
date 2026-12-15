@@ -440,7 +440,7 @@ public sealed record MlSurveyDeckRequest
     /// <summary>
     /// 20 to 50. This backend validates the range itself and answers
     /// <c>400 VALIDATION_FAILED</c>, so a bad size never reaches the ML
-    /// service; <c>ml/survey.py</c> guards it again anyway.
+    /// service; <c>ml/steps/survey.py</c> guards it again anyway.
     /// </summary>
     public int Size { get; init; } = 30;
 }
@@ -499,7 +499,7 @@ public sealed record MlDailyLimitsRequest
 /// <para>Asked of the ML service rather than computed here, and the reason is
 /// the standing one: these thresholds live in <c>condition_rules</c> as data,
 /// and <c>severity_min</c>, the hard/soft split and the missing-measurement
-/// rule are already implemented in <c>ml/daily_limits.py</c>. A second
+/// rule are already implemented in <c>ml/steps/daily_limits.py</c>. A second
 /// implementation in C# would be the one nothing compares.</para>
 /// </summary>
 public sealed record MlDailyLimit

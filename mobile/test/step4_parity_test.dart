@@ -13,7 +13,7 @@ import 'package:nutrition_app/data/recommender/preference_profile.dart';
 /// A cross-check: Step 4 in Dart and Step 4 in Python have to build **the
 /// same plan**.
 ///
-/// `ml/menu_builder.py` is a port of `menu_builder.dart`, and the Dart one
+/// `ml/steps/menu_builder.py` is a port of `menu_builder.dart`, and the Dart one
 /// stays — it is what the app falls back to when the ML service cannot be
 /// reached. Two implementations of the same five phases is the situation
 /// `tools/check/check_be_parity.py` was written for, after three implementations of

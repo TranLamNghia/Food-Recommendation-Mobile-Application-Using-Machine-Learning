@@ -49,10 +49,10 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ml.db import use_utf8, connect  # noqa: E402
-from ml.f1_filter import conditions_by_name, exclusion_reasons  # noqa: E402
-from ml.features import FEATURE_VERSION, FeatureSpace, load_foods  # noqa: E402
-from ml.rocchio import alpha, build_profile, stage  # noqa: E402
+from ml.core.db import use_utf8, connect  # noqa: E402
+from ml.steps.f1_filter import conditions_by_name, exclusion_reasons  # noqa: E402
+from ml.core.features import FEATURE_VERSION, FeatureSpace, load_foods  # noqa: E402
+from ml.core.rocchio import alpha, build_profile, stage  # noqa: E402
 
 from tools.data.make_survey_deck import CHOICES  # noqa: E402
 
@@ -622,9 +622,9 @@ def main() -> int:
         print(
             "Next steps, once enough people have been imported:\n"
             "    python tools/data/update_popularity.py --apply\n"
-            "    python -m ml.build_dataset --version d1 --apply\n"
-            "    python -m ml.train --dataset d1 --apply\n"
-            "    python -m ml.evaluate --dataset d1 --model <version> --apply"
+            "    python -m ml.training.build_dataset --version d1 --apply\n"
+            "    python -m ml.training.train --dataset d1 --apply\n"
+            "    python -m ml.training.evaluate --dataset d1 --model <version> --apply"
         )
         return 0
     finally:

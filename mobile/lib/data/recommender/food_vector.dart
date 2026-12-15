@@ -34,7 +34,7 @@ import '../models/food.dart';
 /// the dish set itself.
 ///
 /// Note on language: the strings in [labels] are data shared with
-/// `ml/features.py`'s `FIXED_LABELS`, and `food_vector_parity_test.dart`
+/// `ml/core/features.py`'s `FIXED_LABELS`, and `food_vector_parity_test.dart`
 /// compares them dimension by dimension, so they stay in Vietnamese.
 class FoodVectorSpace {
   FoodVectorSpace._({

@@ -41,7 +41,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT))
 import _env  # noqa: E402
 
-from ml.db import connect  # noqa: E402
+from ml.core.db import connect  # noqa: E402
 
 
 def accounts(cn) -> list[dict]:

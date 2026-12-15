@@ -60,7 +60,7 @@ public sealed class AdminTrainRequest
 
     /// <summary>
     /// Whether the new model goes live at once. Defaults to <c>false</c>:
-    /// a model becomes active after <c>ml/evaluate.py</c> has something to
+    /// a model becomes active after <c>ml/training/evaluate.py</c> has something to
     /// say about it, not because training finished.
     /// </summary>
     public bool? Activate { get; init; }

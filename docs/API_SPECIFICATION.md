@@ -2797,7 +2797,7 @@ quy tắc nào, nhãn nào, chất nào vượt bao nhiêu) · `nFoodsBeforeF1` 
 **Status codes:** `200` · `404 USER_NOT_FOUND`
 
 > Phục vụ 7.5.1 và 7.5.2. Backend **không** tự kết luận an toàn: `severity_min`,
-> ranh giới cứng/mềm và luật thiếu số liệu đều nằm trong `ml/f1_filter.py`.
+> ranh giới cứng/mềm và luật thiếu số liệu đều nằm trong `ml/steps/f1_filter.py`.
 
 ### 8.8 Đếm món còn lại — `POST /candidates/count`
 
