@@ -254,7 +254,8 @@ class DailyPlan {
   /// `food_nutrition` rows and this side has only each serving's energy.
   /// Offline it is summed from the dishes. `null` would mean neither — a
   /// state the macro bars have to draw as unknown rather than as zero.
-  double? get actualProtein => serverActuals?.proteinG ?? _sum((s) => s.protein);
+  double? get actualProtein =>
+      serverActuals?.proteinG ?? _sum((s) => s.protein);
   double? get actualCarb => serverActuals?.carbsG ?? _sum((s) => s.carb);
   double? get actualFat => serverActuals?.fatG ?? _sum((s) => s.fat);
 
@@ -432,25 +433,26 @@ DailyPlan planFromJson(Map<String, dynamic> json) {
   final actuals = json['actuals'];
 
   return DailyPlan(
-    id: json['id'] as String?,
-    date: DateTime.parse(json['planDate'] as String),
-    targetKcal: targetKcal.caloriesKcal,
-    targetProtein: targetKcal.proteinG,
-    targetCarb: targetKcal.carbsG,
-    targetFat: targetKcal.fatG,
-    slots: [
-      for (final meal in (json['meals'] as List? ?? const []))
-        _slotFromJson(meal as Map<String, dynamic>),
-    ],
-    explorationRatio: (json['explorationRatio'] as num?)?.toDouble() ?? 0,
-    generationSource: json['generationSource'] as String?,
-  )..serverActuals = switch (actuals) {
-    final Map<String, dynamic> m => MacroTotals.fromJson(m),
-    // `null` on a plan whose step 4 has not finished. The schema has no
-    // `DEFAULT 0` for exactly this reason: a stored 0 would make
-    // `calorie_deviation_pct` read −100 % the moment the row appeared.
-    _ => null,
-  };
+      id: json['id'] as String?,
+      date: DateTime.parse(json['planDate'] as String),
+      targetKcal: targetKcal.caloriesKcal,
+      targetProtein: targetKcal.proteinG,
+      targetCarb: targetKcal.carbsG,
+      targetFat: targetKcal.fatG,
+      slots: [
+        for (final meal in (json['meals'] as List? ?? const []))
+          _slotFromJson(meal as Map<String, dynamic>),
+      ],
+      explorationRatio: (json['explorationRatio'] as num?)?.toDouble() ?? 0,
+      generationSource: json['generationSource'] as String?,
+    )
+    ..serverActuals = switch (actuals) {
+      final Map<String, dynamic> m => MacroTotals.fromJson(m),
+      // `null` on a plan whose step 4 has not finished. The schema has no
+      // `DEFAULT 0` for exactly this reason: a stored 0 would make
+      // `calorie_deviation_pct` read −100 % the moment the row appeared.
+      _ => null,
+    };
 }
 
 /// One meal of a server plan.
@@ -486,8 +488,10 @@ MealSlot _slotFromJson(Map<String, dynamic> json) {
     targetKcal: (json['targetCaloriesKcal'] as num?)?.toDouble() ?? 0,
     items: [
       for (final item in (json['items'] as List? ?? const []))
-        if (_statusFromCode((item as Map<String, dynamic>)['status'] as String?)
-            != MealItemStatus.replaced)
+        if (_statusFromCode(
+              (item as Map<String, dynamic>)['status'] as String?,
+            ) !=
+            MealItemStatus.replaced)
           _itemFromJson(item),
     ],
   );
@@ -536,7 +540,7 @@ MealItemStatus _statusFromCode(String? code) {
 class ReplaceOption {
   const ReplaceOption({
     required this.food,
-    required this.score,
+    this.score,
     this.dish,
     this.deltaKcal,
     this.keepsWithinTolerance,
@@ -544,8 +548,13 @@ class ReplaceOption {
 
   final FoodBrief food;
 
-  /// The suitability score, in [0, 1].
-  final double score;
+  /// The suitability score, in [0, 1], or `null` when nobody computed one.
+  ///
+  /// `null` is what a dish found by free-text search carries: §7.5.1
+  /// answers with a food card, not a recommendation. Showing `0%` for it
+  /// would read as "the model thinks this is terrible" when the truth is
+  /// that the model was never asked.
+  final double? score;
 
   /// The whole dish — **offline only**, and what the day's allowance check
   /// needs.

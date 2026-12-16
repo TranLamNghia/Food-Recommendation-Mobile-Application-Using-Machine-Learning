@@ -386,10 +386,7 @@ class AppSession extends ChangeNotifier {
   // A returning user keeps the profile they already filled in: after signing
   // in this reads it back from the server rather than asking the questions
   // again. That is the point of having an account at all.
-  Future<void> logIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> logIn({required String email, required String password}) async {
     final auth = _auth;
     if (auth == null) {
       signIn(email: email);
@@ -792,22 +789,6 @@ class AppSession extends ChangeNotifier {
 
   // ── Settings ─────────────────────────────────────────────────────
 
-  bool _mealReminders = true;
-  bool _weeklySummary = false;
-
-  bool get mealReminders => _mealReminders;
-  bool get weeklySummary => _weeklySummary;
-
-  set mealReminders(bool value) {
-    _mealReminders = value;
-    notifyListeners();
-  }
-
-  set weeklySummary(bool value) {
-    _weeklySummary = value;
-    notifyListeners();
-  }
-
   /// Wipes the health profile and everything learned or recorded since, so
   /// the user can answer the questions again. The account itself stays.
   void reset() {
@@ -898,8 +879,7 @@ class AppSession extends ChangeNotifier {
     final outcome = await api.submit(
       sessionId: deck.sessionId,
       swipes: [
-        for (final s in swipes)
-          (foodId: s.food.id, action: s.action.code),
+        for (final s in swipes) (foodId: s.food.id, action: s.action.code),
       ],
     );
     _surveyOutcome = outcome;
@@ -1500,8 +1480,7 @@ class AppSession extends ChangeNotifier {
   /// user has just blocked, rather than deciding for them.
   MealPlanItem? plannedTodayItem(FoodBrief dish) {
     for (final item in plan?.allItems ?? const <MealPlanItem>[]) {
-      if (item.food.id == dish.id &&
-          item.status == MealItemStatus.suggested) {
+      if (item.food.id == dish.id && item.status == MealItemStatus.suggested) {
         return item;
       }
     }

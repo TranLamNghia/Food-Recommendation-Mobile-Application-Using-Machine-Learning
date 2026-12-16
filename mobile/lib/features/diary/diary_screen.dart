@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/dish_look.dart';
+import '../../core/widgets/dish_image.dart';
+
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/api/failure.dart';
@@ -60,6 +61,30 @@ class _DiaryScreenState extends State<DiaryScreen> {
     if (_started) return;
     _started = true;
     _load();
+  }
+
+  /// Reloads the day from the server, bypassing anything already held.
+  ///
+  /// Marking a dish eaten does refresh the diary on its own (§7.6.4 writes
+  /// the line in that same request, and the session reads the day back),
+  /// but it is one network round trip behind the tap, and on a service
+  /// that sleeps when idle that gap is long enough to look broken. This
+  /// gives a person a way to ask again instead of leaving and returning
+  /// until the number changes.
+  bool _refreshing = false;
+
+  Future<void> _refresh() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    final session = SessionScope.of(context);
+    try {
+      await session.ensureDiaryCovers(_day, force: true);
+      await _loadSummary(_day);
+    } on ApiFailure catch (failure) {
+      _fail(failure, retry: _refresh);
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
   }
 
   Future<void> _load() async {
@@ -156,6 +181,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
                   isToday: _isToday,
                   onToday: () => _goTo(_today()),
                   onCalendar: () => _pickFromCalendar(session),
+                  onRefresh: _refreshing ? null : _refresh,
+                  refreshing: _refreshing,
                 ),
               ),
             ),
@@ -258,12 +285,18 @@ class _Header extends StatelessWidget {
     required this.isToday,
     required this.onToday,
     required this.onCalendar,
+    required this.onRefresh,
+    required this.refreshing,
   });
 
   final DateTime day;
   final bool isToday;
   final VoidCallback onToday;
   final VoidCallback onCalendar;
+
+  /// `null` while a refresh is in flight, which greys the button out.
+  final VoidCallback? onRefresh;
+  final bool refreshing;
 
   @override
   Widget build(BuildContext context) {
@@ -288,6 +321,18 @@ class _Header extends StatelessWidget {
         ),
         if (!isToday)
           TextButton(onPressed: onToday, child: const Text('Về hôm nay')),
+        IconButton(
+          onPressed: onRefresh,
+          tooltip: 'Tải lại ngày này',
+          icon: refreshing
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh_rounded),
+          color: AppColors.textPrimary,
+        ),
         IconButton(
           onPressed: onCalendar,
           tooltip: 'Chọn ngày',
@@ -925,7 +970,14 @@ class _DiaryTile extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 12, 4, 4),
               child: Row(
                 children: [
-                  Text(entry.food.emoji, style: const TextStyle(fontSize: 22)),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(9),
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: DishImage(food: entry.food, iconSize: 20),
+                    ),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -1174,9 +1226,13 @@ class _EditEntrySheetState extends State<_EditEntrySheet> {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Text(
-                      entry.food.emoji,
-                      style: const TextStyle(fontSize: 28),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: SizedBox(
+                        width: 52,
+                        height: 52,
+                        child: DishImage(food: entry.food, iconSize: 26),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1493,7 +1549,15 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
     });
     try {
       final page = await widget.session.searchFoods(
-        FoodQuery(text: text, safeOnly: false),
+        // Narrowed to the meal that is selected above. Without this the
+        // chips changed nothing a person could see: picking "Bữa trưa"
+        // left the same list of drinks on screen, so the chips read as
+        // broken rather than as "which meal to file this under".
+        //
+        // §7.5.1's `mealType` filters by the dish roles that meal is built
+        // from, which is also what step 4 uses — so what can be logged to
+        // a meal is what could have been planned into it.
+        FoodQuery(text: text, meal: _meal, safeOnly: false),
       );
       if (!mounted || generation != _generation) return;
       setState(() => _matches = page.items);
@@ -1593,7 +1657,11 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
                             _MealChip(
                               type: type,
                               selected: _meal == type,
-                              onSelected: () => setState(() => _meal = type),
+                              onSelected: () {
+                                if (_meal == type) return;
+                                setState(() => _meal = type);
+                                _search(_text);
+                              },
                             ),
                         ],
                       ),
@@ -1651,9 +1719,13 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
                         final food = _matches[i];
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: Text(
-                            food.emoji,
-                            style: const TextStyle(fontSize: 24),
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: DishImage(food: food, iconSize: 20),
+                            ),
                           ),
                           title: Text(
                             food.name,
