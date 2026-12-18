@@ -411,61 +411,42 @@ Phải bằng 0.
 
 ---
 
-## Thứ tự làm
+## Thứ tự làm — XONG, nhưng trên Google Cloud, không phải Railway
+
+Phần này viết hồi còn nhắm Railway. **Chúng ta đã đổi sang Google Cloud
+Run** giữa chừng, nên mọi ô `[ ]` cũ bên dưới đều đã xong bằng đường khác
+hoặc không còn nghĩa. Giữ lại danh sách cũ sẽ nói dối là còn chín việc,
+trong khi còn không việc nào.
 
 ```
-[x] 0.1  Railway                     [x] 1.3  771 món đã lên
-[x] 1.1  MySQL online                [x] 3.1  hạn chờ ML 5 giây
+[x] 1.1  MySQL online            → Cloud SQL  datn-mysql  (db-f1-micro, 10 GB)
 [x] 1.2  25 bảng, khớp schema.sql
-[x] 3.2  backend đọc PORT
-[x] 3.3  ML đọc PORT
-[x] ---  Dockerfile cho cả hai service
-[x] ---  mô hình gb-v6-2 đã vào kho mã
-
- ↓ TIẾP THEO — toàn việc bấm nút trên Railway, không còn việc sửa mã
-
-[ ] 1.4  quyết: mang 50 tài khoản mô phỏng lên không   ← BẠN QUYẾT
-[ ] 2.2  sinh khóa, dán vào tab Variables
-     │
-[ ] ---  tạo service "backend"   Root Directory = /   Dockerfile = backend/Dockerfile
-[ ] ---  tạo service "ml"        Root Directory = /   Dockerfile = ml/Dockerfile
-[ ] 3.4  ML_SERVICE_URL trỏ địa chỉ nội bộ Railway
-     │
-[ ] 4.2  CORS bật ở production ← hiện TẮT HẲN ngoài Development, phải sửa mã
-[ ] 4.1  trang quản trị
-[ ] 4.3  HTTPS                 ← chặn 4.4
-[ ] 4.4  dựng lại app
-     │
-[ ] 5.x  kiểm
+[x] 1.3  771 món đã lên          → và 771/771 có ảnh
+[x] 1.4  50 tài khoản mô phỏng   → đã mang lên; nay có cả feedback người thật
+[x] 2.2  khóa bí mật             → Secret Manager, KHÔNG phải biến môi trường
+[x] ---  hai service             → Cloud Run  datn-api  ·  datn-ml
+[x] 3.1  hạn chờ ML 5 giây
+[x] 3.2  backend đọc PORT        [x] 3.3  ML đọc PORT
+[x] 3.4  ML_SERVICE_URL          → URL nội bộ Cloud Run, gọi kèm ID token
+[x] 4.1  trang quản trị          [x] 4.2  CORS ở production
+[x] 4.3  HTTPS                   [x] 4.4  dựng lại app  (APK 56,5 MB)
+[x] 5.x  kiểm                    → đăng ký 201 · /foods 200 · 3/3 món có ảnh
+[x] ---  huấn luyện lại tự động  → Cloud Run Job + Scheduler, CN 03:00 ICT
 ```
 
-**Ba thứ chặn trong mã đã sửa xong.** Còn đúng một việc sửa mã phía trước:
-mục 4.2, bật CORS ở production. Phần còn lại là bấm nút trên Railway.
+Khác biệt đáng ghi lại so với kế hoạch Railway ban đầu:
 
-**Hai việc tiếp theo:**
-
-1. **1.4** — bạn quyết có mang 50 tài khoản mô phỏng lên không. Nó quyết
-   định mô hình có dữ liệu để học hay không, nên làm trước khi dựng service.
-2. **2.2** — sinh khóa, dán vào Variables.
-
-### Dựng service trên Railway — đọc trước khi bấm
-
-Cả hai service đặt **Root Directory = `/`**, không phải `backend/` hay `ml/`.
-
-Nghe ngược, nhưng đây là lý do: dịch vụ ML với tay ra `tools/` ngoài thư mục
-của nó, và `requirements.txt` nằm ở gốc kho mã. Trỏ root vào `ml/` là
-container khởi động, không import nổi, rồi chết. Mỗi service chỉ khác nhau ở
-**đường dẫn Dockerfile**:
-
-```
-service "backend"   Dockerfile Path = backend/Dockerfile
-service "ml"        Dockerfile Path = ml/Dockerfile
-```
-
-Tài liệu Railway có một bẫy đáng nhớ: tệp cấu hình **không thừa kế** Root
-Directory, phải ghi đường dẫn tuyệt đối.
-
----
+- **Root Directory = `/` vẫn đúng, vì lý do cũ.** Dịch vụ ML với tay ra
+  `tools/` ngoài thư mục của nó, và `requirements.txt` nằm ở gốc kho mã.
+  Trỏ root vào `ml/` thì container khởi động, không import nổi, rồi chết.
+  Trên Cloud Build cũng vậy: build context là gốc, chỉ khác đường dẫn
+  Dockerfile (`backend/Dockerfile`, `ml/Dockerfile`).
+- **Mật khẩu CSDL không bao giờ qua tay người.** Nó đi thẳng từ Secret
+  Manager vào tiến trình. Kho mã này là **public**, nên đây không phải
+  chuyện gọn gàng mà là chuyện bắt buộc.
+- **`datn-ml` không mở ra Internet.** Chỉ `datn-api` gọi được, bằng ID
+  token. Gọi thẳng `/health` của nó từ ngoài trả `403` — đó là đúng, không
+  phải hỏng.
 
 ## Việc đã hẹn, chưa làm
 
@@ -480,27 +461,60 @@ thêm món mới và gỡ món. Yêu cầu: làm đơn giản, đúng phạm vi 
 `PUT /admin/foods/{id}` đã có. Cần kiểm xem có endpoint tạo món **danh
 mục chung** chưa, hay phải thêm.
 
-### [ ] B · Ảnh món ăn — Cloudinary, và sinh ảnh hàng loạt
+### [x] B · Ảnh món ăn — Cloudinary, và sinh ảnh hàng loạt — XONG 16/12
 
-Hai phần tách rời:
+**771/771 món có ảnh**, 0 ảnh mồ côi (đối chiếu id Cloudinary ↔ CSDL khớp
+tuyệt đối), đã chép sang Cloud SQL 771/771.
 
-1. **Lưu trữ.** Tích hợp Cloudinary; CSDL giữ URL chứ không giữ ảnh.
-   Cột `foods.image_url` đã có sẵn trong lược đồ và đang `NULL` gần hết.
-2. **Sinh ảnh.** Cần công cụ chạy tự động cho **771 món**, không ngồi
-   làm tay từng cái.
+1. **Lưu trữ.** Cloudinary, cloud name `u5wnqgqn`, gói Free. CSDL giữ URL
+   trong `foods.image_url`; ảnh không bao giờ vào CSDL. Chuỗi phân phối
+   `f_auto,q_auto,w_600` nhúng thẳng vào URL, nên **cùng một URL** trả
+   JPEG 22 KB cho Android và WebP 11 KB cho Chrome. Cache 30 ngày,
+   `immutable`. Hết 0,36 trên 25 credit.
+2. **Sinh ảnh.** `tools/ops/generate_food_images.py` — sinh bằng Vertex AI
+   `gemini-2.5-flash-image` (dự án này **không** có Imagen), đẩy lên
+   Cloudinary, ghi `foods.image_url`. 1290 token ra mỗi ảnh ≈ 0,039 USD.
+   Nạp lên CSDL ở xa bằng `tools/ops/sync_image_urls.py`, mặc định chỉ
+   đếm, `--apply` mới ghi, và **dừng nếu hai danh mục lệch**.
 
-Điều phải quyết trước khi viết công cụ: ảnh sinh bằng AI là **ảnh minh
-họa**, không phải ảnh chụp món thật. Nếu hội đồng hỏi, câu trả lời phải
-sẵn — và tốt nhất là chính giao diện nói ra, như cách màn thống kê nói
-rõ tài khoản nào là mô phỏng.
+Hai thứ cắn tôi lúc chạy, ghi lại để lần sau không mất một đêm:
+
+- **Hạn mức Vertex AI tính theo PHÚT, không theo ngày.** Lần chạy đầu
+  hỏng 759/768 nhưng vẫn lác đác thành công tới món thứ 631 — đó là bằng
+  chứng. Sửa bằng lùi dần 15→30→60→240s cộng nghỉ 4 giây mỗi món; nhịp
+  ổn định khoảng 57 giây/món.
+- **Token `gcloud` chỉ sống khoảng một giờ.** Giữa chừng 67 món OK rồi
+  620 món lỗi 401. Nó che mình giỏi: 401 không phải 429 nên không kích
+  hoạt lùi dần, thông điệp đọc như lỗi cấu hình, và tiến trình **thoát
+  với mã 0**. Sửa bằng lớp `Token` tự làm mới ở phút thứ 45 và ép lấy
+  lại ngay khi gặp 401.
+
+Quyết định đã chốt: ảnh sinh bằng AI là **ảnh minh họa**, không phải ảnh
+chụp món thật — và chính giao diện nói ra điều đó. `DishImageNotice`
+(trong `mobile/lib/core/widgets/dish_image.dart`) đứng ở màn giới thiệu
+trước khi người dùng vuốt. `DishImage` có ba tầng: `imageUrl`, rồi
+`imageAsset`, rồi gradient theo `dish_role` — nên món thiếu ảnh vẫn ra
+một khối có nghĩa chứ không phải ô xám.
+
+Bản phát hành Android chặn cleartext, nên `imageUrl` buộc phải `https://`:
+`backend/Api/Http/HttpsUrlAttribute.cs` chặn ở tầng nhập liệu, 11 phép
+kiểm đi kèm.
+
+## Đã đo, không còn phải đoán
+
+- **Lời gọi đầu sau khi nạp mô hình lúc khởi động.** Đo `ml/steps/plan.py`
+  bảy lần liên tiếp ở giai đoạn hybrid: 2,83 · 2,72 · 2,68 · 2,53 · 2,46 ·
+  2,71 · 2,56 giây. **Không có cú sốc ở lần đầu** — mô hình nằm sẵn trong
+  bộ nhớ, vì `_cached_model` khóa theo `(id, artifact_path)`. Cái
+  `import sklearn` mất 10,5 giây chỉ xảy ra một lần lúc khởi động.
+- **Nạp 771 món lên CSDL ở xa.** `tools/ops/sync_image_urls.py`, chạy một
+  lần, 771/771.
+- **Trọn vòng huấn luyện lại trên Cloud Run Job.** 34 giây, `exit(0)`.
 
 ## Những chỗ tệp này chưa biết
 
 Nói ra để bạn không tưởng là đã tính hết:
 
 - Chi phí thật mỗi tháng.
-- Cách nạp 771 món lên CSDL ở xa cho nhanh.
-- Sau khi nạp mô hình lúc khởi động (3.1 cách 1) thì lời gọi đầu còn mất
-  bao lâu. **Phải đo, không đoán.**
 - Nền tảng cho ngủ sau bao lâu rảnh — mỗi nơi một khác.
 - Thời gian khởi động lạnh của backend .NET trên nền tảng.
