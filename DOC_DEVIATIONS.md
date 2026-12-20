@@ -27,7 +27,7 @@ Mỗi dòng đều đã kiểm chứng trên mã đang chạy, không phải d�
 
 | | Tài liệu | Thực tế |
 |---|---|---|
-| Công khai | 43 | **47 đã xây**, trong đó **4 không có trong bảng §6** → 43/43 của bảng đã xong |
+| Công khai | 43 | **50 đã xây**, trong đó **7 không có trong bảng §6** → 43/43 của bảng đã xong |
 | Nội bộ (ML) | 4 | **10** |
 
 **Bảng §6 không còn thiếu endpoint nào.** Quên / đặt lại / đổi mật khẩu
@@ -46,6 +46,9 @@ xong ở `feat/admin-endpoints`.
 | `POST /meal-plans/{id}/meals/{mealType}` | §7.6 | Sinh lại **một bữa** bên trong thực đơn đã có. Đây là thứ `mealTypes` của §7.6.2 muốn, nhưng phải là endpoint riêng — xem mục 4 dưới. |
 | `PUT /auth/me` | §7.1 | Đổi tên hiển thị. Đặc tả không có endpoint nào sửa thông tin tài khoản, mà app có một màn làm việc đó. Trường `phone` đã **bỏ** — hai app mẫu không hỏi số điện thoại. |
 | `PUT /foods/{id}/mark` | §7.5 | Dấu trang món, và "không gợi ý món này nữa". §7.8.1 **cố ý** từ chối đánh giá món chưa từng có trong thực đơn **và** chưa từng ăn, nên không bảng nào trong đặc tả nhận được **ý kiến về món chưa ăn**. Đổi `kind` sang `null` là cách tắt cả hai. |
+| `POST /admin/foods` | §7.11 | Thêm món vào **danh mục chung**. §7.5.3 chỉ có món riêng của người dùng, còn §7.11 chỉ cho **sửa** món đã có — nên không có đường nào để quản trị viên thêm món mới. `imageUrl` buộc phải `https://` (`Http/HttpsUrlAttribute.cs`): bản phát hành Android chặn cleartext, nên một URL `http://` sẽ **im lặng không hiện ảnh** chứ không báo lỗi. |
+| `POST /admin/models/dataset` | §7.11 | Dựng tập huấn luyện mới. Có để lịch huấn luyện lại gọi được bằng **token quản trị**, thay vì phải phát khóa service account — nhờ vậy dịch vụ ML vẫn đóng hẳn với Internet. |
+| `POST /admin/models/train` | §7.11 | Huấn luyện trên một tập đã dựng. Dùng **chung khóa** `TrainingRegistry` với `/dataset`, nên hai lệnh không thể chạy chồng nhau. Mô hình sinh ra để `is_active = 0`; kích hoạt là thao tác tay riêng. |
 
 Sáu endpoint nội bộ thêm so với I1–I4 của §6:
 
