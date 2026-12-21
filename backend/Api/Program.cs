@@ -5,6 +5,7 @@ using System.Threading.RateLimiting;
 using Api.Abstractions;
 using Api.Catalogue;
 using Api.Feedback;
+using Api.Onboarding;
 using Api.Progress;
 using Api.Profile;
 using Api.Auth;
@@ -116,6 +117,10 @@ builder.Services.AddScoped<IWeightLogRepository, WeightLogRepository>();
 builder.Services.AddScoped<IProgressReader, ProgressReader>();
 builder.Services.AddScoped<LogWeight>();
 builder.Services.AddScoped<GetProgressReport>();
+
+// Tra cứu dùng chung — §7.3, và bộ lọc onboarding — §7.4
+builder.Services.AddScoped<ILookupReader, LookupReader>();
+builder.Services.AddScoped<CountCandidates>();
 
 // ── Password reset mail — specification §7.1.5 ──────────────────────────
 //
