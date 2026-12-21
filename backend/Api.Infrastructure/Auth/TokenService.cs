@@ -34,10 +34,6 @@ public sealed class JwtOptions
     public int RefreshTokenDays { get; set; } = 30;
 }
 
-/// <summary>The token pair returned to the frontend.</summary>
-public sealed record TokenPair(
-    string AccessToken, string RefreshToken, int ExpiresInSeconds);
-
 /// <summary>
 /// Issues and rotates tokens.
 ///
@@ -53,7 +49,7 @@ public sealed record TokenPair(
 /// promises a self-contained JWT cannot keep.</para>
 /// </summary>
 public sealed class TokenService(AppDbContext db, JwtOptions opt)
-    : Api.Admin.ISessionRevoker
+    : ITokenIssuer, Api.Admin.ISessionRevoker
 {
     /// <summary>
     /// Hashes a token for storage. SHA-256 rather than BCrypt: the token is
@@ -218,23 +214,6 @@ public sealed class TokenService(AppDbContext db, JwtOptions opt)
         => new(CreateAccessToken(user, onboarded),
                refresh,
                opt.AccessTokenMinutes * 60);
-
-    /// <summary>The result of looking up a refreshToken the frontend sent
-    /// in.</summary>
-    public enum RefreshOutcome
-    {
-        /// <summary>Valid and still alive — issue a new pair.</summary>
-        Valid,
-
-        /// <summary>Not in the database, or already expired.</summary>
-        Unknown,
-
-        /// <summary>
-        /// Already revoked and sent in again — a leak signal. The whole
-        /// family is revoked; see <see cref="RevokeFamilyAsync"/>.
-        /// </summary>
-        Reused,
-    }
 
     /// <summary>Looks up a refreshToken without changing anything.</summary>
     public async Task<(RefreshOutcome Outcome, RefreshTokens? Row)>

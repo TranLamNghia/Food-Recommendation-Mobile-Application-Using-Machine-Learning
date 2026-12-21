@@ -148,6 +148,21 @@ builder.Services.AddScoped<ListCatalogue>();
 builder.Services.AddScoped<AddCatalogueFood>();
 builder.Services.AddScoped<EditCatalogueFood>();
 
+// Lát cắt Auth — §7.1
+builder.Services.AddScoped<ITokenIssuer>(sp => sp.GetRequiredService<TokenService>());
+builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
+builder.Services.AddScoped<IResetCodeChannel, ResetCodeChannel>();
+builder.Services.AddScoped<RegisterAccount>();
+builder.Services.AddScoped<SignIn>();
+builder.Services.AddScoped<RefreshSession>();
+builder.Services.AddScoped<GetMyAccount>();
+builder.Services.AddScoped<RenameAccount>();
+builder.Services.AddScoped<RequestResetCode>();
+builder.Services.AddScoped<ResetPassword>();
+builder.Services.AddScoped<ChangePassword>();
+
 // ── Password reset mail — specification §7.1.5 ──────────────────────────
 //
 // Queued and sent by a background worker, never inside the request: see
