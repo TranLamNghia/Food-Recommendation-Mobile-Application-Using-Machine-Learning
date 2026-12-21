@@ -13,7 +13,7 @@ namespace Api.Diary;
 /// goes — are in <c>Api.Application/Diary/UseCases</c>.</para>
 /// </summary>
 [ApiController]
-[Route("api/v1/diary")]
+[Route("api/v1/food-diary")]
 [Authorize]
 public sealed class FoodDiaryController(
     ListDiary list,
