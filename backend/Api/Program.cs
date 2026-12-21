@@ -4,6 +4,9 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Api.Abstractions;
 using Api.Catalogue;
+using Api.Feedback;
+using Api.Progress;
+using Api.Profile;
 using Api.Auth;
 using Api.Data;
 using Api.Http;
@@ -93,6 +96,26 @@ builder.Services.AddScoped<SearchFoods>();
 builder.Services.AddScoped<GetFoodDetail>();
 builder.Services.AddScoped<CreateOwnFood>();
 builder.Services.AddScoped<SetFoodMark>();
+
+// Lát cắt Feedback — §7.8
+builder.Services.AddScoped<IFeedbackReader, FeedbackReader>();
+builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();
+builder.Services.AddScoped<RateFood>();
+builder.Services.AddScoped<ListMyRatings>();
+
+// Lát cắt Profile — §7.2
+builder.Services.AddScoped<IProfileRepository, ProfileRepository>();
+builder.Services.AddScoped<GetProfile>();
+builder.Services.AddScoped<UpsertProfile>();
+builder.Services.AddScoped<GetNutritionTargets>();
+builder.Services.AddScoped<GetMyConditions>();
+builder.Services.AddScoped<ReplaceMyConditions>();
+
+// Lát cắt Progress — §7.9, §7.10
+builder.Services.AddScoped<IWeightLogRepository, WeightLogRepository>();
+builder.Services.AddScoped<IProgressReader, ProgressReader>();
+builder.Services.AddScoped<LogWeight>();
+builder.Services.AddScoped<GetProgressReport>();
 
 // ── Password reset mail — specification §7.1.5 ──────────────────────────
 //
