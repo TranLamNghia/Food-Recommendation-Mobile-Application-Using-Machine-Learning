@@ -163,6 +163,12 @@ builder.Services.AddScoped<RequestResetCode>();
 builder.Services.AddScoped<ResetPassword>();
 builder.Services.AddScoped<ChangePassword>();
 
+// Lát cắt Onboarding/Survey — §7.4.2, §7.4.3
+builder.Services.AddScoped<ISurveyReader, SurveyReader>();
+builder.Services.AddScoped<ISurveyRepository, SurveyRepository>();
+builder.Services.AddScoped<GetSurveyDeck>();
+builder.Services.AddScoped<SubmitSurvey>();
+
 // ── Password reset mail — specification §7.1.5 ──────────────────────────
 //
 // Queued and sent by a background worker, never inside the request: see
