@@ -53,6 +53,7 @@ public sealed record TokenPair(
 /// promises a self-contained JWT cannot keep.</para>
 /// </summary>
 public sealed class TokenService(AppDbContext db, JwtOptions opt)
+    : Api.Admin.ISessionRevoker
 {
     /// <summary>
     /// Hashes a token for storage. SHA-256 rather than BCrypt: the token is

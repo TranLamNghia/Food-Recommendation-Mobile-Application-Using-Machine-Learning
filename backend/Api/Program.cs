@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Api.Abstractions;
+using Api.Admin;
 using Api.Catalogue;
 using Api.Diary;
 using Api.Feedback;
@@ -132,6 +133,20 @@ builder.Services.AddScoped<AddDiaryEntry>();
 builder.Services.AddScoped<UpdateDiaryEntry>();
 builder.Services.AddScoped<DeleteDiaryEntry>();
 builder.Services.AddScoped<GetDiarySummary>();
+
+// Lát cắt Admin — §7.11
+builder.Services.AddScoped<IAdminStatsReader, AdminStatsReader>();
+builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
+builder.Services.AddScoped<ISessionRevoker>(sp => sp.GetRequiredService<TokenService>());
+builder.Services.AddScoped<ListAccounts>();
+builder.Services.AddScoped<SetAccountActive>();
+builder.Services.AddScoped<IAdminConditionRepository, AdminConditionRepository>();
+builder.Services.AddScoped<ListConditionRules>();
+builder.Services.AddScoped<SaveConditionRule>();
+builder.Services.AddScoped<IAdminFoodRepository, AdminFoodRepository>();
+builder.Services.AddScoped<ListCatalogue>();
+builder.Services.AddScoped<AddCatalogueFood>();
+builder.Services.AddScoped<EditCatalogueFood>();
 
 // ── Password reset mail — specification §7.1.5 ──────────────────────────
 //
