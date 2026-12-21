@@ -1,3 +1,4 @@
+using Api.Abstractions;
 using Api.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -58,4 +59,30 @@ public abstract class ApiController : ControllerBase
             StatusCodes.Status400BadRequest, ErrorCode.ValidationFailed,
             "Dữ liệu gửi lên không hợp lệ",
             [new ApiError.FieldError { Field = field, Message = message }]);
+
+    /// <summary>
+    /// Turns a use case's answer into an HTTP response.
+    /// </summary>
+    ///
+    /// <remarks>
+    /// <para>The whole of the web layer's job for an endpoint that has a use
+    /// case behind it. A <see cref="UseCaseError"/> carrying a field name is
+    /// a validation failure and goes out in §2.5's <c>details</c> shape;
+    /// anything else is the plain envelope.</para>
+    ///
+    /// <para><paramref name="success"/> is <c>200</c> unless the endpoint
+    /// says otherwise — §7.5.3 answers <c>201</c>, and that choice is the
+    /// transport's to make, not the use case's.</para>
+    /// </remarks>
+    protected IActionResult Render<T>(
+        UseCaseResult<T> result, int success = StatusCodes.Status200OK)
+    {
+        if (result.Error is not { } error)
+        {
+            return StatusCode(success, result.Value);
+        }
+        return error.Field is { } field
+            ? Invalid(field, error.Message)
+            : Fail(error.Status, error.Code, error.Message);
+    }
 }

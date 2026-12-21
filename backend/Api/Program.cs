@@ -2,6 +2,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Api.Abstractions;
+using Api.Catalogue;
 using Api.Auth;
 using Api.Data;
 using Api.Http;
@@ -71,6 +73,26 @@ builder.Services.AddSingleton(jwt);
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseMySql(connection, ServerVersion.AutoDetect(connection)));
 builder.Services.AddScoped<TokenService>();
+
+// ── Gốc lắp ráp ────────────────────────────────────────────────────────
+//
+// Mỗi dòng dưới đây nối một CỔNG mà `Api.Application` khai báo với BỘ CÀI
+// ĐẶT nằm trong `Api.Infrastructure`. Đây là chỗ duy nhất trong chương
+// trình được phép biết cả hai tên — mọi nơi khác chỉ thấy interface.
+//
+// Scoped, không phải Singleton: một bản cho mỗi request, cùng vòng đời với
+// `AppDbContext`. Nếu khác vòng đời thì use case và repository sẽ ghi vào
+// hai change tracker khác nhau, và thứ tự ghi mà `IUnitOfWork` sinh ra để
+// bảo vệ sẽ mất.
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+// Lát cắt Catalogue — §7.5
+builder.Services.AddScoped<IFoodCatalogueReader, FoodCatalogueReader>();
+builder.Services.AddScoped<IFoodRepository, FoodRepository>();
+builder.Services.AddScoped<SearchFoods>();
+builder.Services.AddScoped<GetFoodDetail>();
+builder.Services.AddScoped<CreateOwnFood>();
+builder.Services.AddScoped<SetFoodMark>();
 
 // ── Password reset mail — specification §7.1.5 ──────────────────────────
 //
