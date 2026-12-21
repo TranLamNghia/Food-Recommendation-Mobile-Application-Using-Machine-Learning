@@ -1,8 +1,7 @@
-using Api.Data;
+using Api.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.EntityFrameworkCore;
 
 namespace Api.Http;
 
@@ -35,7 +34,7 @@ namespace Api.Http;
 /// primary key per authenticated request. Worth it in exchange for not being
 /// able to forget.</para>
 /// </summary>
-public sealed class ActiveAccountFilter(AppDbContext db)
+public sealed class ActiveAccountFilter(IAccountStatusReader accounts)
     : IAsyncAuthorizationFilter
 {
     public async Task OnAuthorizationAsync(AuthorizationFilterContext ctx)
@@ -68,10 +67,7 @@ public sealed class ActiveAccountFilter(AppDbContext db)
         // One column, not the whole row. A `bool?` distinguishes three states:
         // no row at all (null), a row that is disabled (false), and normal
         // (true).
-        var isActive = await db.Users
-            .Where(u => u.Id == uid)
-            .Select(u => (bool?)u.IsActive)
-            .FirstOrDefaultAsync();
+        var isActive = await accounts.IsActiveAsync(uid);
 
         if (isActive is null)
         {

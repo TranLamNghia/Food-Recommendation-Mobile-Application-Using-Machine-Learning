@@ -53,3 +53,15 @@ public sealed class UserRepository(AppDbContext db) : IUserRepository
         };
     }
 }
+
+/// <inheritdoc cref="IAccountStatusReader"/>
+public sealed class AccountStatusReader(AppDbContext db)
+    : IAccountStatusReader
+{
+    public Task<bool?> IsActiveAsync(
+        string userId, CancellationToken ct = default)
+        => db.Users
+            .Where(u => u.Id == userId)
+            .Select(u => (bool?)u.IsActive)
+            .FirstOrDefaultAsync(ct);
+}

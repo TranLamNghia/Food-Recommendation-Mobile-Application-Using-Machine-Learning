@@ -66,17 +66,4 @@ public static class MealPlanWriter
             }
         }
     }
-
-    public static List<NutrientViolationDto> Violations(
-        MlPlanResponse result)
-        => result.NutrientViolations
-            .Select(v => new NutrientViolationDto
-            {
-                Nutrient = v.Nutrient,
-                Comparator = v.Comparator,
-                Threshold = Figures.Round2(v.Threshold),
-                Actual = Figures.Round2(v.Actual),
-                Condition = v.Condition,
-            })
-            .ToList();
 }

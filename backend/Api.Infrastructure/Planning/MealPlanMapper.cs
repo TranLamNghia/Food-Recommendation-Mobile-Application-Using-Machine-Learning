@@ -26,7 +26,8 @@ namespace Api.Planning;
 public static class MealPlanMapper
 {
     /// <summary>The ±10 % of the proposal, as one number in one place.</summary>
-    public const decimal ToleranceP = 10m;
+    /// <summary>Kept as an alias; the value lives in <c>MealPlanFigures</c>.</summary>
+    public const decimal ToleranceP = MealPlanFigures.ToleranceP;
 
     /// <summary>
     /// One dish's nutrition, already multiplied by its portion.

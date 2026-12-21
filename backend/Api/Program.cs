@@ -8,6 +8,7 @@ using Api.Catalogue;
 using Api.Diary;
 using Api.Feedback;
 using Api.Onboarding;
+using Api.Planning;
 using Api.Progress;
 using Api.Profile;
 using Api.Auth;
@@ -152,6 +153,7 @@ builder.Services.AddScoped<EditCatalogueFood>();
 builder.Services.AddScoped<ITokenIssuer>(sp => sp.GetRequiredService<TokenService>());
 builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IAccountStatusReader, AccountStatusReader>();
 builder.Services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
 builder.Services.AddScoped<IResetCodeChannel, ResetCodeChannel>();
 builder.Services.AddScoped<RegisterAccount>();
@@ -168,6 +170,17 @@ builder.Services.AddScoped<ISurveyReader, SurveyReader>();
 builder.Services.AddScoped<ISurveyRepository, SurveyRepository>();
 builder.Services.AddScoped<GetSurveyDeck>();
 builder.Services.AddScoped<SubmitSurvey>();
+
+// Lát cắt Planning — §7.6
+builder.Services.AddScoped<IMealPlanRepository, MealPlanRepository>();
+builder.Services.AddScoped<PlanBuilder>();
+builder.Services.AddScoped<GetPlanByDate>();
+builder.Services.AddScoped<GetPlanById>();
+builder.Services.AddScoped<GeneratePlan>();
+builder.Services.AddScoped<RegenerateMeal>();
+builder.Services.AddScoped<ListAlternatives>();
+builder.Services.AddScoped<ReplacePlanItem>();
+builder.Services.AddScoped<SetPlanItemStatus>();
 
 // ── Password reset mail — specification §7.1.5 ──────────────────────────
 //

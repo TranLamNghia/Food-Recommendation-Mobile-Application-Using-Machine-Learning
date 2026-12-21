@@ -1,4 +1,6 @@
 using Api.Catalogue;
+using Api.Ml;
+using Api.Nutrition;
 
 namespace Api.Planning;
 
@@ -12,6 +14,30 @@ namespace Api.Planning;
 /// </summary>
 public static class MealPlanFigures
 {
+    /// <summary>
+    /// The ±10 % band the proposal commits a day's energy to.
+    /// </summary>
+    public const decimal ToleranceP = 10m;
+
+    /// <summary>
+    /// The day-level nutrient thresholds the ML service reports as broken.
+    ///
+    /// <para>Listed rather than withheld: a plan that breaches a soft
+    /// threshold is still the best day that could be assembled, and hiding
+    /// the breach would be the dishonest option.</para>
+    /// </summary>
+    public static List<NutrientViolationDto> Violations(MlPlanResponse result)
+        => result.NutrientViolations
+            .Select(v => new NutrientViolationDto
+            {
+                Nutrient = v.Nutrient,
+                Comparator = v.Comparator,
+                Threshold = Figures.Round2(v.Threshold),
+                Actual = Figures.Round2(v.Actual),
+                Condition = v.Condition,
+            })
+            .ToList();
+
     /// <summary>
     /// <c>portion_multiplier</c> for a dish asked for in grams, clamped to
     /// what <c>chk_item_portion</c> allows.
