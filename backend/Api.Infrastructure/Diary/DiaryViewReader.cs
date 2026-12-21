@@ -24,13 +24,12 @@ namespace Api.Diary;
 /// entry: a 90-day range is a few hundred lines, and four queries beat four
 /// hundred.</para>
 /// </remarks>
-public static class DiaryViewReader
+public sealed class DiaryViewReader(AppDbContext db) : IDiaryViewReader
 {
     /// <summary>
     /// A range of the diary, grouped by day.
     /// </summary>
-    public static async Task<FoodDiaryResponse> RangeAsync(
-        AppDbContext db,
+    public async Task<FoodDiaryResponse> RangeAsync(
         string uid,
         DateOnly start,
         DateOnly end,
@@ -54,7 +53,7 @@ public static class DiaryViewReader
             .ThenBy(d => d.Id)
             .ToListAsync(ct);
 
-        var view = await DiaryViewReader.ReadAsync(db, uid, rows, start, end, ct);
+        var view = await ReadAsync(uid, rows, start, end, ct);
 
         var days = rows
             .GroupBy(r => r.AteOn)
@@ -84,8 +83,7 @@ public static class DiaryViewReader
     /// <para>Gathered once per request rather than per entry — a 90-day range
     /// is a few hundred lines, and four queries beat four hundred.</para>
     /// </summary>
-    public static async Task<DiaryView> ReadAsync(
-        AppDbContext db,
+    public async Task<DiaryView> ReadAsync(
         string uid,
         IReadOnlyCollection<FoodDiary> rows,
         DateOnly from,
@@ -132,43 +130,3 @@ public static class DiaryViewReader
     }
 
 }
-
-/// <summary>
-/// The gathered facts, ready to answer for any row that was passed in.
-/// </summary>
-public sealed class DiaryView(
-        Dictionary<string, FoodCard> cards,
-        Dictionary<string, FoodNutrition> nutrition,
-        HashSet<(DateOnly, string, string)> planned,
-        Dictionary<string, DateTime> rated)
-    {
-        public decimal? Calories(FoodDiary row)
-            => nutrition.TryGetValue(row.FoodId, out var n)
-                ? n.CaloriesKcal * row.PortionMultiplier
-                : null;
-
-        public DiaryEntryDto Entry(FoodDiary row)
-        {
-            var serving = nutrition.TryGetValue(row.FoodId, out var n)
-                ? (int)Math.Round(
-                    n.ServingSizeG * row.PortionMultiplier,
-                    MidpointRounding.AwayFromZero)
-                : 0;
-
-            var hasRating = rated.TryGetValue(row.FoodId, out var latest);
-
-            return new DiaryEntryDto
-            {
-                Id = row.Id,
-                Food = MealPlanMapper.Brief(row.FoodId, cards),
-                MealType = row.MealType,
-                ServingSizeG = serving,
-                ActualCaloriesKcal = Figures.Round2(Calories(row) ?? 0m),
-                FromMealPlan = planned.Contains(
-                    (row.AteOn, row.MealType, row.FoodId)),
-                HasFeedback = hasRating,
-                Editable = !(hasRating && latest >= row.CreatedAt),
-                CreatedAt = row.CreatedAt,
-            };
-        }
-    }

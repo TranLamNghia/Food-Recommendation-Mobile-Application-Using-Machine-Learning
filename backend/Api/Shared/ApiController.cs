@@ -81,8 +81,20 @@ public abstract class ApiController : ControllerBase
         {
             return StatusCode(success, result.Value);
         }
+        return Render(error);
+    }
+
+    /// <summary>The §2.5 envelope for one refusal.</summary>
+    protected IActionResult Render(UseCaseError error)
+    {
         return error.Field is { } field
-            ? Invalid(field, error.Message)
+            ? Fail(
+                error.Status, error.Code, error.Message,
+                [new ApiError.FieldError
+                {
+                    Field = field,
+                    Message = error.FieldMessage ?? error.Message,
+                }])
             : Fail(error.Status, error.Code, error.Message);
     }
 }

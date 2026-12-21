@@ -49,9 +49,7 @@ public sealed class ProfileController(
         var result = await upsert.HandleAsync(uid, req, ct);
         if (result.Error is { } error)
         {
-            return error.Field is { } field
-                ? Invalid(field, error.Message)
-                : Fail(error.Status, error.Code, error.Message);
+            return Render(error);
         }
         var written = result.Value!;
         return written.Created

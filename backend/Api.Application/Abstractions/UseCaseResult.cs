@@ -44,18 +44,37 @@ public readonly record struct UseCaseResult<T>
 /// A refusal: the status, the stable code the app branches on, and the
 /// Vietnamese sentence a person reads.
 /// </summary>
+/// <param name="Message">
+/// The envelope's own sentence — what a screen shows when it has nowhere to
+/// put a per-field message.
+/// </param>
 /// <param name="Field">
-/// Set only for <c>VALIDATION_FAILED</c>, where §2.5 carries the offending
-/// field name alongside the message.
+/// Set when §2.5 carries an offending field name in <c>details</c>. Not only
+/// for <c>400</c>: §7.7.2 and §7.7.3 answer <c>409</c> with a field too,
+/// because the clash IS about one field and a form has somewhere to show it.
+/// </param>
+/// <param name="FieldMessage">
+/// What goes beside that field, when it differs from
+/// <paramref name="Message"/>.
 /// </param>
 public sealed record UseCaseError(
     int Status,
     string Code,
     string Message,
-    string? Field = null)
+    string? Field = null,
+    string? FieldMessage = null)
 {
     public static UseCaseError Invalid(string field, string message)
-        => new(400, ErrorCode.ValidationFailed, message, field);
+        => new(400, ErrorCode.ValidationFailed,
+               "Dữ liệu gửi lên không hợp lệ", field, message);
+
+    /// <summary>
+    /// A <c>409</c> that still names a field — the shape §7.7 uses when a
+    /// line already exists for that meal, or a rating has locked it.
+    /// </summary>
+    public static UseCaseError Clash(
+        string field, string fieldMessage, string why)
+        => new(409, ErrorCode.ValidationFailed, why, field, fieldMessage);
 
     public static UseCaseError NotFound(string message)
         => new(404, ErrorCode.NotFound, message);

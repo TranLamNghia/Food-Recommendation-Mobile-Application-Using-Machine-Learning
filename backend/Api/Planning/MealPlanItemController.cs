@@ -176,7 +176,7 @@ public sealed class MealPlanItemController(
 
             alternatives.Add(new AlternativeDto
             {
-                Food = MealPlanMapper.Brief(fid, cards),
+                Food = MealPlanFigures.Brief(fid, cards),
                 ServingSizeG = n.ServingSizeG,
                 PredictedScore = Math.Round(
                     (decimal)scores[fid], 4, MidpointRounding.AwayFromZero),
@@ -267,7 +267,7 @@ public sealed class MealPlanItemController(
         }
 
         var portion = req.ServingSizeG is { } grams
-            ? MealPlanMapper.PortionFromGrams(grams, newNutrition.ServingSizeG)
+            ? MealPlanFigures.PortionFromGrams(grams, newNutrition.ServingSizeG)
             : 1.00m;
         if (portion is null)
         {

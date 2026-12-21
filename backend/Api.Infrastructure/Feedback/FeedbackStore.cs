@@ -67,7 +67,7 @@ public sealed class FeedbackReader(AppDbContext db) : IFeedbackReader
             Items = rows.Select(r => new FeedbackItemDto
             {
                 Id = r.Id,
-                Food = MealPlanMapper.Brief(r.FoodId, cards),
+                Food = MealPlanFigures.Brief(r.FoodId, cards),
                 Rating = r.Rating,
                 Comment = r.Comment,
                 CreatedAt = r.CreatedAt,

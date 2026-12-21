@@ -29,7 +29,8 @@ namespace Api.Diary;
 /// thresholds merely failed to load would be telling them there is nothing
 /// to watch.</para>
 /// </remarks>
-public static class DiarySummaryReader
+public sealed class DiarySummaryReader(AppDbContext db, IMlClient ml,
+    ILogger<DiarySummaryReader> log) : IDiarySummaryReader
 {
 
     /// <summary>
@@ -48,8 +49,7 @@ public static class DiarySummaryReader
     /// nothing for THAT would be telling a hypertensive user there is
     /// nothing to watch.</para>
     /// </summary>
-    public static async Task<List<ConditionLimitDto>?> ConditionLimitsAsync(
-        IMlClient ml, ILogger log,
+    public async Task<List<ConditionLimitDto>?> ConditionLimitsAsync(
         string uid, DateOnly day, CancellationToken ct)
     {
         var answer = await ml.DailyLimitsAsync(
@@ -122,8 +122,7 @@ public static class DiarySummaryReader
     /// least wrong in both directions. No figure is converted: each value
     /// shown is one the document prints.</para>
     /// </summary>
-    public static async Task<List<MicronutrientDto>> MicronutrientsAsync(
-        AppDbContext db,
+    public async Task<List<MicronutrientDto>> MicronutrientsAsync(
         HealthProfiles profile,
         DateOnly day,
         List<FoodDiary> rows,
@@ -188,8 +187,7 @@ public static class DiarySummaryReader
     /// §8.4's compliance figure, narrowed to one day: of the dishes the plan
     /// suggested, how many have a diary line on the natural key.
     /// </summary>
-    public static async Task<PlanComplianceDto> ComplianceAsync(
-        AppDbContext db,
+    public async Task<PlanComplianceDto> ComplianceAsync(
         string uid, DateOnly day, MealPlans? plan, CancellationToken ct)
     {
         if (plan is null)

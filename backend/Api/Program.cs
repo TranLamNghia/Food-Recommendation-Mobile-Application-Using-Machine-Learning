@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Api.Abstractions;
 using Api.Catalogue;
+using Api.Diary;
 using Api.Feedback;
 using Api.Onboarding;
 using Api.Progress;
@@ -121,6 +122,16 @@ builder.Services.AddScoped<GetProgressReport>();
 // Tra cứu dùng chung — §7.3, và bộ lọc onboarding — §7.4
 builder.Services.AddScoped<ILookupReader, LookupReader>();
 builder.Services.AddScoped<CountCandidates>();
+
+// Lát cắt Diary — §7.7
+builder.Services.AddScoped<IDiaryRepository, DiaryRepository>();
+builder.Services.AddScoped<IDiaryViewReader, DiaryViewReader>();
+builder.Services.AddScoped<IDiarySummaryReader, DiarySummaryReader>();
+builder.Services.AddScoped<ListDiary>();
+builder.Services.AddScoped<AddDiaryEntry>();
+builder.Services.AddScoped<UpdateDiaryEntry>();
+builder.Services.AddScoped<DeleteDiaryEntry>();
+builder.Services.AddScoped<GetDiarySummary>();
 
 // ── Password reset mail — specification §7.1.5 ──────────────────────────
 //
