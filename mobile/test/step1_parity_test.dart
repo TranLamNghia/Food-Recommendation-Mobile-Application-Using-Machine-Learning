@@ -12,7 +12,7 @@ import 'package:nutrition_app/data/models/meal_plan.dart';
 /// three implementations are locked onto ONE set of numbers:
 ///
 ///     tools/data/gen_step1_cases.py                   Python, the reference
-///     backend/Api/Nutrition/NutritionTargets.cs  C#, the server
+///     backend/Api.Domain/Nutrition/NutritionTargets.cs  C#, the server
 ///     mobile/lib/data/models/health_profile.dart Dart, the app  <- here
 ///
 /// Why it is needed. The three run in three layers and never meet, so when

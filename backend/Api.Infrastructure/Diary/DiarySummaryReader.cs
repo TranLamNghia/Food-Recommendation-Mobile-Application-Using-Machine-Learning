@@ -4,6 +4,7 @@ using Api.Entities;
 using Api.Ml;
 using Api.Nutrition;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Api.Diary;
 

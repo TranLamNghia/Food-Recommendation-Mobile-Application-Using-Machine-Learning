@@ -3,6 +3,9 @@ using System.Net;
 using System.Net.Mail;
 using System.Text;
 using System.Threading.Channels;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Api.Auth;
 

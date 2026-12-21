@@ -5,7 +5,7 @@
 Why it is needed. Step 1 — BMI, BMR, TDEE, the calorie limit, the macro split
 and the per-meal split — is implemented **three times** in this project:
 
-    backend/Api/Nutrition/NutritionTargets.cs        C#, the server
+    backend/Api.Domain/Nutrition/NutritionTargets.cs C#, the server
     mobile/lib/data/models/health_profile.dart       Dart, the app
     tools/data/gen_step1_cases.py (this file)             Python, the reference
 

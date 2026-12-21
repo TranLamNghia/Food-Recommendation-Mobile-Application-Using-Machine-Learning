@@ -32,4 +32,24 @@
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
   </ItemGroup>
 
+  <!--
+    Đây là GỐC LẮP RÁP (composition root) — chỗ duy nhất trong chương trình
+    được phép nhìn thấy mọi tầng, vì `Program.cs` phải nối từng cổng với
+    bộ cài đặt của nó:
+
+        builder.Services.AddScoped<IFoodRepository, FoodRepository>();
+        //                         └ Application ┘  └ Infrastructure ┘
+
+    Tham chiếu tới `Api.Infrastructure` tồn tại ĐỂ ĐĂNG KÝ, không phải để
+    gọi. Không controller nào được nhắc tên một lớp của Infrastructure;
+    chúng chỉ nhận interface qua hàm dựng. Hình bốn vòng tròn của Clean
+    Architecture không vẽ gốc lắp ráp, nên mũi tên này trông như vi phạm —
+    nó không phải, nó là thứ ráp các vòng lại với nhau.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Api.Application\Api.Application.csproj" />
+    <ProjectReference Include="..\Api.Domain\Api.Domain.csproj" />
+    <ProjectReference Include="..\Api.Infrastructure\Api.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>

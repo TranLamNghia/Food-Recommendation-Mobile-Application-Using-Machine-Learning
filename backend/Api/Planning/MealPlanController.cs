@@ -564,7 +564,7 @@ public sealed class MealPlanController(
             db.MealPlans.Add(plan);
 
             // Saved on its own, BEFORE the items. The entities in
-            // `Api/Entities` are generated from `db/schema.sql` and carry no
+            // `Api.Domain/Entities` are generated from `db/schema.sql` and carry no
             // navigation properties, so EF Core does not know that an item
             // depends on its plan and is free to batch the inserts in the
             // other order — which MySQL then refuses on

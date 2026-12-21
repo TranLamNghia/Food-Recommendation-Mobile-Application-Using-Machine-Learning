@@ -42,7 +42,7 @@ python tools/data/gen_entities.py        C# entities + ENUMs <-> db/schema.sql
 
 The three layers catch three different classes of bug, and none of them substitutes for another.
 
-**`check_be_parity.py` — the arithmetic.** Step 1 is implemented **three times**: `Api/Nutrition/NutritionTargets.cs`, `mobile/lib/data/models/health_profile.dart`, and the reference implementation in `tools/data/gen_step1_cases.py`. The three run in three layers and never meet, so when they drift nothing reports it: the app shows one energy target, the server generates a plan from a different one, and both numbers look plausible.
+**`check_be_parity.py` — the arithmetic.** Step 1 is implemented **three times**: `Api.Domain/Nutrition/NutritionTargets.cs`, `mobile/lib/data/models/health_profile.dart`, and the reference implementation in `tools/data/gen_step1_cases.py`. The three run in three layers and never meet, so when they drift nothing reports it: the app shows one energy target, the server generates a plan from a different one, and both numbers look plausible.
 
 This suite caught three real divergences on its very first run — a 17/60/23 macro split in Dart against the 15/60/25 in the database and the specification; `mealDistribution` 25/40/27/8 in the specification against the midpoints 27.5/37.5/27.5/7.5 in `meal_plan.dart`; and `bmiCategory: "normal"` for a BMI of 23.15, wrong by the very Asian thresholds 23/25 the system uses. None of the three looks wrong when you read it.
 
@@ -54,7 +54,7 @@ It has caught four bugs the compiler could not see: `food_tags` missing its prim
 
 **`gen_entities.py` — 24 entity classes generated from `db/schema.sql`.** 225 columns; typed by hand, one wrong column name or wrong `NULL`-ability causes no compile error at all — it causes a `MySqlException` at run time, at an endpoint nobody might call for weeks. Run with no flag it **audits** the existing code; with `--write` it regenerates.
 
-Its check 5 compares four arrays in `Api/Profile/ProfileDtos.cs` — `Enums.Gender`, `.ActivityLevel`, `.Goal`, `.Severity` — against the ENUM value sets of `health_profiles` and `user_conditions`, **order included**, because MySQL stores an ENUM by ordinal. Those four arrays are the only layer returning `400 VALIDATION_FAILED` with a field name, so when they drift from the schema the API rejects exactly what the database permits, and both sides stay self-consistent so nothing reports it. The check runs **both ways**: adding an array to `Enums` without declaring it in `ENUM_CS` is drift too — it looks audited while in fact it is not.
+Its check 5 compares four arrays in `Api.Application/Profile/ProfileDtos.cs` — `Enums.Gender`, `.ActivityLevel`, `.Goal`, `.Severity` — against the ENUM value sets of `health_profiles` and `user_conditions`, **order included**, because MySQL stores an ENUM by ordinal. Those four arrays are the only layer returning `400 VALIDATION_FAILED` with a field name, so when they drift from the schema the API rejects exactly what the database permits, and both sides stay self-consistent so nothing reports it. The check runs **both ways**: adding an array to `Enums` without declaring it in `ENUM_CS` is drift too — it looks audited while in fact it is not.
 
 ---
 
@@ -62,7 +62,7 @@ Its check 5 compares four arrays in `Api/Profile/ProfileDtos.cs` — `Enums.Gend
 
 ### One single time zone: Asia/Ho_Chi_Minh
 
-`Api/Time/Clock.cs` is the only place that reads a clock. Every `DATETIME` column takes `Clock.Now`; every `DATE` column and every calendar-day calculation takes `Clock.Today`.
+`Api.Domain/Time/Clock.cs` is the only place that reads a clock. Every `DATETIME` column takes `Clock.Now`; every `DATE` column and every calendar-day calculation takes `Clock.Today`.
 
 Before that, three layers read three clocks: the database used `CURRENT_TIMESTAMP` on 27 columns and `NOW()` in every `tools/*.py`, both returning `@@session.time_zone` which defaults to `SYSTEM`, that is Vietnam time; the Flutter app used `DateTime.now()`, local time; and the backend used `DateTime.UtcNow`, **7 hours off from both**. The consequences were silent: a `users.created_at` written by the backend was 7 hours behind a row written by `check_ml_e2e.py`, so sorting by `created_at` mixed two clocks. And "today" computed in UTC was a **day** behind between 00:00 and 07:00, so on their actual birthday the app showed 23 while `GET /profile` returned `age: 22`.
 

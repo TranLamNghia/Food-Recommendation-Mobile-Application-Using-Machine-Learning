@@ -33,12 +33,20 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 SCHEMA = ROOT / "db" / "schema.sql"
-API = ROOT / "backend" / "Api"
-ENTITIES = API / "Entities"
-CONTEXT = API / "Data" / "AppDbContext.cs"
+BACKEND = ROOT / "backend"
+#: One file per table, in the DOMAIN project. They are plain property bags —
+#: no attribute, no `using`, no method — which is why that project can hold
+#: them and still carry no package reference of its own.
+ENTITIES = BACKEND / "Api.Domain" / "Entities"
+#: The EF mapping, in INFRASTRUCTURE: it is the part that knows MySQL.
+CONTEXT = BACKEND / "Api.Infrastructure" / "Data" / "AppDbContext.cs"
 #: Not generated — only AUDITED, see `_verify_enums`.
-DTOS = API / "Profile" / "ProfileDtos.cs"
+DTOS = BACKEND / "Api.Application" / "Profile" / "ProfileDtos.cs"
 
+#: The namespace does NOT follow the project name, on purpose: changing it
+#: would rewrite a `using` in every file that touches an entity, and buy
+#: nothing — in C# a namespace is independent of the assembly that holds it.
+#: What the compiler enforces is the project boundary, not the name.
 NAMESPACE = "Api.Entities"
 
 #: Keywords that begin a table-level constraint rather than a column.

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!--
+    KHÔNG CÓ PackageReference, VÀ ĐỪNG THÊM VÀO.
+
+    Đây là điều duy nhất khiến project này có nghĩa. Nó giữ các công thức
+    dinh dưỡng của Bước 1 và Bước 4 — BMI, BMR, TDEE, tỉ lệ macro, cấu trúc
+    bữa ăn — là phần được `tools/check/test_be_parity.py` và
+    `tools/check/check_step4.py` đối chiếu với bản Python trong `ml/`.
+
+    Vì không có gói nào, `using Microsoft.EntityFrameworkCore` hay
+    `using Microsoft.AspNetCore.*` trong đây KHÔNG BIÊN DỊCH ĐƯỢC. Quy tắc
+    "tầng trong không biết gì về CSDL và HTTP" do đó là thứ trình biên dịch
+    cưỡng chế, không phải một thoả thuận người ta nhớ hoặc quên.
+
+    Thêm một gói vào đây là bỏ mất chính bảo đảm đó. Thứ cần một gói thì
+    thuộc về `Api`, không thuộc về đây.
+
+    Sdk là Microsoft.NET.Sdk chứ không phải .Web, nên tập using ngầm hẹp
+    hơn: không có kiểu nào của ASP.NET lọt vào qua đường đó.
+  -->
+
+</Project>

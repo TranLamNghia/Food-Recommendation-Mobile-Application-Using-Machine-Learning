@@ -107,43 +107,8 @@ public sealed class FoodDiaryController(
                 + string.Join(" · ", Enums.MealType));
         }
 
-        var q = db.FoodDiary.Where(
-            d => d.UserId == uid && d.AteOn >= start && d.AteOn <= end);
-        if (mealType is not null)
-        {
-            q = q.Where(d => d.MealType == mealType);
-        }
-
-        // `Id` last so the order is total: two entries written in the same
-        // second would otherwise come back in whatever order the database
-        // felt like, and a list that reshuffles between two identical
-        // requests is the kind of thing that looks like a data bug.
-        var rows = await q
-            .OrderBy(d => d.AteOn)
-            .ThenBy(d => d.CreatedAt)
-            .ThenBy(d => d.Id)
-            .ToListAsync(ct);
-
-        var view = await ViewAsync(uid, rows, start, end, ct);
-
-        var days = rows
-            .GroupBy(r => r.AteOn)
-            .OrderBy(g => g.Key)
-            .Select(g => new DiaryDayDto
-            {
-                Date = g.Key,
-                TotalCaloriesKcal = Figures.Round2(
-                    g.Sum(r => view.Calories(r) ?? 0m)),
-                Entries = g.Select(view.Entry).ToList(),
-            })
-            .ToList();
-
-        return Ok(new FoodDiaryResponse
-        {
-            From = start,
-            To = end,
-            Days = days,
-        });
+        return Ok(await DiaryViewReader.RangeAsync(
+            db, uid, start, end, mealType, ct));
     }
 
     // ── 7.7.2 Record something eaten ─────────────────────────────────────
@@ -230,7 +195,7 @@ public sealed class FoodDiaryController(
             + "signal — label weight 0.9 in §4.6.",
             entry.Id, foodId, mealType, ateOn);
 
-        var view = await ViewAsync(uid, [entry], ateOn, ateOn, ct);
+        var view = await DiaryViewReader.ReadAsync(db, uid, [entry], ateOn, ateOn, ct);
         return StatusCode(
             StatusCodes.Status201Created, view.Entry(entry));
     }
@@ -320,7 +285,8 @@ public sealed class FoodDiaryController(
 
         await db.SaveChangesAsync(ct);
 
-        var view = await ViewAsync(uid, [entry], entry.AteOn, entry.AteOn, ct);
+        var view = await DiaryViewReader.ReadAsync(
+            db, uid, [entry], entry.AteOn, entry.AteOn, ct);
         return Ok(view.Entry(entry));
     }
 
@@ -535,7 +501,6 @@ public sealed class FoodDiaryController(
         });
     }
 
-
     // ── shared ───────────────────────────────────────────────────────────
 
     /// <summary>
@@ -615,95 +580,4 @@ public sealed class FoodDiaryController(
             + $"{nutrition.ServingSizeG * 5} gam (0,1 đến 5 suất của món "
             + "này)";
 
-
-    /// <summary>
-    /// Everything the entries of a response need that is not on the row
-    /// itself: the food card, the energy, whether the dish was planned, and
-    /// whether a rating has locked the line.
-    ///
-    /// <para>Gathered once per request rather than per entry — a 90-day range
-    /// is a few hundred lines, and four queries beat four hundred.</para>
-    /// </summary>
-    private async Task<DiaryView> ViewAsync(
-        string uid,
-        IReadOnlyCollection<FoodDiary> rows,
-        DateOnly from,
-        DateOnly to,
-        CancellationToken ct)
-    {
-        var foodIds = rows.Select(r => r.FoodId).Distinct().ToList();
-
-        var cards = await FoodCardReader.ReadAsync(db, foodIds, ct);
-        var nutrition = await MealPlanMapper.NutritionByFood(
-            db, foodIds, ct);
-
-        var plannedRows = await db.MealPlanItems
-            .Join(db.MealPlans, i => i.MealPlanId, p => p.Id,
-                  (i, p) => new { Item = i, Plan = p })
-            .Where(x => x.Plan.UserId == uid
-                        && x.Plan.PlanDate >= from
-                        && x.Plan.PlanDate <= to)
-            .Select(x => new
-            {
-                x.Plan.PlanDate,
-                x.Item.MealType,
-                x.Item.FoodId,
-            })
-            .Distinct()
-            .ToListAsync(ct);
-
-        var planned = plannedRows
-            .Select(x => (x.PlanDate, x.MealType, x.FoodId))
-            .ToHashSet();
-
-        // The latest rating per food, which answers both questions: whether
-        // the food has ever been rated, and whether a rating is at or after
-        // a given line — see `LockedBy` for why the comparison is on time.
-        var ratedRows = await db.Feedbacks
-            .Where(f => f.UserId == uid && foodIds.Contains(f.FoodId))
-            .GroupBy(f => f.FoodId)
-            .Select(g => new { FoodId = g.Key, Latest = g.Max(f => f.CreatedAt) })
-            .ToListAsync(ct);
-
-        var rated = ratedRows.ToDictionary(x => x.FoodId, x => x.Latest);
-
-        return new DiaryView(cards, nutrition, planned, rated);
-    }
-
-    private sealed class DiaryView(
-        Dictionary<string, FoodCard> cards,
-        Dictionary<string, FoodNutrition> nutrition,
-        HashSet<(DateOnly, string, string)> planned,
-        Dictionary<string, DateTime> rated)
-    {
-        public decimal? Calories(FoodDiary row)
-            => nutrition.TryGetValue(row.FoodId, out var n)
-                ? n.CaloriesKcal * row.PortionMultiplier
-                : null;
-
-        public DiaryEntryDto Entry(FoodDiary row)
-        {
-            var serving = nutrition.TryGetValue(row.FoodId, out var n)
-                ? (int)Math.Round(
-                    n.ServingSizeG * row.PortionMultiplier,
-                    MidpointRounding.AwayFromZero)
-                : 0;
-
-            var hasRating = rated.TryGetValue(row.FoodId, out var latest);
-
-            return new DiaryEntryDto
-            {
-                Id = row.Id,
-                Food = MealPlanMapper.Brief(row.FoodId, cards),
-                MealType = row.MealType,
-                ServingSizeG = serving,
-                ActualCaloriesKcal = Figures.Round2(Calories(row) ?? 0m),
-                FromMealPlan = planned.Contains(
-                    (row.AteOn, row.MealType, row.FoodId)),
-                HasFeedback = hasRating,
-                Editable = !(hasRating && latest >= row.CreatedAt),
-                CreatedAt = row.CreatedAt,
-            };
-        }
-    }
 }

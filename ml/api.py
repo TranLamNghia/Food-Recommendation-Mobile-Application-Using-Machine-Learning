@@ -57,7 +57,7 @@ What the backend does when it cannot reach this service at all is a separate
 decision, and it is **not** soft degradation: the backend shows the user an
 error and asks them to try again, rather than quietly serving a plan built
 from the rules alone. Specification §8.1 describes the older, softer
-behaviour; `backend/Api/Ml/MlResult.cs` is where the current rule lives, and
+behaviour; `backend/Api.Application/Ml/MlResult.cs` is where the current rule lives, and
 `db/schema.sql` still accepts `generation_source = 'rule_based'` for it.
 
 The one case the backend must NOT treat as "the ML service is down" is

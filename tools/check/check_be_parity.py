@@ -3,7 +3,7 @@
 """Step 1 must produce the same numbers in all three implementations.
 
     tools/data/gen_step1_cases.py                    Python — the reference
-    backend/Api/Nutrition/NutritionTargets.cs   C#     — the server
+    backend/Api.Domain/Nutrition/NutritionTargets.cs   C#  — the server
     mobile/lib/data/models/health_profile.dart  Dart   — the app
 
 Why it is needed. The three run in three layers and never meet. When they

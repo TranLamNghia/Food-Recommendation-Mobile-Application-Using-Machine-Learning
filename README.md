@@ -66,7 +66,7 @@ và bài toán tối ưu tổ hợp. Nói rõ điều này khi báo cáo sẽ tr
 | 4 | `ml/steps/menu_builder.py` | `menu_builder.dart` (thực đơn **ngoại tuyến** khi mất mạng) · `MealStructure.cs` (cấu trúc bữa) |
 
 Backend **không tự chấm điểm**: `Planning/MealPlanController.cs` gọi
-`ml.PlanAsync` sang dịch vụ ML (`backend/Api/Ml/MlClient.cs`). Đặc tả
+`ml.PlanAsync` sang dịch vụ ML (`backend/Api.Infrastructure/Ml/MlClient.cs`). Đặc tả
 `SYSTEM_ARCHITECTURE.md` §3 vẽ Bước 2 và 4 nằm ở Backend — **mã thì không**, cả
 hai ở trong `ml/`.
 

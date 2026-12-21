@@ -102,7 +102,7 @@ class HealthProfile {
   /// [DateTime.now].
   ///
   /// The server computes the same thing in the **Asia/Ho_Chi_Minh** time zone
-  /// (`backend/Api/Time/Clock.cs`), so for a user in Vietnam [DateTime.now]
+  /// (`backend/Api.Domain/Time/Clock.cs`), so for a user in Vietnam [DateTime.now]
   /// here gives the same day. For a user in another time zone the two can be
   /// a day apart, and the server's number is the correct one — it is what
   /// gets written into `health_profiles` and used to generate the meal plan.

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!--
+    Tầng ứng dụng: hình dạng request/response (DTO), hợp đồng nói chuyện với
+    dịch vụ ML, và các cổng (`IMlClient`, `I*Repository`) mà tầng ngoài cài đặt.
+
+    KHÔNG CÓ PackageReference, và cố gắng giữ như vậy. Không EF Core, không
+    ASP.NET: tầng này mô tả *hệ thống làm gì*, không mô tả nó nói HTTP hay
+    lưu vào MySQL bằng cách nào. Thứ cần một trong hai thuộc về
+    `Api.Infrastructure` (lưu trữ, HTTP đi ra) hoặc `Api` (HTTP đi vào).
+
+    Thuộc tính xác thực của DTO dùng `System.ComponentModel.DataAnnotations`,
+    nằm sẵn trong framework chứ không phải một gói.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\Api.Domain\Api.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

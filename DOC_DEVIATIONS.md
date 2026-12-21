@@ -941,7 +941,7 @@ chung là thông điệp lỗi chỉ sai hướng.
 
 ```
 viết        data/
-nuốt luôn   backend/Api/Data/   (nơi có AppDbContext.cs)
+nuốt luôn   backend/Api.Infrastructure/Data/   (nơi có AppDbContext.cs)
 báo lỗi     40 dòng CS0246 'AppDbContext' could not be found
 ```
 

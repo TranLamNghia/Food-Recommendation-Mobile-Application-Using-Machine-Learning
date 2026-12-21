@@ -138,117 +138,12 @@ public sealed class FoodController(
         }
         var safeIds = EdibleIds(safety.Required);
 
-        var rows = db.Foods
-            .Where(f => f.IsActive
-                        && (f.OwnerId == null || f.OwnerId == uid));
-
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            // `Contains` becomes `LIKE '%…%'`. Whether it matches across
-            // diacritics is the column's collation's business, not this
-            // layer's: `utf8mb4_unicode_ci` treats "pho" and "phở" as equal,
-            // which is what a user typing without tone marks expects.
-            var needle = q.Trim();
-            rows = rows.Where(f => f.Name.Contains(needle));
-        }
-        if (!string.IsNullOrWhiteSpace(categoryId))
-        {
-            rows = rows.Where(f => f.CategoryId == categoryId);
-        }
-        if (dishRole is not null)
-        {
-            rows = rows.Where(f => f.DishRole == dishRole);
-        }
-        if (mealType is not null)
-        {
-            // The roles that meal can hold, from `Api.Planning.MealStructure`
-            // — a mirror of the ML service's `MEAL_STRUCTURE` that section 15
-            // of tools/check/check_step4.py compares against it.
-            // `.ToList()` is not decoration. With a `string[]`, overload
-            // resolution inside the query picks
-            // `MemoryExtensions.Contains(ReadOnlySpan<T>, T)` instead of
-            // `Enumerable.Contains`, and EF Core throws while translating —
-            // a TypeLoadException about ReadOnlySpan, which says nothing
-            // about meals. A List has only the LINQ overload.
-            var roles = MealStructure.For(mealType).ToList();
-            rows = rows.Where(f => roles.Contains(f.DishRole));
-        }
-        if (mark is not null)
-        {
-            // `EXISTS`, not a join: a food has at most one mark, and a join
-            // would still have to be left-outer for the unfiltered case, so
-            // the two shapes would differ for no gain.
-            rows = rows.Where(f => db.UserFoodMarks.Any(
-                m => m.UserId == uid && m.FoodId == f.Id && m.Kind == mark));
-        }
-        if (excludeUnsafe)
-        {
-            rows = rows.Where(f => safeIds.Contains(f.Id));
-        }
-
-        var joined = rows
-            .Join(db.FoodNutrition, f => f.Id, n => n.FoodId,
-                  (f, n) => new { Food = f, Nutrition = n })
-            .Join(db.FoodCategories, x => x.Food.CategoryId, c => c.Id,
-                  (x, c) => new
-                  {
-                      x.Food.Id,
-                      x.Food.Name,
-                      x.Food.ImageUrl,
-                      CategoryName = c.Name,
-                      x.Food.DishRole,
-                      x.Food.SpiceLevel,
-                      x.Nutrition.CaloriesKcal,
-                      x.Nutrition.ServingSizeG,
-                  });
-
-        if (maxCalories is { } cap)
-        {
-            joined = joined.Where(x => x.CaloriesKcal <= cap);
-        }
-
-        var total = await joined.CountAsync(ct);
-
-        var items = await joined
-            // By name, then by id: without the second key two foods with the
-            // same name could swap places between page 1 and page 2, and one
-            // of them would never be seen.
-            .OrderBy(x => x.Name)
-            .ThenBy(x => x.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(x => new FoodListItemDto
-            {
-                Id = x.Id,
-                Name = x.Name,
-                ImageUrl = x.ImageUrl,
-                CategoryName = x.CategoryName,
-                DishRole = x.DishRole,
-                SpiceLevel = x.SpiceLevel,
-                CaloriesKcal = x.CaloriesKcal,
-                ServingSizeG = x.ServingSizeG,
-                IsSafeForUser = safeIds.Contains(x.Id),
-                // A correlated subquery rather than a second round trip: at
-                // most 100 rows come back, and the mark has to arrive with
-                // the row or the bookmark draws itself empty for a moment on
-                // a list the user has already saved from.
-                Mark = db.UserFoodMarks
-                    .Where(m => m.UserId == uid && m.FoodId == x.Id)
-                    .Select(m => m.Kind)
-                    .FirstOrDefault(),
-            })
-            .ToListAsync(ct);
-
-        return Ok(new FoodPageResponse
-        {
-            Items = items,
-            Page = page,
-            PageSize = pageSize,
-            TotalItems = total,
-            // Ceiling division, and 0 pages for 0 items rather than 1: an
-            // empty result has no page to ask for.
-            TotalPages = total == 0 ? 0 : (total + pageSize - 1) / pageSize,
-        });
+        return Ok(await FoodSearchReader.PageAsync(
+            db, uid, safeIds,
+            new FoodSearchReader.Filters(
+                q, categoryId, mealType, dishRole, maxCalories, mark,
+                excludeUnsafe, page, pageSize),
+            ct));
     }
 
     // ── 7.5.2 One food in full ───────────────────────────────────────────
@@ -326,69 +221,10 @@ public sealed class FoodController(
             isSafe = EdibleIds(answer).Contains(id);
         }
 
-        var mark = await db.UserFoodMarks
-            .Where(m => m.UserId == uid && m.FoodId == id)
-            .Select(m => m.Kind)
-            .FirstOrDefaultAsync(ct);
-
-        var tags = await db.FoodTags
-            .Where(ft => ft.FoodId == id)
-            .Join(db.Tags, ft => ft.TagId, t => t.Id,
-                  (ft, t) => new FoodTagDto
-                  {
-                      Id = t.Id,
-                      NameVi = t.NameVi,
-                      TagType = t.TagType,
-                  })
-            .OrderBy(t => t.TagType)
-            .ThenBy(t => t.NameVi)
-            .ToListAsync(ct);
-
-        // The condition names come back from the ML service as
-        // `conditions.name_vi`; the ids are looked up here so the app can act
-        // on a warning — open the declaration screen at the right row.
-        var byName = await db.Conditions
-            .ToDictionaryAsync(c => c.NameVi, c => new { c.Id, c.Code }, ct);
-
-        var warnings = (unsafeEntry?.Reasons ?? [])
-            // The user's own block is not a warning. It reaches the screen as
-            // `mark` instead, so the switch can be drawn on without the page
-            // also claiming a health reason that does not exist.
-            .Where(r => !r.UserChoice)
-            .Select(r => new FoodWarningDto
-            {
-                ConditionId = byName.TryGetValue(r.Condition, out var c)
-                    ? c.Id
-                    : null,
-                // The code §7.5.2's example shows. Added by migration 008;
-                // until then there was no `conditions.code` and the id went
-                // out in its place.
-                ConditionCode = byName.TryGetValue(r.Condition, out var cc)
-                    ? cc.Code
-                    : null,
-                ConditionName = r.Condition,
-                RuleType = r.RuleType,
-                Message = FoodWarnings.Message(r),
-                IsHard = true,
-                MissingData = r.MissingData,
-            })
-            .ToList();
-
-        var mine = await db.Feedbacks
-            .Where(fb => fb.UserId == uid && fb.FoodId == id)
-            // The most recent one. `idx_user_food_time` indexes exactly this
-            // ordering, and the column has no unique key on purpose: taste
-            // changes, and both ratings are kept.
-            .OrderByDescending(fb => fb.CreatedAt)
-            .ThenByDescending(fb => fb.Id)
-            .Select(fb => new MyFeedbackDto
-            {
-                Id = fb.Id,
-                Rating = fb.Rating,
-                Comment = fb.Comment,
-                CreatedAt = fb.CreatedAt,
-            })
-            .FirstOrDefaultAsync(ct);
+        var mark = await FoodDetailReader.MarkAsync(db, uid, id, ct);
+        var tags = await FoodDetailReader.TagsAsync(db, id, ct);
+        var warnings = await FoodDetailReader.WarningsAsync(db, unsafeEntry, ct);
+        var mine = await FoodDetailReader.LatestFeedbackAsync(db, uid, id, ct);
 
         return (new FoodDetailResponse
         {
@@ -404,24 +240,7 @@ public sealed class FoodController(
             },
             SpiceLevel = row.Food.SpiceLevel,
             DishRole = row.Food.DishRole,
-            Nutrition = new FoodNutritionDto
-            {
-                ServingSizeG = nutrition.ServingSizeG,
-                CaloriesKcal = nutrition.CaloriesKcal,
-                ProteinG = nutrition.ProteinG,
-                CarbsG = nutrition.CarbsG,
-                FatG = nutrition.FatG,
-                FiberG = nutrition.FiberG,
-                SugarG = nutrition.SugarG,
-                SodiumMg = nutrition.SodiumMg,
-                CholesterolMg = nutrition.CholesterolMg,
-                PurineMg = nutrition.PurineMg,
-                CalciumMg = nutrition.CalciumMg,
-                IronMg = nutrition.IronMg,
-                ZincMg = nutrition.ZincMg,
-                VitaminAMcg = nutrition.VitaminAMcg,
-                VitaminCMg = nutrition.VitaminCMg,
-            },
+            Nutrition = FoodDetailReader.NutritionDto(nutrition),
             Tags = tags,
             IsSafeForUser = isSafe,
             Mark = mark,
@@ -567,7 +386,6 @@ public sealed class FoodController(
             food.Id, uid, safetyRequired: false, ct);
         return problem ?? StatusCode(StatusCodes.Status201Created, body);
     }
-
 
     // ── Bookmark a dish, or ask for it not to be suggested ───────────────
 
