@@ -86,6 +86,7 @@ class _AdminStatsViewState extends State<AdminStatsView> {
   /// a real address.
   static const _simulatedEmailSuffix = '@local.invalid';
   int? _simulatedUsers;
+  AdminUserStats? _signals;
   ApiFailure? _error;
   bool _loading = true;
   bool _started = false;
@@ -106,10 +107,21 @@ class _AdminStatsViewState extends State<AdminStatsView> {
       _error = null;
     });
     try {
-      // Thirty days: long enough for the weekly signal counts to have more
-      // than one bar, short enough to still describe the system as it is.
+      // TWO CALLS, and the difference between them is the point.
+      //
+      // The population card counts every account there has ever been, so it
+      // can be compared against the simulated count below — which §7.11.3's
+      // `q` filter answers for all time and cannot answer for a window.
+      // Asking the population with a date range and the provenance without
+      // one subtracts an all-time 50 from a thirty-day 5 and reports −45
+      // people, which is what this used to do.
+      //
+      // The signals card is the one that wants a window: thirty days is
+      // long enough for the weekly counts to have more than one bar, short
+      // enough to still describe the system as it is.
       final to = DateTime.now();
-      final users = await api.userStats(
+      final users = await api.userStats();
+      final signals = await api.userStats(
         from: to.subtract(const Duration(days: 29)),
         to: to,
       );
@@ -136,6 +148,7 @@ class _AdminStatsViewState extends State<AdminStatsView> {
         setState(() {
           _simulatedUsers = simulated.totalItems;
           _users = users;
+          _signals = signals;
           _foods = foods;
         });
       }
@@ -153,6 +166,7 @@ class _AdminStatsViewState extends State<AdminStatsView> {
       (_, final ApiFailure f, _, _) => _Failed(failure: f, onRetry: _load),
       (_, _, final AdminUserStats u, final AdminFoodStats f) => _Body(
         users: u,
+        signals: _signals ?? u,
         foods: f,
         simulated: _simulatedUsers,
         onRefresh: _load,
@@ -165,12 +179,18 @@ class _AdminStatsViewState extends State<AdminStatsView> {
 class _Body extends StatelessWidget {
   const _Body({
     required this.users,
+    required this.signals,
     required this.foods,
     required this.simulated,
     required this.onRefresh,
   });
 
   final AdminUserStats users;
+
+  /// The same shape as [users], but counted over the last thirty days —
+  /// which is what makes the weekly bars readable.
+  final AdminUserStats signals;
+
   final AdminFoodStats foods;
   final int? simulated;
   final VoidCallback onRefresh;
@@ -184,7 +204,7 @@ class _Body extends StatelessWidget {
     final twoUp = MediaQuery.of(context).size.width >= 820;
     final cards = <Widget>[
       _UsersCard(stats: users, simulated: simulated),
-      _SignalsCard(stats: users),
+      _SignalsCard(stats: signals),
       _CatalogueCard(stats: foods),
       _GapsCard(stats: foods),
     ];
