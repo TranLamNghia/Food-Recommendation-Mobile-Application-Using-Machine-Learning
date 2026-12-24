@@ -31,6 +31,9 @@ public interface IFeedbackReader
     /// <summary>One page of this user's ratings, newest first.</summary>
     Task<FeedbackPageResponse> MineAsync(
         string uid, string? foodId, int page, int pageSize, CancellationToken ct);
+
+    /// <summary>One of this user's own ratings by id, or <c>null</c>.</summary>
+    Task<Feedbacks?> FindMineAsync(string uid, string id, CancellationToken ct);
 }
 
 /// <summary>The write side of §7.8.1.</summary>
