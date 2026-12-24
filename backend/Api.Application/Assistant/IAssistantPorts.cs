@@ -1,0 +1,87 @@
+using System.Text.Json;
+
+namespace Api.Assistant;
+
+/// <summary>
+/// The language model, reduced to the one thing it is used for: read a
+/// sentence and name the function it asks for.
+///
+/// <para>It executes nothing and its prose is never shown. Which model is
+/// behind it is configuration, and nothing in this layer knows its
+/// name.</para>
+/// </summary>
+public interface IAssistantModel
+{
+    /// <summary>
+    /// The calls the model asked for — none when no function fits — or
+    /// <c>null</c> when it could not be asked. The reason is logged there.
+    /// </summary>
+    Task<IReadOnlyList<AssistantCall>?> ChooseAsync(
+        string userMessage, CancellationToken ct);
+}
+
+/// <summary>Turns a recording into text, and does nothing with it.</summary>
+public interface ISpeechToText
+{
+    /// <summary>
+    /// The words spoken — empty when there are none — or <c>null</c> when
+    /// the service could not be asked.
+    /// </summary>
+    Task<string?> TranscribeAsync(
+        byte[] clip, string mimeType, CancellationToken ct);
+}
+
+/// <summary>
+/// One function call as the model wrote it. <b>Untrusted</b>: a request to
+/// be checked, never proof that the user authorised anything.
+/// </summary>
+public sealed record AssistantCall(string Name, JsonElement Args);
+
+/// <summary>
+/// "Yes, I ate that, and it gets this many stars" — everything the user
+/// agrees to by confirming, and who they are.
+/// </summary>
+public sealed record EatenRatingConfirmation(
+    string UserId,
+    string RequestId,
+    string PlanItemId,
+    string FoodId,
+    int Rating);
+
+/// <summary>
+/// Signs what the user is being asked to confirm, and reads it back.
+///
+/// <para>The token is a statement, not a session: nothing is stored when it
+/// is issued. What makes replaying it harmless is the write it leads to —
+/// see <see cref="AssistantIds"/>.</para>
+/// </summary>
+public interface IConfirmationTokens
+{
+    (string Token, DateTimeOffset ExpiresAt) Issue(EatenRatingConfirmation what);
+
+    /// <summary>
+    /// The contents if the signature holds, with whether its time has
+    /// passed; <c>null</c> for anything not issued here.
+    /// </summary>
+    (EatenRatingConfirmation What, bool Expired)? Read(string token);
+}
+
+/// <summary>
+/// How many commands a user may still send to the model. Asked only when the
+/// model is about to be called: a confirmation or a repeated answer costs
+/// nothing and must never be refused for lack of quota.
+/// </summary>
+public interface IAssistantQuota
+{
+    /// <summary>Uses one, or <c>false</c> when there is none left.</summary>
+    bool TryTake(string uid);
+}
+
+/// <summary>
+/// One holder at a time for a key, across every instance of this server.
+/// </summary>
+public interface IRequestLock
+{
+    /// <summary><c>null</c> when another request still holds it.</summary>
+    Task<IAsyncDisposable?> TryAcquireAsync(string key, CancellationToken ct);
+}

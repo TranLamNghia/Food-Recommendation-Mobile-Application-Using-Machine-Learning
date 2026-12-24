@@ -1,0 +1,65 @@
+[
+  {
+    "name": "get_recent_meals",
+    "description": "Xem lại những món người dùng ĐÃ ĂN, đọc từ nhật ký ăn uống. Dùng khi họ hỏi đã ăn gì.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "from_date": {
+          "type": "STRING",
+          "description": "Ngày bắt đầu, YYYY-MM-DD. Bỏ trống nếu người dùng không nói thời gian."
+        },
+        "to_date": {
+          "type": "STRING",
+          "description": "Ngày kết thúc, YYYY-MM-DD. Bỏ trống nếu người dùng không nói thời gian."
+        },
+        "meal_type": {
+          "type": "STRING",
+          "enum": ["breakfast", "lunch", "dinner", "snack"],
+          "description": "Chỉ điền khi người dùng nói rõ bữa."
+        }
+      }
+    }
+  },
+  {
+    "name": "rate_food",
+    "description": "Chấm sao cho một món người dùng đã ăn. Dùng khi họ muốn đánh giá hoặc chấm điểm một món, kể cả khi chưa nói số sao.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "meal_refs": {
+          "type": "ARRAY",
+          "items": { "type": "STRING" },
+          "description": "Mọi `ref` trong danh sách món khớp với món người dùng nhắc tới. Khớp nhiều món thì đưa hết, không tự chọn. Không có món nào khớp thì để mảng rỗng."
+        },
+        "food_name": {
+          "type": "STRING",
+          "description": "Tên món đúng như người dùng nói. Luôn điền khi họ có gọi tên món, kể cả khi `meal_refs` rỗng; bỏ trống khi họ chỉ nói bữa hoặc ngày."
+        },
+        "rating": {
+          "type": "NUMBER",
+          "description": "Số sao người dùng nói ra, giữ nguyên kể cả khi ngoài khoảng 1 đến 5. Bỏ trống nếu họ không nói con số; không suy ra từ lời khen chê."
+        }
+      },
+      "required": ["meal_refs"]
+    }
+  },
+  {
+    "name": "get_recommendations",
+    "description": "Xem món hệ thống gợi ý cho người dùng ăn. Dùng khi họ hỏi nên ăn gì, hoặc hỏi thực đơn của một ngày hay một bữa.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "date": {
+          "type": "STRING",
+          "description": "Ngày cần xem, YYYY-MM-DD. Bỏ trống nếu là hôm nay."
+        },
+        "meal_type": {
+          "type": "STRING",
+          "enum": ["breakfast", "lunch", "dinner", "snack"],
+          "description": "Chỉ điền khi người dùng nói rõ bữa, ví dụ \"tối nay\" là dinner."
+        }
+      }
+    }
+  }
+]

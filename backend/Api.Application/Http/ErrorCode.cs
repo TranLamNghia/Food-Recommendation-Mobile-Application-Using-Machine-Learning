@@ -86,4 +86,25 @@ public static class ErrorCode
     /// neither is the feature.</para>
     /// </summary>
     public const string BlockWouldEmptyMeal = "BLOCK_WOULD_EMPTY_MEAL";
+
+    /// <summary>
+    /// <c>503</c>: the language model could not be asked, so the command was
+    /// not understood and <b>nothing was written</b>. Separate from
+    /// <see cref="MlUnavailable"/>: with this one every screen still works,
+    /// only the spoken shortcut does not.
+    /// </summary>
+    public const string AiUnavailable = "AI_UNAVAILABLE";
+
+    /// <summary>
+    /// <c>409</c>: the confirmation is not one this server issued to this
+    /// user, has expired, or describes a plan that has changed since. The
+    /// client drops the button and lets the user say it again.
+    /// </summary>
+    public const string ConfirmationInvalid = "CONFIRMATION_INVALID";
+
+    /// <summary>
+    /// <c>409</c>: the same confirmation is being carried out right now by
+    /// another request. Retrying returns its result.
+    /// </summary>
+    public const string RequestInProgress = "REQUEST_IN_PROGRESS";
 }
