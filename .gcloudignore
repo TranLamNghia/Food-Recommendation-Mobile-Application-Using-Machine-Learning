@@ -50,10 +50,13 @@ __pycache__/
 
 # Build output on this machine. The images are built from source inside
 # Cloud Build, not from whatever happens to be lying here.
-backend/Api/bin/
-backend/Api/obj/
-backend/Api.Tests/bin/
-backend/Api.Tests/obj/
+#
+# `**` chứ không liệt kê từng project: sau đợt tách Clean Architecture có
+# NĂM project chứ không còn hai, và danh sách viết tay trước đây đã bỏ sót
+# `Api.Application`, `Api.Domain` và `Api.Infrastructure` ngay lúc chúng
+# ra đời.
+backend/**/bin/
+backend/**/obj/
 
 # ── The model ────────────────────────────────────────────────────────────
 #

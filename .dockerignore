@@ -1,0 +1,112 @@
+# What NOT to send to `docker build`.
+#
+# Both service images take the repository ROOT as their context:
+#
+#     docker build -f backend/Dockerfile -t nutrition-api .
+#     docker build -f ml/Dockerfile      -t nutrition-ml  .
+#
+# Without this file the daemon is handed the whole working tree before the
+# first instruction runs -- 2.6 GB of it `mobile/`, which neither image
+# copies a line of.
+#
+# `.gcloudignore` does NOT cover this. That file trims what gets UPLOADED
+# to Cloud Build; this one decides what the build itself can see. The
+# `docker build` steps in `cloudbuild.yaml` read this file and not that
+# one, and a build on this machine reads only this one.
+#
+# The sibling NOT covered here: `deploy/admin/`. Its image is built with
+# that folder as its own context, so it reads a `.dockerignore` of its own
+# if it ever needs one.
+#
+# Be careful with every line below. `ml/Dockerfile` does `COPY ml/ ml/`
+# and `COPY tools/ tools/`; `backend/Dockerfile` copies all four non-test
+# projects. Anything excluded here is simply ABSENT from the image, and
+# the failures that causes are the quiet kind -- see `ml/artifacts` at the
+# bottom of this file.
+
+# ── Cú pháp ở đây KHÁC .gitignore và KHÁC .gcloudignore ─────────────────
+#
+# Mẫu trong .dockerignore so khớp với đường dẫn tính từ gốc context, và
+# MẶC ĐỊNH ĐÃ NEO ở gốc. Nên `data` chỉ loại `data/` ở gốc — nó KHÔNG
+# nuốt `backend/Api/Data/` như một dòng `data/` từng nuốt trong
+# `.gcloudignore`. Đổi lại, muốn khớp ở MỌI cấp thì phải viết rõ `**/`:
+# `__pycache__` đứng một mình chỉ khớp đúng thư mục ở gốc, còn tám thư
+# mục `__pycache__` nằm rải trong `ml/` và `tools/` vẫn sẽ đi vào ảnh.
+#
+# Quy tắc: thư mục ở gốc thì viết tên trần, thứ nằm rải khắp nơi thì viết
+# `**/ten`.
+
+# ── Secrets. Đứng đầu, và không có ngoại lệ ─────────────────────────────
+#
+# Một khóa chép vào ảnh là một khóa phát hành cùng ảnh: ảnh sống lâu hơn
+# lần deploy, và ai pull được thì đọc được mọi tầng. Cả hai dịch vụ nhận
+# khóa qua biến môi trường lúc chạy — `tools/_env.py` trả về rỗng khi
+# không thấy `.env` và để biến môi trường thắng, nên thiếu tệp ở đây
+# không làm hỏng gì.
+.env
+.env.*
+**/.env
+**/.env.*
+
+# ── Version control và chính mấy tệp này ────────────────────────────────
+.git
+.gitignore
+.gcloudignore
+.dockerignore
+
+# ── Ứng dụng Flutter ────────────────────────────────────────────────────
+#
+# 2,6 GB, và không ảnh nào chép lấy một dòng. Bản web đi lên hosting tĩnh
+# qua `deploy/admin/`, bản Android là một tệp người ta cài.
+mobile
+
+# Ngữ cảnh build riêng của trang quản trị, cộng phần nginx của nó.
+deploy
+
+# ── Tài liệu và báo cáo đồ án ───────────────────────────────────────────
+docs
+BAOCAO
+tools/baocao
+**/*.md
+Đề tài.png
+
+# ── Dữ liệu nguồn ───────────────────────────────────────────────────────
+#
+# Tới lúc có thứ gì chạy thì danh mục đã nằm trong CSDL rồi; mấy tệp CSV
+# này là thứ đã DỰNG nên nó, đọc bởi `tools/data/load_foods.py` trên máy
+# người phát triển.
+data
+db
+
+# ── Chỉ có trên máy này ─────────────────────────────────────────────────
+.cache
+.mail-outbox
+_backup
+persona_agent
+.venv
+**/__pycache__
+**/*.pyc
+
+# ── Sản phẩm build trên máy này ─────────────────────────────────────────
+#
+# Ảnh được biên dịch từ mã nguồn bên trong bản build, không bao giờ từ thứ
+# đang nằm sẵn ở đây. Thiếu phần này thì `COPY backend/Api.Domain/` kéo
+# luôn `bin/` và `obj/` cục bộ vào tầng build, và `dotnet publish` có thể
+# chọn phải một assembly dựng từ mã đã cũ.
+#
+# Dùng `**` chứ không liệt kê từng project: sau đợt tách Clean
+# Architecture có NĂM project chứ không còn hai, và một danh sách viết
+# tay là một danh sách sẽ lại lạc hậu ở lần tách tiếp theo.
+backend/**/bin
+backend/**/obj
+
+# ── Mô hình ─────────────────────────────────────────────────────────────
+#
+# `ml/artifacts/` là 48 MB gồm 24 mô hình cũ. Chỉ mô hình ĐANG DÙNG là
+# cần, và bỏ sót nó chính là kiểu hỏng im lặng: dịch vụ ML trả `503` cho
+# mọi thứ, backend hạ cấp xuống chấm điểm theo luật mà không nói một lời,
+# và cả hệ thống trông như vẫn chạy.
+#
+# Giữ danh sách này khớp với `ml_models.artifact_path` trong CSDL.
+ml/artifacts/*
+!ml/artifacts/gb-v6-2.joblib
