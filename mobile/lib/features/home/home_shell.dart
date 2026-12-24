@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
+import '../../data/session.dart';
 import '../account/account_screen.dart';
+import '../assistant/voice_button.dart';
 import '../diary/diary_screen.dart';
 import '../plan/daily_plan_screen.dart';
 import '../progress/progress_screen.dart';
@@ -83,7 +85,11 @@ class _BottomBar extends StatelessWidget {
           height: 64,
           child: Row(
             children: [
-              for (var i = 0; i < tabs.length; i++)
+              for (var i = 0; i < tabs.length; i++) ...[
+                // In the middle, and only with a server to talk to.
+                if (i == tabs.length ~/ 2 &&
+                    SessionScope.of(context).isOnline)
+                  const Expanded(child: VoiceButton()),
                 Expanded(
                   child: _BarItem(
                     icon: tabs[i].icon,
@@ -92,6 +98,7 @@ class _BottomBar extends StatelessWidget {
                     onTap: () => onChanged(i),
                   ),
                 ),
+              ],
             ],
           ),
         ),
