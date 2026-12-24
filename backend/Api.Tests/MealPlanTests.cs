@@ -60,9 +60,9 @@ public class MealPlanMapperTests
     [Fact]
     public void A_portion_in_grams_becomes_a_multiple_of_one_serving()
     {
-        Assert.Equal(1.00m, MealPlanMapper.PortionFromGrams(200, 200));
-        Assert.Equal(1.25m, MealPlanMapper.PortionFromGrams(250, 200));
-        Assert.Equal(0.50m, MealPlanMapper.PortionFromGrams(100, 200));
+        Assert.Equal(1.00m, MealPlanFigures.PortionFromGrams(200, 200));
+        Assert.Equal(1.25m, MealPlanFigures.PortionFromGrams(250, 200));
+        Assert.Equal(0.50m, MealPlanFigures.PortionFromGrams(100, 200));
     }
 
     /// <summary>
@@ -77,13 +77,13 @@ public class MealPlanMapperTests
     public void A_portion_outside_what_the_schema_allows_is_refused(
         int grams, int servingSizeG)
     {
-        Assert.Null(MealPlanMapper.PortionFromGrams(grams, servingSizeG));
+        Assert.Null(MealPlanFigures.PortionFromGrams(grams, servingSizeG));
     }
 
     [Fact]
     public void A_food_with_no_serving_weight_cannot_be_portioned()
     {
-        Assert.Null(MealPlanMapper.PortionFromGrams(200, 0));
+        Assert.Null(MealPlanFigures.PortionFromGrams(200, 0));
     }
 
     /// <summary>

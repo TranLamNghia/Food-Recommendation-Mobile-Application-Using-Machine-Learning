@@ -1,10 +1,8 @@
 using Api.Shared;
-using Api.Data;
 using Api.Http;
 using Api.Profile;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Api.Catalogue;
 
@@ -38,7 +36,7 @@ namespace Api.Catalogue;
 [ApiController]
 [Route("api/v1")]
 [AllowAnonymous]
-public sealed class LookupController(AppDbContext db) : ApiController
+public sealed class LookupController(ILookupReader lookup) : ApiController
 {
     // ── 7.3.1 The condition dictionary ───────────────────────────────────
 
@@ -56,25 +54,7 @@ public sealed class LookupController(AppDbContext db) : ApiController
                 "Loại bệnh lý không hợp lệ, phải là một trong: "
                 + string.Join(" · ", Enums.ConditionType));
         }
-
-        var rows = await db.Conditions
-            .Where(c => type == null || c.ConditionType == type)
-            // By type, then by name, so the declaration screen can show the
-            // list in groups without sorting it again — and so two calls
-            // never come back in a different order.
-            .OrderBy(c => c.ConditionType)
-            .ThenBy(c => c.NameVi)
-            .Select(c => new ConditionDto
-            {
-                Id = c.Id,
-                Code = c.Code,
-                NameVi = c.NameVi,
-                ConditionType = c.ConditionType,
-                Description = c.Description,
-            })
-            .ToListAsync(ct);
-
-        return Ok(rows);
+        return Ok(await lookup.ConditionsAsync(type, ct));
     }
 
     // ── 7.3.2 The food categories ────────────────────────────────────────
@@ -82,16 +62,7 @@ public sealed class LookupController(AppDbContext db) : ApiController
     [HttpGet("food-categories")]
     public async Task<IActionResult> FoodCategories(
         CancellationToken ct = default)
-        => Ok(await db.FoodCategories
-            .OrderBy(c => c.Name)
-            .Select(c => new FoodCategoryDto
-            {
-                Id = c.Id,
-                Name = c.Name,
-                Description = c.Description,
-                IconUrl = c.IconUrl,
-            })
-            .ToListAsync(ct));
+        => Ok(await lookup.FoodCategoriesAsync(ct));
 
     // ── 7.3.3 The tag dictionary ─────────────────────────────────────────
 
@@ -106,93 +77,6 @@ public sealed class LookupController(AppDbContext db) : ApiController
                 "Loại nhãn không hợp lệ, phải là một trong: "
                 + string.Join(" · ", Enums.TagType));
         }
-
-        var rows = await db.Tags
-            .Where(t => type == null || t.TagType == type)
-            .OrderBy(t => t.TagType)
-            .ThenBy(t => t.NameVi)
-            .Select(t => new TagDto
-            {
-                Id = t.Id,
-                NameVi = t.NameVi,
-                TagType = t.TagType,
-                Description = t.Description,
-            })
-            .ToListAsync(ct);
-
-        return Ok(rows);
+        return Ok(await lookup.TagsAsync(type, ct));
     }
-}
-
-/// <summary>One row of §7.3.1 — a condition, allergy, intolerance or diet.</summary>
-public sealed class ConditionDto
-{
-    /// <summary>
-    /// <c>conditions.id</c>, which is what
-    /// <c>POST /onboarding/candidates/count</c> and
-    /// <c>PUT /profile/conditions</c> both take.
-    /// </summary>
-    public uint Id { get; init; }
-
-    /// <summary>
-    /// <c>conditions.code</c> - stable across databases, unlike [Id].
-    ///
-    /// <para>This is what a client matches its own list against. The app
-    /// ships a curated set of questions, with its own icons and wording,
-    /// and uses this to find each one's id. Hard-coding the id would work
-    /// on one database and silently mean a different condition on
-    /// another, because <c>id</c> is <c>AUTO_INCREMENT</c> and follows
-    /// the seed's insert order.</para>
-    /// </summary>
-    public string Code { get; init; } = string.Empty;
-
-    /// <summary>Vietnamese, as <c>name_vi</c> stores it.</summary>
-    public string NameVi { get; init; } = string.Empty;
-
-    /// <summary>
-    /// <c>disease</c> · <c>allergy</c> · <c>intolerance</c> · <c>diet</c> —
-    /// an ENUM code, for the app to group the list by.
-    /// </summary>
-    public string ConditionType { get; init; } = string.Empty;
-
-    /// <summary>
-    /// What the condition means for eating, in Vietnamese. <c>null</c> where
-    /// the row has none — not an empty string, so the app can tell "no
-    /// description" from "an empty one" (§10.3).
-    /// </summary>
-    public string? Description { get; init; }
-}
-
-/// <summary>One row of §7.3.2.</summary>
-public sealed class FoodCategoryDto
-{
-    public string Id { get; init; } = string.Empty;
-
-    /// <summary>Vietnamese free text — "Món nước", "Món canh".</summary>
-    public string Name { get; init; } = string.Empty;
-
-    public string? Description { get; init; }
-    public string? IconUrl { get; init; }
-}
-
-/// <summary>One row of §7.3.3.</summary>
-public sealed class TagDto
-{
-    public uint Id { get; init; }
-    public string NameVi { get; init; } = string.Empty;
-
-    /// <summary>
-    /// <c>allergen</c> · <c>diet</c> · <c>nutrition</c>. There is no
-    /// <c>taste</c> type: salty and sweet are measured vector dimensions
-    /// computed from <c>sodium_mg</c> and <c>sugar_g</c>, and sour and bitter
-    /// are not published by any source this project uses.
-    /// </summary>
-    public string TagType { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Not in §7.3.3's example, and included because the column exists and
-    /// carries the explanation of what the tag means — the one thing a user
-    /// looking at "Giàu purin" needs.
-    /// </summary>
-    public string? Description { get; init; }
 }

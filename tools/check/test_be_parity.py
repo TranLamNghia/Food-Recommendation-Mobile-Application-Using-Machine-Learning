@@ -9,7 +9,7 @@ and demands that `dotnet test` and `flutter test` FAIL.
 ## Why only the GENERATED file is modified, never the source
 
 The first version of this test edited a constant in
-`backend/Api/Nutrition/NutritionTargets.cs` directly and restored it in a
+`backend/Api.Domain/Nutrition/NutritionTargets.cs` directly and restored it in a
 `finally`. The session was cut off during the third case, and the `finally`
 never ran — **the injected `BmiOverweightAsia = 25.0m` stayed in the real
 source**, along with a `.thubak` file nobody noticed. The code still compiled,

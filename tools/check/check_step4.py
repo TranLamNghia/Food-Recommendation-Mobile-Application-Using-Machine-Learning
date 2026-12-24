@@ -1424,12 +1424,13 @@ def check_one_meal() -> None:
 
 # -- 16. The C# mirror of the meal structure ---------------------------
 
-#: `backend/Api/Planning/MealStructure.cs` keeps the role sets of each meal so
+#: `backend/Api.Domain/Planning/MealStructure.cs` keeps the role sets of each meal so
 #: that §7.5.1's `mealType` filter can be answered in SQL. The arrays are
 #: matched by the same declaration shape `tools/data/gen_entities.py` matches in
 #: `Api.Profile.Enums`, and for the same reason: a copy nothing compares is a
 #: copy that drifts.
-MEAL_STRUCTURE_CS = ROOT / "backend" / "Api" / "Planning" / "MealStructure.cs"
+MEAL_STRUCTURE_CS = (
+    ROOT / "backend" / "Api.Domain" / "Planning" / "MealStructure.cs")
 
 #: Spelled as a name so the stripping code above holds no escape sequences.
 NEWLINE = chr(10)

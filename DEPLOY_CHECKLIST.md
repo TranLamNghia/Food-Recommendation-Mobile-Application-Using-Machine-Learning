@@ -497,7 +497,7 @@ trước khi người dùng vuốt. `DishImage` có ba tầng: `imageUrl`, rồi
 một khối có nghĩa chứ không phải ô xám.
 
 Bản phát hành Android chặn cleartext, nên `imageUrl` buộc phải `https://`:
-`backend/Api/Http/HttpsUrlAttribute.cs` chặn ở tầng nhập liệu, 11 phép
+`backend/Api.Application/Http/HttpsUrlAttribute.cs` chặn ở tầng nhập liệu, 11 phép
 kiểm đi kèm.
 
 ## Đã đo, không còn phải đoán

@@ -2,6 +2,15 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Api.Abstractions;
+using Api.Admin;
+using Api.Catalogue;
+using Api.Diary;
+using Api.Feedback;
+using Api.Onboarding;
+using Api.Planning;
+using Api.Progress;
+using Api.Profile;
 using Api.Auth;
 using Api.Data;
 using Api.Http;
@@ -71,6 +80,107 @@ builder.Services.AddSingleton(jwt);
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseMySql(connection, ServerVersion.AutoDetect(connection)));
 builder.Services.AddScoped<TokenService>();
+
+// ── Gốc lắp ráp ────────────────────────────────────────────────────────
+//
+// Mỗi dòng dưới đây nối một CỔNG mà `Api.Application` khai báo với BỘ CÀI
+// ĐẶT nằm trong `Api.Infrastructure`. Đây là chỗ duy nhất trong chương
+// trình được phép biết cả hai tên — mọi nơi khác chỉ thấy interface.
+//
+// Scoped, không phải Singleton: một bản cho mỗi request, cùng vòng đời với
+// `AppDbContext`. Nếu khác vòng đời thì use case và repository sẽ ghi vào
+// hai change tracker khác nhau, và thứ tự ghi mà `IUnitOfWork` sinh ra để
+// bảo vệ sẽ mất.
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+// Lát cắt Catalogue — §7.5
+builder.Services.AddScoped<IFoodCatalogueReader, FoodCatalogueReader>();
+builder.Services.AddScoped<IFoodRepository, FoodRepository>();
+builder.Services.AddScoped<SearchFoods>();
+builder.Services.AddScoped<GetFoodDetail>();
+builder.Services.AddScoped<CreateOwnFood>();
+builder.Services.AddScoped<SetFoodMark>();
+
+// Lát cắt Feedback — §7.8
+builder.Services.AddScoped<IFeedbackReader, FeedbackReader>();
+builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();
+builder.Services.AddScoped<RateFood>();
+builder.Services.AddScoped<ListMyRatings>();
+
+// Lát cắt Profile — §7.2
+builder.Services.AddScoped<IProfileRepository, ProfileRepository>();
+builder.Services.AddScoped<GetProfile>();
+builder.Services.AddScoped<UpsertProfile>();
+builder.Services.AddScoped<GetNutritionTargets>();
+builder.Services.AddScoped<GetMyConditions>();
+builder.Services.AddScoped<ReplaceMyConditions>();
+
+// Lát cắt Progress — §7.9, §7.10
+builder.Services.AddScoped<IWeightLogRepository, WeightLogRepository>();
+builder.Services.AddScoped<IProgressReader, ProgressReader>();
+builder.Services.AddScoped<LogWeight>();
+builder.Services.AddScoped<GetProgressReport>();
+
+// Tra cứu dùng chung — §7.3, và bộ lọc onboarding — §7.4
+builder.Services.AddScoped<ILookupReader, LookupReader>();
+builder.Services.AddScoped<CountCandidates>();
+
+// Lát cắt Diary — §7.7
+builder.Services.AddScoped<IDiaryRepository, DiaryRepository>();
+builder.Services.AddScoped<IDiaryViewReader, DiaryViewReader>();
+builder.Services.AddScoped<IDiarySummaryReader, DiarySummaryReader>();
+builder.Services.AddScoped<ListDiary>();
+builder.Services.AddScoped<AddDiaryEntry>();
+builder.Services.AddScoped<UpdateDiaryEntry>();
+builder.Services.AddScoped<DeleteDiaryEntry>();
+builder.Services.AddScoped<GetDiarySummary>();
+
+// Lát cắt Admin — §7.11
+builder.Services.AddScoped<IAdminStatsReader, AdminStatsReader>();
+builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
+builder.Services.AddScoped<ISessionRevoker>(sp => sp.GetRequiredService<TokenService>());
+builder.Services.AddScoped<ListAccounts>();
+builder.Services.AddScoped<SetAccountActive>();
+builder.Services.AddScoped<IAdminConditionRepository, AdminConditionRepository>();
+builder.Services.AddScoped<ListConditionRules>();
+builder.Services.AddScoped<SaveConditionRule>();
+builder.Services.AddScoped<IAdminFoodRepository, AdminFoodRepository>();
+builder.Services.AddScoped<ListCatalogue>();
+builder.Services.AddScoped<AddCatalogueFood>();
+builder.Services.AddScoped<EditCatalogueFood>();
+
+// Lát cắt Auth — §7.1
+builder.Services.AddScoped<ITokenIssuer>(sp => sp.GetRequiredService<TokenService>());
+builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IAccountStatusReader, AccountStatusReader>();
+builder.Services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
+builder.Services.AddScoped<IResetCodeChannel, ResetCodeChannel>();
+builder.Services.AddScoped<RegisterAccount>();
+builder.Services.AddScoped<SignIn>();
+builder.Services.AddScoped<RefreshSession>();
+builder.Services.AddScoped<GetMyAccount>();
+builder.Services.AddScoped<RenameAccount>();
+builder.Services.AddScoped<RequestResetCode>();
+builder.Services.AddScoped<ResetPassword>();
+builder.Services.AddScoped<ChangePassword>();
+
+// Lát cắt Onboarding/Survey — §7.4.2, §7.4.3
+builder.Services.AddScoped<ISurveyReader, SurveyReader>();
+builder.Services.AddScoped<ISurveyRepository, SurveyRepository>();
+builder.Services.AddScoped<GetSurveyDeck>();
+builder.Services.AddScoped<SubmitSurvey>();
+
+// Lát cắt Planning — §7.6
+builder.Services.AddScoped<IMealPlanRepository, MealPlanRepository>();
+builder.Services.AddScoped<PlanBuilder>();
+builder.Services.AddScoped<GetPlanByDate>();
+builder.Services.AddScoped<GetPlanById>();
+builder.Services.AddScoped<GeneratePlan>();
+builder.Services.AddScoped<RegenerateMeal>();
+builder.Services.AddScoped<ListAlternatives>();
+builder.Services.AddScoped<ReplacePlanItem>();
+builder.Services.AddScoped<SetPlanItemStatus>();
 
 // ── Password reset mail — specification §7.1.5 ──────────────────────────
 //

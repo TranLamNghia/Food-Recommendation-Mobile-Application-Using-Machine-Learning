@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!--
+    Tầng ứng dụng: hình dạng request/response (DTO), hợp đồng nói chuyện với
+    dịch vụ ML, và các cổng (`IMlClient`, `I*Repository`) mà tầng ngoài cài đặt.
+
+    ĐÚNG MỘT PackageReference, và nó chỉ chứa interface: `ILogger`. Một use
+    case cần nói được "dịch vụ ML trả lời không" vào nhật ký, và gói này
+    không mang theo cài đặt nào — nơi log chảy đến do `Program.cs` quyết
+    định.
+
+    Ngoài nó ra thì không gì khác. Không EF Core, không ASP.NET: tầng này mô
+    tả *hệ thống làm gì*, không mô tả nó nói HTTP hay lưu vào MySQL bằng
+    cách nào. Thứ cần một trong hai thuộc về `Api.Infrastructure` (lưu trữ,
+    HTTP đi ra) hoặc `Api` (HTTP đi vào).
+
+    `Api.Domain` thì KHÔNG có gói nào cả — đó là ranh giới chặt hơn, và là
+    ranh giới đáng giữ nhất.
+
+    Thuộc tính xác thực của DTO dùng `System.ComponentModel.DataAnnotations`,
+    nằm sẵn trong framework chứ không phải một gói.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Api.Domain\Api.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
