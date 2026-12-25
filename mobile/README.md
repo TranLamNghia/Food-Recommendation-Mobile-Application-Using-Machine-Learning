@@ -58,6 +58,11 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5055/api/v1
 `10.0.2.2` là địa chỉ máy chủ nhìn từ máy ảo Android — `localhost` trong máy
 ảo là chính nó. Không truyền `API_BASE_URL` thì app ở chế độ ngoại tuyến.
 
+Muốn có nút "Tiếp tục với Google" thì thêm
+`--dart-define=GOOGLE_CLIENT_ID=<client ID loại Web>`. Không truyền thì nút
+không hiện. Client loại Android phải khai đúng package name và SHA-1 của khóa ký.
+Sai một trong hai thì Android báo `canceled`; lý do nằm trong log của app.
+
 Khởi động hai service phía sau:
 
 ```bash

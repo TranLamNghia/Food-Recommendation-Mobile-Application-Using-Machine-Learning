@@ -51,6 +51,9 @@ CREATE TABLE users (
     -- phải sinh lại một dataset_version mới, không sửa bản cũ.
     is_active               TINYINT(1)   NOT NULL DEFAULT 1,
     password_hash           VARCHAR(255) NOT NULL,
+    -- Mã `sub` của Google, không đổi kể cả khi người đó đổi email.
+    -- NULL = tài khoản đăng ký bằng mật khẩu.
+    google_sub              VARCHAR(255) NULL,
     display_name            VARCHAR(100) NOT NULL,
     avatar_url              VARCHAR(500) NULL,
     -- NULL = chưa hoàn tất phiên vuốt thăm dò -> còn ở Giai đoạn 0
@@ -59,6 +62,7 @@ CREATE TABLE users (
     updated_at              DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
                                          ON UPDATE CURRENT_TIMESTAMP,
 
+    UNIQUE KEY uq_user_google_sub (google_sub),
     INDEX idx_role (role, is_active)
 ) ENGINE=InnoDB;
 

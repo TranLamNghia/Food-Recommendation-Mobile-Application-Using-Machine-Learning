@@ -67,6 +67,12 @@ public static class ErrorCode
     public const string MlUnavailable = "ML_UNAVAILABLE";
 
     /// <summary>
+    /// <c>503</c>: a Google sign-in could not be checked, so nobody was let
+    /// in. Signing in with a password still works.
+    /// </summary>
+    public const string GoogleUnavailable = "GOOGLE_UNAVAILABLE";
+
+    /// <summary>
     /// <c>409</c>: the user asked for a dish not to be suggested, and it is
     /// the last one left in a role some meal cannot be assembled without —
     /// so honouring the request would make a plan impossible to build, not

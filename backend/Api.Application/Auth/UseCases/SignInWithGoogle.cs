@@ -1,0 +1,141 @@
+using System.Security.Cryptography;
+using Api.Abstractions;
+using Api.Entities;
+using Api.Http;
+using Api.Time;
+
+namespace Api.Auth;
+
+/// <summary>
+/// Log in with Google, creating the account the first time — specification
+/// §7.1.8.
+///
+/// <para><b>The two kinds of account are never joined.</b> Registering with a
+/// password does not prove the address is yours, so attaching a Google
+/// sign-in to whatever account already carries that address would let
+/// somebody register a stranger's Gmail in advance and share the account with
+/// them from then on.</para>
+/// </summary>
+public sealed class SignInWithGoogle(
+    IGoogleIdentity google,
+    IUserRepository users,
+    IUnitOfWork uow,
+    IPasswordHasher passwords,
+    ITokenIssuer tokens)
+{
+    public async Task<UseCaseResult<AuthResponse>> HandleAsync(
+        GoogleSignInRequest req, CancellationToken ct)
+    {
+        var (outcome, who) = await google.VerifyAsync(req.IdToken, ct);
+        if (outcome == GoogleOutcome.Unavailable)
+        {
+            return new UseCaseError(
+                503, ErrorCode.GoogleUnavailable,
+                "Chưa đăng nhập được bằng Google, vui lòng thử lại sau");
+        }
+
+        // An unverified address is one Google itself does not vouch for.
+        if (outcome != GoogleOutcome.Valid || who is not { EmailVerified: true })
+        {
+            return new UseCaseError(
+                401, ErrorCode.TokenInvalid,
+                "Không xác minh được tài khoản Google, vui lòng thử lại");
+        }
+
+        // By `sub`, not by address: the address of a Google account can
+        // change, its `sub` cannot.
+        var known = await users.FindByGoogleAsync(who.Subject, ct);
+        if (known is not null)
+        {
+            return await EnterAsync(known);
+        }
+
+        var email = who.Email.Trim().ToLowerInvariant();
+        if (await users.EmailTakenAsync(email, ct))
+        {
+            return Taken();
+        }
+
+        var now = Clock.Now;
+        var user = new Users
+        {
+            Id = Guid.NewGuid().ToString(),
+            Email = email,
+            Role = "user",
+            IsActive = true,
+            // A password nobody knows, so §7.1.2 keeps one path for every
+            // account and simply never matches this one. "Forgot password"
+            // is how its owner gets a real one.
+            PasswordHash = passwords.Hash(
+                Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))),
+            GoogleSub = who.Subject,
+            DisplayName = NameFor(who.Name, email),
+            AvatarUrl = who.Picture is { Length: <= 500 } ? who.Picture : null,
+            OnboardingCompletedAt = null,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        users.Add(user);
+
+        try
+        {
+            await uow.SaveChangesAsync(ct);
+        }
+        catch (WriteConflictException)
+        {
+            // Two first sign-ins at once, or a registration with the same
+            // address in between. The unique keys let one through; this one
+            // reads what won. See `RegisterAccount` for why the row has to be
+            // forgotten first.
+            uow.Forget(user);
+
+            if (await users.FindByGoogleAsync(who.Subject, ct) is { } winner)
+            {
+                return await EnterAsync(winner);
+            }
+            if (await users.EmailTakenAsync(email, ct))
+            {
+                return Taken();
+            }
+            throw;
+        }
+
+        return await EnterAsync(user);
+    }
+
+    /// <summary>
+    /// The Google name, held to the bounds registration sets, or the part of
+    /// the address before the <c>@</c> when Google sent none that fits.
+    /// </summary>
+    public static string NameFor(string? name, string email)
+    {
+        foreach (var candidate in new[] { name, email.Split('@')[0] })
+        {
+            var trimmed = candidate?.Trim() ?? string.Empty;
+            if (trimmed.Length > 100)
+            {
+                trimmed = trimmed[..100].Trim();
+            }
+            if (trimmed.Length >= 2)
+            {
+                return trimmed;
+            }
+        }
+        return "Người dùng";
+    }
+
+    private async Task<UseCaseResult<AuthResponse>> EnterAsync(Users user)
+        => user.IsActive
+            ? AuthResponseBuilder.Build(
+                await tokens.IssueAsync(
+                    user, onboarded: user.OnboardingCompletedAt is not null),
+                user)
+            : new UseCaseError(
+                403, ErrorCode.AccountDisabled,
+                "Tài khoản đã bị khóa, vui lòng liên hệ quản trị");
+
+    private static UseCaseError Taken()
+        => new(409, ErrorCode.EmailAlreadyExists,
+               "Email này đã đăng ký bằng mật khẩu. Hãy đăng nhập bằng mật "
+               + "khẩu.");
+}

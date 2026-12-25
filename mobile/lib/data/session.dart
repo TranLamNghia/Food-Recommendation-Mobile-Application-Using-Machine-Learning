@@ -392,7 +392,18 @@ class AppSession extends ChangeNotifier {
       signIn(email: email);
       return;
     }
-    final session = await auth.logIn(email: email, password: password);
+    await _enter(await auth.logIn(email: email, password: password));
+  }
+
+  // ONLINE: POST /auth/google — specification §7.1.8. Never called offline:
+  // there is no server to check the token, so the button is not shown.
+  Future<void> logInWithGoogle(String idToken) async {
+    final auth = _auth;
+    if (auth == null) return;
+    await _enter(await auth.logInWithGoogle(idToken));
+  }
+
+  Future<void> _enter(AuthSession session) async {
     _accountEmail = session.account.email;
     _displayName = session.account.displayName;
     _onboardingCompletedAt = session.account.onboardingCompletedAt;

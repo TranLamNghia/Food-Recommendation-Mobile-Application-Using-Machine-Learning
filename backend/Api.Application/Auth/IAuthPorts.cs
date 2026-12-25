@@ -80,11 +80,40 @@ public interface IPasswordHasher
     string DummyHash { get; }
 }
 
+/// <summary>What came of checking a Google ID token.</summary>
+public enum GoogleOutcome
+{
+    Valid,
+
+    /// <summary>Forged, expired, or issued to a different app.</summary>
+    Invalid,
+
+    /// <summary>
+    /// It could not be checked: not configured, or Google was unreachable.
+    /// </summary>
+    Unavailable,
+}
+
+/// <summary>The person a Google ID token speaks for.</summary>
+public sealed record GoogleAccount(
+    string Subject, string Email, bool EmailVerified,
+    string? Name, string? Picture);
+
+/// <summary>Checks a Google ID token — specification §7.1.8.</summary>
+public interface IGoogleIdentity
+{
+    Task<(GoogleOutcome Outcome, GoogleAccount? Account)> VerifyAsync(
+        string idToken, CancellationToken ct);
+}
+
 /// <summary>Accounts — specification §7.1.</summary>
 public interface IUserRepository
 {
     Task<Users?> FindByEmailAsync(string email, CancellationToken ct);
     Task<Users?> FindAsync(string id, CancellationToken ct);
+
+    /// <summary>The account created by this Google <c>sub</c>.</summary>
+    Task<Users?> FindByGoogleAsync(string subject, CancellationToken ct);
     Task<bool> EmailTakenAsync(string email, CancellationToken ct);
     void Add(Users user);
 

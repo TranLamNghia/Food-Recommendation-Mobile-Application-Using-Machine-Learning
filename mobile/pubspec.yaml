@@ -18,6 +18,9 @@ dependencies:
   # `http.Client` còn là thứ test thay thế được bằng một client giả.
   http: ^1.6.0
 
+  # Cửa sổ chọn tài khoản Google. Chỉ dùng để lấy ID token gửi cho máy chủ.
+  google_sign_in: ^7.2.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

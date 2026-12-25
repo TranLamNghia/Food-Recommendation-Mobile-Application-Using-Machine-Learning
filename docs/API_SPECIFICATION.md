@@ -188,6 +188,7 @@ Danh sách ngắn và cố định (danh mục món, từ điển bệnh lý) tr
 | `RULE_TOO_RESTRICTIVE` | 422 | Quy tắc mới làm tập ứng viên không đủ để ghép bữa | Xem mục 7.11.8 |
 | `SELF_LOCK_FORBIDDEN` | 409 | Quản trị viên tự khóa tài khoản đang đăng nhập | Giữ nguyên công tắc, nói rõ phải nhờ quản trị viên khác |
 | `ML_UNAVAILABLE` | 503 | ML Service không trả lời, và việc đang làm **không được** đoán thay | Mời thử lại; không hiện kết quả tạm |
+| `GOOGLE_UNAVAILABLE` | 503 | Chưa kiểm tra được tài khoản Google | Mời thử lại, hoặc đăng nhập bằng mật khẩu |
 | `RATE_LIMITED` | 429 | Gọi quá nhanh | Chờ theo header `Retry-After` |
 | `INTERNAL_ERROR` | 500 | Lỗi máy chủ | Báo lỗi chung, cho thử lại |
 
@@ -266,7 +267,7 @@ Hệ số nhân TDEE tương ứng `activityLevel`: `1.200` · `1.375` · `1.550
 
 ## 6. Bảng tổng hợp toàn bộ endpoint
 
-**46 endpoint công khai + 11 endpoint nội bộ.**
+**47 endpoint công khai + 11 endpoint nội bộ.**
 
 Mười ba endpoint được bổ sung sau khi vẽ flowchart cho cả mười tám use case
 (`BAOCAO/Diagram.mdj`, nhánh `Flowchart`). Trước đó đặc tả chỉ phủ mười use
@@ -275,7 +276,7 @@ món riêng và bốn màn quản trị — không có đường dẫn nào.
 `tools/check_flowchart.py` soát lại hai chiều, nên khoảng hở này không mở ra
 lần nữa mà không ai biết.
 
-### Xác thực — 7
+### Xác thực — 8
 
 | # | Tên | Method | Đường dẫn | Quyền |
 |---|---|---|---|---|
@@ -286,6 +287,7 @@ lần nữa mà không ai biết.
 | 31 | Quên mật khẩu | `POST` | `/auth/forgot-password` | 🌐 |
 | 32 | Đặt lại mật khẩu | `POST` | `/auth/reset-password` | 🌐 |
 | 33 | Đổi mật khẩu | `PUT` | `/auth/password` | 🔒 |
+| 47 | Đăng nhập bằng Google | `POST` | `/auth/google` | 🌐 |
 
 ### Hồ sơ sức khỏe — 5
 
@@ -722,6 +724,49 @@ Authorization: Bearer <accessToken>
 > nghi có người khác đang truy cập; giữ nguyên các phiên cũ thì phiên của kẻ đó
 > sống thêm 30 ngày và việc đổi mật khẩu không giải quyết được gì.
 > Frontend nhận `200` thì xóa token trong máy và về màn hình đăng nhập.
+
+---
+
+### 7.1.8 Đăng nhập bằng Google
+
+| | |
+|---|---|
+| **Tên** | Đăng nhập bằng Google, lần đầu thì tạo tài khoản |
+| **Loại** | 🌐 Public |
+| **Method** | `POST /auth/google` |
+
+**Body**
+
+| Trường | Kiểu | Bắt buộc | Ràng buộc |
+|---|---|---|---|
+| `idToken` | string | ✔ | ID token Google cấp cho app, tối đa 8192 ký tự |
+
+```json
+{ "idToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6..." }
+```
+
+**Response `200 OK`** — cấu trúc giống hệt đăng ký, kể cả khi vừa tạo tài khoản.
+
+**Status codes**
+
+| Mã | `code` | Khi nào |
+|---|---|---|
+| `200` | — | Đăng nhập thành công, hoặc vừa tạo tài khoản mới |
+| `400` | `VALIDATION_FAILED` | Thiếu `idToken` |
+| `401` | `TOKEN_INVALID` | Token giả, hết hạn, cấp cho app khác, hoặc email chưa được Google xác minh |
+| `403` | `ACCOUNT_DISABLED` | Tài khoản đã bị khóa |
+| `409` | `EMAIL_ALREADY_EXISTS` | Email này đã đăng ký bằng mật khẩu |
+| `503` | `GOOGLE_UNAVAILABLE` | Máy chủ chưa cấu hình client ID, hoặc không lấy được khóa công khai của Google |
+
+> **Không tự liên kết với tài khoản mật khẩu trùng email.** Đăng ký ở 7.1.1
+> không xác minh email, nên ai cũng có thể đăng ký trước bằng Gmail của người
+> khác. Tự gộp sẽ cho người đó vào chung tài khoản với chủ thật của Gmail.
+
+> **Nhận người dùng theo `sub`, không theo email.** `sub` lưu ở
+> `users.google_sub` và không đổi, còn email của tài khoản Google thì đổi được.
+
+> Tài khoản tạo bằng Google chưa có mật khẩu mà ai biết. Muốn đăng nhập thêm
+> bằng mật khẩu thì chủ tài khoản đi qua "Quên mật khẩu" (7.1.5).
 
 ---
 
@@ -2904,6 +2949,7 @@ Bảng này giúp Frontend biết thứ tự gọi, và giúp Backend biết end
 | **Khởi động app** | `GET /auth/me` → điều hướng theo `hasHealthProfile` và `onboardingCompletedAt` |
 | **Đăng ký** | `POST /auth/register` → màn hình khai báo hồ sơ |
 | **Đăng nhập** | `POST /auth/login` → `GET /auth/me` |
+| **Đăng nhập bằng Google** | Cửa sổ chọn tài khoản của Google → `POST /auth/google` → `GET /auth/me` |
 | **Quên mật khẩu** | `POST /auth/forgot-password` → *(người dùng mở liên kết trong email)* → `POST /auth/reset-password` → màn hình đăng nhập |
 | **Đổi mật khẩu** | `PUT /auth/password` → xóa token trong máy → màn hình đăng nhập |
 | **Khai báo hồ sơ** | `GET /conditions` (tải danh mục) → `PUT /profile` → `PUT /profile/conditions` → màn hình vuốt |
