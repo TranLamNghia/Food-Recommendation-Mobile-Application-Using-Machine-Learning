@@ -115,6 +115,17 @@ class AuthApi {
     return _store(parsed(() => AuthSession.fromJson(json)));
   }
 
+  /// §7.1.8. Creates the account the first time. `409 EMAIL_ALREADY_EXISTS`
+  /// when the address already belongs to a password account.
+  Future<AuthSession> logInWithGoogle(String idToken) async {
+    final json = await _client.post(
+      '/auth/google',
+      authenticated: false,
+      body: {'idToken': idToken},
+    );
+    return _store(parsed(() => AuthSession.fromJson(json)));
+  }
+
   /// §7.1.4 — and the question the app actually asks it: which screen to
   /// open on.
   Future<Account> me() async {

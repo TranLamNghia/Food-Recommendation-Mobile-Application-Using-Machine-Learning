@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/api/failure.dart';
+import '../../data/google_account.dart';
 import '../../data/session.dart';
 import 'forgot_password_screen.dart';
 
@@ -40,9 +41,14 @@ abstract final class AuthRules {
 ///
 /// Pops `true` once signed in; the caller decides where to go next.
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.mode});
+  const AuthScreen({
+    super.key,
+    required this.mode,
+    this.google = const GoogleAccountPicker(),
+  });
 
   final AuthMode mode;
+  final GoogleAccountPicker google;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -129,9 +135,40 @@ class _AuthScreenState extends State<AuthScreen> {
     Navigator.of(context).pop(true);
   }
 
+  /// One button for both modes: the server creates the account the first
+  /// time, so there is nothing to choose between.
+  Future<void> _google() async {
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+
+    final session = SessionScope.of(context);
+    try {
+      final token = await widget.google.pick();
+      if (token == null) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+      await session.logInWithGoogle(token);
+    } on ApiFailure catch (failure) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _problem = failure.message;
+      });
+      return;
+    }
+
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final offerGoogle =
+        SessionScope.of(context).isOnline && widget.google.isAvailable;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -253,6 +290,13 @@ class _AuthScreenState extends State<AuthScreen> {
                       )
                     : Text(_registering ? 'Tạo tài khoản' : 'Đăng nhập'),
               ),
+              if (offerGoogle) ...[
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  onPressed: _busy ? null : _google,
+                  child: const Text('Tiếp tục với Google'),
+                ),
+              ],
               const SizedBox(height: 8),
               Center(
                 child: TextButton(
