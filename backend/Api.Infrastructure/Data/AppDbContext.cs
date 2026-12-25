@@ -67,6 +67,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.Role).HasColumnName("role");
             e.Property(x => x.IsActive).HasColumnName("is_active");
             e.Property(x => x.PasswordHash).HasColumnName("password_hash");
+            e.Property(x => x.GoogleSub).HasColumnName("google_sub");
             e.Property(x => x.DisplayName).HasColumnName("display_name");
             e.Property(x => x.AvatarUrl).HasColumnName("avatar_url");
             e.Property(x => x.OnboardingCompletedAt).HasColumnName("onboarding_completed_at");

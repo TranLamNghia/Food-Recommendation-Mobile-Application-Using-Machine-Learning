@@ -108,6 +108,7 @@ COT = {
         "role": "vaiTrò",
         "is_active": "đangHoạtĐộng",
         "password_hash": "mãBămMậtKhẩu",
+        "google_sub": "mãGoogle",
         "display_name": "tênHiểnThị",
         "avatar_url": "đườngDẫnẢnhĐạiDiện",
         "onboarding_completed_at": "thờiĐiểmHoànTấtKhởiTạo",

@@ -115,6 +115,7 @@ CREATE TABLE users (
     role                    ENUM('user','admin') NOT NULL DEFAULT 'user',
     is_active               TINYINT(1)   NOT NULL DEFAULT 1,
     password_hash           VARCHAR(255) NOT NULL,
+    google_sub              VARCHAR(255) NULL,
     display_name            VARCHAR(100) NOT NULL,
     avatar_url              VARCHAR(500) NULL,
     onboarding_completed_at DATETIME     NULL,
@@ -122,6 +123,7 @@ CREATE TABLE users (
     updated_at              DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
                                          ON UPDATE CURRENT_TIMESTAMP,
 
+    UNIQUE KEY uq_user_google_sub (google_sub),
     INDEX idx_role (role, is_active)
 ) ENGINE=InnoDB;
 ```
@@ -130,6 +132,7 @@ CREATE TABLE users (
 |---|---|
 | `role` | `user` — người dùng ứng dụng Android · `admin` — tài khoản trang quản trị web |
 | `is_active` | Khóa tài khoản mà không xóa dữ liệu |
+| `google_sub` | Mã Google cấp cho người dùng, không đổi khi họ đổi email. `NULL` nghĩa là tài khoản đăng ký bằng mật khẩu |
 | `onboarding_completed_at` | Mốc hoàn tất phiên vuốt thăm dò. `NULL` nghĩa là người dùng còn ở **Giai đoạn 0**. Tài khoản `admin` luôn để `NULL` vì không đi qua luồng này |
 
 > `onboarding_completed_at` là cột đánh dấu ranh giới Giai đoạn 0 → Giai đoạn 1. Backend dựa vào cột này để quyết định có cần đẩy người dùng vào màn hình vuốt thăm dò hay không.

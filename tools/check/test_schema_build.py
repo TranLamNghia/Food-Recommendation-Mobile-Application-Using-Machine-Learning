@@ -62,9 +62,18 @@ EXPECTED = {
     "tables": 25,
     "fk_columns": 34,
     # 007 added health_profiles.target_weight_kg and its chk_target_weight;
-    # 008 added conditions.code; 009 added user_food_marks (4 columns).
+    # 008 added conditions.code; 009 added user_food_marks (4 columns);
+    # 010 added users.google_sub.
     "checks": 19,
-    "columns": 231,
+    "columns": 232,
+}
+
+# UNIQUE keys where several NULLs are the intent, not a hole: NULL says "has
+# none", and two rows that both have none are not duplicates. Listed one by
+# one, so a new nullable key still fails until somebody has thought about it.
+NULL_MEANS_NONE = {
+    # Accounts registered with a password have no Google identity.
+    ("users", "uq_user_google_sub"),
 }
 
 LOOKUP_ROWS = {
@@ -216,7 +225,10 @@ def main() -> int:
                 " GROUP BY s.TABLE_NAME, s.INDEX_NAME"
                 " HAVING nullable_cols IS NOT NULL"
             )
-            leaky = cursor.fetchall()
+            leaky = [
+                row for row in cursor.fetchall()
+                if (row[0], row[1]) not in NULL_MEANS_NONE
+            ]
             print(f"\nUNIQUE keys containing a nullable column: {len(leaky)}")
             for table, index, columns in leaky:
                 print(f"  BAD  {table}.{index} — nullable columns: {columns}")

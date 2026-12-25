@@ -20,6 +20,7 @@ public class Users
     public string Role { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public string PasswordHash { get; set; } = string.Empty;
+    public string? GoogleSub { get; set; }
     public string DisplayName { get; set; } = string.Empty;
     public string? AvatarUrl { get; set; }
     public DateTime? OnboardingCompletedAt { get; set; }
