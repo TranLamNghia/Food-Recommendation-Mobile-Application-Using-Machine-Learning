@@ -82,6 +82,9 @@ def main(argv: list[str] | None = None) -> int:
         # these two is indistinguishable from the ML service being down.
         "ML_INTERNAL_KEY",
         "ML_SERVICE_URL",
+        # The web client id, specification 7.1.8. Absent, Google sign-in
+        # answers 503. The client secret is not used, so it is not passed.
+        "GOOGLE_CLIENT_OAUTH_WEB_CLIENT",
         # Password reset mail, specification 7.1.5. With no SMTP_HOST the
         # mails are written into MAIL_OUTBOX_DIR instead of being sent.
         "SMTP_HOST",

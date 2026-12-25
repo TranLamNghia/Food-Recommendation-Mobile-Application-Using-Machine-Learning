@@ -93,6 +93,14 @@ public sealed class LoginRequest
     public string Password { get; set; } = string.Empty;
 }
 
+/// <summary>Body of <c>POST /auth/google</c> — specification §7.1.8.</summary>
+public sealed class GoogleSignInRequest
+{
+    [Required(ErrorMessage = "Thiếu idToken")]
+    [MaxLength(8192, ErrorMessage = "idToken quá dài")]
+    public string IdToken { get; set; } = string.Empty;
+}
+
 /// <summary>Body of <c>POST /auth/refresh</c> — specification
 /// §7.1.3.</summary>
 public sealed class RefreshRequest

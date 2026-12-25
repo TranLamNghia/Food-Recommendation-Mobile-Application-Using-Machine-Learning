@@ -6,9 +6,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace Api.Auth;
 
 /// <summary>
-/// The Authentication group — specification §7.1.1 through §7.1.4.
+/// The Authentication group — specification §7.1.1 through §7.1.4, and
+/// §7.1.8.
 ///
-/// <para>These four endpoints are wave 1 in the implementation order of
+/// <para>These endpoints are wave 1 in the implementation order of
 /// §10.2, because every other endpoint needs a token.</para>
 ///
 /// <para>Note on language: every <c>message</c> passed to <see cref="Fail"/>
@@ -21,6 +22,7 @@ namespace Api.Auth;
 public sealed class AuthController(
     RegisterAccount register,
     SignIn signIn,
+    SignInWithGoogle google,
     RefreshSession refresh,
     GetMyAccount me,
     RenameAccount rename) : ApiController
@@ -44,6 +46,14 @@ public sealed class AuthController(
     public async Task<IActionResult> Login(
         LoginRequest req, CancellationToken ct = default)
         => Render(await signIn.HandleAsync(req, ct));
+
+    // ── 7.1.8 Log in with Google ─────────────────────────────────────────
+
+    [HttpPost("google")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Google(
+        GoogleSignInRequest req, CancellationToken ct = default)
+        => Render(await google.HandleAsync(req, ct));
 
     // ── 7.1.3 Refresh a token ────────────────────────────────────────────
 

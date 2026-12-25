@@ -13,6 +13,9 @@ public sealed class UserRepository(AppDbContext db) : IUserRepository
     public Task<Users?> FindAsync(string id, CancellationToken ct)
         => db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
 
+    public Task<Users?> FindByGoogleAsync(string subject, CancellationToken ct)
+        => db.Users.FirstOrDefaultAsync(u => u.GoogleSub == subject, ct);
+
     public Task<bool> EmailTakenAsync(string email, CancellationToken ct)
         => db.Users.AnyAsync(u => u.Email == email, ct);
 

@@ -158,6 +158,10 @@ builder.Services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
 builder.Services.AddScoped<IResetCodeChannel, ResetCodeChannel>();
 builder.Services.AddScoped<RegisterAccount>();
 builder.Services.AddScoped<SignIn>();
+builder.Services.AddSingleton(
+    GoogleSignInOptions.FromConfiguration(builder.Configuration));
+builder.Services.AddSingleton<IGoogleIdentity, GoogleIdentity>();
+builder.Services.AddScoped<SignInWithGoogle>();
 builder.Services.AddScoped<RefreshSession>();
 builder.Services.AddScoped<GetMyAccount>();
 builder.Services.AddScoped<RenameAccount>();
