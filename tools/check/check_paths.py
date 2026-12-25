@@ -36,7 +36,13 @@ SKIP_DIRS = {
 
 #: Tệp được quét.
 SCAN_SUFFIXES = {".py", ".cs", ".dart", ".md", ".yaml", ".yml", ".json"}
-SCAN_NAMES = {"Dockerfile", ".env.example", ".env.admin-demo", ".gcloudignore"}
+SCAN_NAMES = {
+    "Dockerfile", ".env.example", ".env.admin-demo",
+    # Hai tệp quyết định thứ gì ĐI VÀO ảnh container. Một đường dẫn sai ở
+    # đây không đỏ ở đâu cả: tệp chỉ đơn giản vắng mặt trong ảnh, và dịch
+    # vụ hỏng lúc chạy chứ không hỏng lúc build.
+    ".gcloudignore", ".dockerignore",
+}
 
 #: Đuôi tệp được coi là một đường dẫn đáng kiểm.
 TARGET_SUFFIXES = r"(?:py|cs|dart|sql|md|yaml|yml|csv|joblib|json)"
