@@ -12,7 +12,7 @@ public sealed class DiaryView(
         Dictionary<string, FoodCard> cards,
         Dictionary<string, FoodNutrition> nutrition,
         HashSet<(DateOnly, string, string)> planned,
-        Dictionary<string, DateTime> rated)
+        Dictionary<string, (DateTime At, int Rating)> rated)
     {
         public decimal? Calories(FoodDiary row)
             => nutrition.TryGetValue(row.FoodId, out var n)
@@ -31,6 +31,11 @@ public sealed class DiaryView(
 
             return new DiaryEntryDto
             {
+                // The stars themselves, not just that there are some. The
+                // diary screen draws them, and without this it could only
+                // tell rated from unrated — which it used to show as five
+                // empty stars, indistinguishable from never rated.
+                Rating = hasRating ? latest.Rating : null,
                 Id = row.Id,
                 Food = MealPlanFigures.Brief(row.FoodId, cards),
                 MealType = row.MealType,
@@ -39,7 +44,7 @@ public sealed class DiaryView(
                 FromMealPlan = planned.Contains(
                     (row.AteOn, row.MealType, row.FoodId)),
                 HasFeedback = hasRating,
-                Editable = !(hasRating && latest >= row.CreatedAt),
+                Editable = !(hasRating && latest.At >= row.CreatedAt),
                 CreatedAt = row.CreatedAt,
             };
         }

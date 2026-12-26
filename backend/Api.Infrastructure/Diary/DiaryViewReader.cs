@@ -115,16 +115,33 @@ public sealed class DiaryViewReader(AppDbContext db) : IDiaryViewReader
             .Select(x => (x.PlanDate, x.MealType, x.FoodId))
             .ToHashSet();
 
-        // The latest rating per food, which answers both questions: whether
-        // the food has ever been rated, and whether a rating is at or after
-        // a given line — see `LockedBy` for why the comparison is on time.
+        // The latest rating per food, which answers three questions: whether
+        // the food has ever been rated, whether a rating is at or after a
+        // given line — see `LockedBy` for why the comparison is on time —
+        // and how many stars to draw.
+        //
+        // The stars are grouped on this side rather than in SQL. Taking the
+        // row with the greatest `created_at` per group is a window function
+        // or a correlated subquery, and §7.8.1 writes a NEW row every time
+        // a dish is rated, so the set is small: the foods of one diary
+        // range, times the handful of times each was rated.
         var ratedRows = await db.Feedbacks
             .Where(f => f.UserId == uid && foodIds.Contains(f.FoodId))
-            .GroupBy(f => f.FoodId)
-            .Select(g => new { FoodId = g.Key, Latest = g.Max(f => f.CreatedAt) })
+            .Select(f => new { f.FoodId, f.CreatedAt, f.Rating })
             .ToListAsync(ct);
 
-        var rated = ratedRows.ToDictionary(x => x.FoodId, x => x.Latest);
+        var rated = ratedRows
+            .GroupBy(x => x.FoodId)
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                {
+                    var newest = g
+                        .OrderByDescending(x => x.CreatedAt)
+                        .ThenByDescending(x => x.Rating)
+                        .First();
+                    return (newest.CreatedAt, (int)newest.Rating);
+                });
 
         return new DiaryView(cards, nutrition, planned, rated);
     }

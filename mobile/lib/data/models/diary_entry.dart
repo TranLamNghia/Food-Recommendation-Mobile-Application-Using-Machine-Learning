@@ -28,6 +28,7 @@ class DiaryEntry {
     this.kcalOverride,
     this.fromMealPlan = false,
     this.editable = true,
+    this.ratedWithoutStars = false,
   });
 
   /// A line the offline mode wrote, which has the whole dish in hand.
@@ -74,7 +75,11 @@ class DiaryEntry {
     // figure. Multiplying a server figure by a portion this side guessed
     // would double-count it.
     kcalOverride: line.actualCaloriesKcal,
-    rating: line.hasFeedback ? _ratedSentinel : null,
+    // §7.7.1 sends the stars themselves. `hasFeedback` without a `rating`
+    // means a server too old to send them: still rated, stars unknown, and
+    // [stars] reports that rather than inventing a number.
+    rating: line.rating,
+    ratedWithoutStars: line.hasFeedback && line.rating == null,
     fromMealPlan: line.fromMealPlan,
     editable: line.editable,
   );
@@ -110,17 +115,20 @@ class DiaryEntry {
   /// rather than letting the user press one and read an error.
   final bool editable;
 
-  /// Stands for "rated" when §7.7.1 says so without saying with what — the
-  /// stars themselves come from §7.5.2's `myFeedback`. Not a real score, and
-  /// never shown as one.
-  static const int _ratedSentinel = -1;
+  /// Rated, but by a server that did not say with how many stars.
+  ///
+  /// Only an older backend does this: §7.7.1 carries `rating` now. Kept as
+  /// its own flag rather than a magic number inside [rating] — the screen
+  /// used to draw that number straight onto the stars, and -1 came out as
+  /// five EMPTY ones, which reads as "never rated".
+  final bool ratedWithoutStars;
 
   /// Whether the user has rated this dish, whatever the stars were.
-  bool get hasRating => rating != null;
+  bool get hasRating => rating != null || ratedWithoutStars;
 
   /// The stars, when they are known. `null` both for unrated and for a line
   /// that only reported *that* it was rated.
-  int? get stars => rating == _ratedSentinel ? null : rating;
+  int? get stars => rating;
 
   /// How many servings were eaten. 1.0 is one standard portion; 0.5 is half.
   final double portion;

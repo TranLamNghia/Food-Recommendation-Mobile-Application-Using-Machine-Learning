@@ -1903,7 +1903,8 @@ Giá trị cho phép từ Frontend: `kept` · `eaten` · `skipped`. Hai giá tr�
           "servingSizeG": 400,
           "actualCaloriesKcal": 620.0,
           "fromMealPlan": true,
-          "hasFeedback": false,
+          "hasFeedback": true,
+          "rating": 4,
           "createdAt": "2026-11-20T12:35:00Z"
         },
         {
@@ -1914,6 +1915,7 @@ Giá trị cho phép từ Frontend: `kept` · `eaten` · `skipped`. Hai giá tr�
           "actualCaloriesKcal": 340.0,
           "fromMealPlan": false,
           "hasFeedback": false,
+          "rating": null,
           "createdAt": "2026-11-20T15:10:00Z"
         }
       ]
@@ -1921,6 +1923,17 @@ Giá trị cho phép từ Frontend: `kept` · `eaten` · `skipped`. Hai giá tr�
   ]
 }
 ```
+
+> `rating` là **số sao của lần đánh giá gần nhất** cho món đó, 1–5, hoặc
+> `null` khi chưa từng đánh giá. Không có trong đặc tả gốc: màn hình nhật ký
+> vẽ các ngôi sao, mà `hasFeedback` một mình không nói được mấy sao — trước
+> khi có trường này app phải dựng một giá trị thay thế, và nó hiện ra thành
+> năm ngôi sao RỖNG, tức món đã chấm trông y hệt món chưa chấm.
+>
+> Cả `hasFeedback` lẫn `rating` đều nói về **MÓN ĂN**, không nói về lần ăn
+> này — giống `myFeedback` của §7.5.2. Một món chấm từ tuần trước thì hôm nay
+> ăn lại vẫn hiện số sao cũ, nhưng `editable` vẫn là `true`, vì lần chấm đó
+> không thể là bằng chứng cho dòng vừa ghi.
 
 **Status codes:** `200` · `400 VALIDATION_FAILED` · `401`
 

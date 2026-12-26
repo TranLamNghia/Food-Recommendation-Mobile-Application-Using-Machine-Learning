@@ -1046,15 +1046,23 @@ class _DiaryTile extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             child: Row(
               children: [
-                const Text(
-                  'Ngon không?',
-                  style: TextStyle(
+                Text(
+                  // A rated line says so. Asking "Ngon không?" under stars
+                  // the user already gave reads as if the answer never
+                  // arrived.
+                  entry.hasRating ? 'Bạn đã đánh giá' : 'Ngon không?',
+                  style: const TextStyle(
                     fontSize: 12.5,
                     color: AppColors.textSecondary,
                     fontVariations: [FontVariation('wght', 600)],
                   ),
                 ),
                 const Spacer(),
+                // `stars`, never `rating`: a line can be rated without the
+                // stars being known — an older server sends `hasFeedback`
+                // alone — and drawing an unknown score as zero is the bug
+                // this replaced. Unknown keeps the outlines, and the label
+                // on the left is what says it was rated.
                 for (var star = 1; star <= 5; star++)
                   InkWell(
                     onTap: () => onRate(star),
@@ -1062,11 +1070,11 @@ class _DiaryTile extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 2),
                       child: Icon(
-                        (entry.rating ?? 0) >= star
+                        (entry.stars ?? 0) >= star
                             ? Icons.star_rounded
                             : Icons.star_outline_rounded,
                         size: 24,
-                        color: (entry.rating ?? 0) >= star
+                        color: (entry.stars ?? 0) >= star
                             ? AppColors.carb
                             : AppColors.textTertiary,
                       ),
