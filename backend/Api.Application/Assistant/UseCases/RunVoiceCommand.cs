@@ -20,7 +20,8 @@ public sealed class RunVoiceCommand(
     RunTextCommand commands)
 {
     public async Task<UseCaseResult<TextCommandResponse>> HandleAsync(
-        string uid, string? requestId, byte[] clip, CancellationToken ct)
+        string uid, string? requestId, byte[] clip, CancellationToken ct,
+        string? contextToken = null)
     {
         if (RunTextCommand.Normalise(requestId) is not { } id)
         {
@@ -66,7 +67,13 @@ public sealed class RunVoiceCommand(
             };
         }
 
-        var result = await commands.CarryOutAsync(uid, id, heard, ct);
+        // Answering the assistant's own question needs no model: the
+        // context says what was asked. It also halves the work — a voice
+        // command normally makes two model calls, and this leaves only the
+        // transcription that has already happened.
+        var result =
+            await commands.TryResumeAsync(uid, id, heard, contextToken, ct)
+            ?? await commands.CarryOutAsync(uid, id, heard, ct);
         if (result.Value is { } answer)
         {
             answer.Transcript = heard;

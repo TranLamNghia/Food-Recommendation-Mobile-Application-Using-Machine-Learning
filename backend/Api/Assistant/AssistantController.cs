@@ -39,6 +39,7 @@ public sealed class AssistantController(
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> VoiceCommand(
         IFormFile? audio, [FromForm] string? requestId,
+        [FromForm] string? contextToken,
         CancellationToken ct = default)
     {
         if (UserId is not { } uid)
@@ -56,6 +57,6 @@ public sealed class AssistantController(
             await audio.CopyToAsync(clip, ct);
         }
         return Render(await voice.HandleAsync(
-            uid, requestId, clip.ToArray(), ct));
+            uid, requestId, clip.ToArray(), ct, contextToken));
     }
 }

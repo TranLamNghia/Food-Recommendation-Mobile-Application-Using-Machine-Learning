@@ -49,6 +49,29 @@ public sealed record EatenRatingConfirmation(
     int Rating);
 
 /// <summary>
+/// What the assistant was in the middle of asking about.
+///
+/// <para>Issued with every clarification, sent back with the next sentence,
+/// and read WITHOUT the model. When the assistant asks "bạn muốn đánh giá
+/// món nào?", the answer is one dish name — and a dish name on its own
+/// carries no sign of being about a rating at all. Measured: the model read
+/// it as <c>get_recent_meals</c> and answered that the dish had been eaten,
+/// which is true and useless.</para>
+///
+/// <para>Signed rather than stored, for the same reason
+/// <see cref="EatenRatingConfirmation"/> is: it survives a restart and any
+/// instance can read it, with no table and no session.</para>
+/// </summary>
+/// <param name="FoodId">
+/// The dish already settled on, when the question is only about the stars.
+/// </param>
+public sealed record PendingClarification(
+    string UserId,
+    string Intent,
+    string? FoodId,
+    string? FoodName);
+
+/// <summary>
 /// Signs what the user is being asked to confirm, and reads it back.
 ///
 /// <para>The token is a statement, not a session: nothing is stored when it
@@ -64,6 +87,18 @@ public interface IConfirmationTokens
     /// passed; <c>null</c> for anything not issued here.
     /// </summary>
     (EatenRatingConfirmation What, bool Expired)? Read(string token);
+
+    /// <summary>The question the assistant just asked, signed.</summary>
+    (string Token, DateTimeOffset ExpiresAt) IssueContext(
+        PendingClarification what);
+
+    /// <summary>
+    /// What was being asked, if the signature holds and the time has not
+    /// passed. Unlike <see cref="Read"/> there is no "expired" case to
+    /// report: a stale question is simply forgotten, and the sentence goes
+    /// to the model as if nothing had been asked.
+    /// </summary>
+    PendingClarification? ReadContext(string token);
 }
 
 /// <summary>

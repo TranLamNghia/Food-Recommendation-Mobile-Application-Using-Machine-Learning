@@ -23,8 +23,22 @@ public sealed class ConfirmationTokens(JwtOptions jwt, TimeProvider time)
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
-    /// <summary>The one thing a token of this kind can authorise.</summary>
+    /// <summary>The one thing a confirmation token can authorise.</summary>
     private const string Action = "mark_eaten_and_rate";
+
+    /// <summary>
+    /// A clarification carries no authority at all — it only says what was
+    /// being asked. It is a separate action so a half-finished question can
+    /// never be replayed as an agreement to write something.
+    /// </summary>
+    private const string ContextAction = "pending_clarification";
+
+    /// <summary>
+    /// Longer than <see cref="Lifetime"/>: answering "món nào?" out loud
+    /// takes a moment, and a question that expires while the user is still
+    /// reading it sends them back to a model that has forgotten it.
+    /// </summary>
+    public static readonly TimeSpan ContextLifetime = TimeSpan.FromMinutes(10);
 
     private readonly byte[] _key = HKDF.DeriveKey(
         HashAlgorithmName.SHA256,
@@ -34,6 +48,9 @@ public sealed class ConfirmationTokens(JwtOptions jwt, TimeProvider time)
 
     private sealed record Payload(
         string Action, long Exp, EatenRatingConfirmation What);
+
+    private sealed record ContextPayload(
+        string Action, long Exp, PendingClarification What);
 
     public (string Token, DateTimeOffset ExpiresAt) Issue(
         EatenRatingConfirmation what)
@@ -66,6 +83,44 @@ public sealed class ConfirmationTokens(JwtOptions jwt, TimeProvider time)
             return payload is not { Action: Action, What: { } what }
                 ? null
                 : (what, time.GetUtcNow().ToUnixTimeSeconds() >= payload.Exp);
+        }
+        catch (Exception e) when (e is FormatException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    public (string Token, DateTimeOffset ExpiresAt) IssueContext(
+        PendingClarification what)
+    {
+        var expiresAt = DateTimeOffset.FromUnixTimeSeconds(
+            (time.GetUtcNow() + ContextLifetime).ToUnixTimeSeconds());
+        var payload = Base64UrlEncoder.Encode(JsonSerializer.SerializeToUtf8Bytes(
+            new ContextPayload(
+                ContextAction, expiresAt.ToUnixTimeSeconds(), what)));
+        return ($"{payload}.{Base64UrlEncoder.Encode(Sign(payload))}", expiresAt);
+    }
+
+    public PendingClarification? ReadContext(string token)
+    {
+        var parts = token.Split('.');
+        if (parts.Length != 2)
+        {
+            return null;
+        }
+        try
+        {
+            if (!CryptographicOperations.FixedTimeEquals(
+                    Base64UrlEncoder.DecodeBytes(parts[1]), Sign(parts[0])))
+            {
+                return null;
+            }
+            var payload = JsonSerializer.Deserialize<ContextPayload>(
+                Base64UrlEncoder.DecodeBytes(parts[0]));
+            return payload is not { Action: ContextAction, What: { } what }
+                   || time.GetUtcNow().ToUnixTimeSeconds() >= payload.Exp
+                ? null
+                : what;
         }
         catch (Exception e) when (e is FormatException or JsonException)
         {

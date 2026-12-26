@@ -127,6 +127,113 @@ public class AssistantTests
         Assert.Empty(w.Ratings);
     }
 
+    /// <summary>A rating with the dish named but no stars.</summary>
+    private const string OnlyRef = "{\"meal_refs\":[\"m1\"]}";
+
+    // ── Answering the assistant's own question ───────────────────────────
+
+    /// <summary>
+    /// Measured on a live run: the assistant asked "bạn muốn đánh giá món
+    /// nào?", the user said one dish name, and the model read the bare name
+    /// as <c>get_recent_meals</c> — answering that the dish had been eaten.
+    /// True, and not what was asked. A name on its own carries no sign of
+    /// being about a rating, so the question has to travel with it.
+    /// </summary>
+    [Fact]
+    public async Task A_dish_name_answers_the_question_that_was_asked()
+    {
+        var w = new World().Eaten("pho-bo", "Phở bò").Eaten("com-tam", "Cơm tấm");
+        var asked = await w.Say(Request, Rate(4, "m1", "m2"));
+        Assert.Equal(AssistantStatus.ClarificationRequired, asked.Status);
+        Assert.NotNull(asked.ContextToken);
+
+        var before = w.ModelCalls;
+        var got = await w.Answer(
+            Guid.NewGuid().ToString(), "Phở bò", asked.ContextToken);
+
+        Assert.Null(got.Error);
+        Assert.Equal(before, w.ModelCalls);
+    }
+
+    /// <summary>
+    /// The dish was settled and the stars were missing, so the dish rides
+    /// along in the token and a bare number finishes the job.
+    /// </summary>
+    [Fact]
+    public async Task A_bare_number_finishes_a_rating()
+    {
+        var w = new World().Eaten("pho-bo", "Phở bò");
+        var asked = await w.Say(Request, Call("rate_food", OnlyRef));
+        Assert.Equal(AssistantStatus.ClarificationRequired, asked.Status);
+
+        var before = w.ModelCalls;
+        var got = await w.Answer(
+            Guid.NewGuid().ToString(), "4 sao", asked.ContextToken);
+
+        Assert.Null(got.Error);
+        Assert.Equal(before, w.ModelCalls);
+        Assert.Equal(4, Assert.Single(w.Ratings).Rating);
+    }
+
+    /// <summary>
+    /// Changing the subject has to work. A sentence that does not fit the
+    /// question goes to the model as if nothing had been asked — otherwise
+    /// one clarification traps the user in it.
+    /// </summary>
+    [Fact]
+    public async Task A_sentence_that_does_not_fit_goes_to_the_model()
+    {
+        var w = new World().Eaten("pho-bo", "Phở bò");
+        var asked = await w.Say(Request, Call("rate_food", OnlyRef));
+
+        var before = w.ModelCalls;
+        var got = await w.Answer(
+            Guid.NewGuid().ToString(),
+            "hôm nay tôi ăn bao nhiêu calo", asked.ContextToken);
+
+        Assert.Equal(before + 1, w.ModelCalls);
+        Assert.Empty(w.Ratings);
+        Assert.Null(got.Error);
+    }
+
+    /// <summary>
+    /// A context token is a statement about a question, not a licence. One
+    /// signed for another account is ignored, and the sentence takes the
+    /// ordinary path.
+    /// </summary>
+    [Fact]
+    public async Task A_context_from_another_account_is_ignored()
+    {
+        var w = new World().Eaten("pho-bo", "Phở bò");
+        var asked = await w.Say(Request, Call("rate_food", OnlyRef));
+
+        var before = w.ModelCalls;
+        var got = await w.Run().HandleAsync("someone-else", new TextCommandRequest
+        {
+            RequestId = Guid.NewGuid().ToString(),
+            Text = "4 sao",
+            ContextToken = asked.ContextToken,
+        }, default);
+
+        Assert.Equal(before + 1, w.ModelCalls);
+        Assert.Empty(w.Ratings);
+        Assert.Null(got.Error);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("rac")]
+    [InlineData("a.b")]
+    public async Task A_forged_context_is_ignored(string token)
+    {
+        var w = new World().Eaten("pho-bo", "Phở bò");
+
+        var got = await w.Answer(Guid.NewGuid().ToString(), "4 sao", token);
+
+        Assert.Equal(1, w.ModelCalls);
+        Assert.Null(got.Error);
+    }
+
     [Fact]
     public async Task Several_dishes_are_offered_and_none_is_rated()
     {
@@ -606,6 +713,19 @@ public class AssistantTests
             return got.Value!;
         }
 
+        /// <summary>
+        /// A sentence that answers a clarification. The tests assert on
+        /// <see cref="ModelCalls"/>: resuming must not spend a model call,
+        /// which is the whole reason the context is signed and sent back.
+        /// </summary>
+        public Task<UseCaseResult<TextCommandResponse>> Answer(
+            string requestId, string text, string? contextToken)
+            => Run().HandleAsync(Uid, new TextCommandRequest
+            {
+                RequestId = requestId, Text = text,
+                ContextToken = contextToken,
+            }, default);
+
         public Task<UseCaseResult<TextCommandResponse>> Confirm(
             string token, string uid = Uid)
             => Run().HandleAsync(
@@ -644,6 +764,9 @@ public class AssistantTests
             var diary = new ListDiary(Stub.Of<IDiaryViewReader>(View));
             var byDate = new GetPlanByDate(plans, new PlanBuilder(
                 plans, this, Ml, NullLogger<PlanBuilder>.Instance));
+            // One instance, shared: the clarification token the functions
+            // issue is the one the orchestrator has to read back.
+            var signer = new ConfirmationTokens(Jwt("k"), Time);
             var functions = new AssistantFunctions(
                     diary, byDate,
                     new RateFood(reader, this, this, Ml,
@@ -651,11 +774,11 @@ public class AssistantTests
                     new SetPlanItemStatus(plans, this,
                         NullLogger<SetPlanItemStatus>.Instance),
                     plans, reader,
-                    new ConfirmationTokens(Jwt("k"), Time), this, this,
+                    signer, this, this,
                     NullLogger<AssistantFunctions>.Instance);
             return (functions, new RunTextCommand(
                 new MealReferences(diary, byDate), this, Quota, functions,
-                NullLogger<RunTextCommand>.Instance));
+                signer, NullLogger<RunTextCommand>.Instance));
         }
 
         private static readonly IMlClient Ml = Stub.Of<IMlClient>((m, _) =>

@@ -2611,6 +2611,29 @@ tối đa 500 ký tự.
 { "confirmationToken": "eyJ…" }
 ```
 
+**Trả lời một câu trợ lý vừa hỏi**
+
+```json
+{ "requestId": "…", "text": "Phở bò", "contextToken": "eyJ…" }
+```
+
+> `contextToken` là mã trợ lý gửi kèm khi nó **hỏi lại** (`status:
+> clarification_required`). Gửi lại cùng câu trả lời thì máy chủ biết câu
+> đó trả lời cho câu hỏi nào, và xử lý **không cần gọi model** — không tốn
+> lượt `AI_MAX_COMMANDS`.
+>
+> Không có nó, một câu như `"Phở bò"` đứng trơ không mang dấu hiệu nào là
+> đang nói về việc đánh giá. Đo trên bản chạy thật: model đọc nó thành
+> `get_recent_meals` và trả lời rằng món đó đã ăn rồi — đúng, và không phải
+> điều được hỏi.
+>
+> Trường này **tùy chọn và chỉ là gợi ý**: câu không khớp với câu hỏi đang
+> treo sẽ đi tới model như bình thường, nên người dùng đổi chủ đề lúc nào
+> cũng được. Mã sai, hết hạn hoặc của tài khoản khác đều bị bỏ qua lặng lẽ.
+> Nó **không cho phép ghi bất cứ thứ gì** — chỉ nói câu hỏi là gì.
+>
+> `/ai/voice-command` nhận cùng trường này trong form.
+
 **Response `200 OK`**
 
 ```json

@@ -14,6 +14,7 @@ class AssistantReply {
     this.transcript,
     this.wroteRating = false,
     this.confirmation,
+    this.contextToken,
   });
 
   factory AssistantReply.fromJson(Map<String, dynamic> json) {
@@ -26,6 +27,7 @@ class AssistantReply {
       confirmation: confirmation == null
           ? null
           : AssistantConfirmation.fromJson(confirmation),
+      contextToken: json['contextToken'] as String?,
     );
   }
 
@@ -43,6 +45,17 @@ class AssistantReply {
   /// Set when nothing has been written yet and the user has to say whether
   /// they really ate the dish.
   final AssistantConfirmation? confirmation;
+
+  /// What the assistant is asking about, when it asked something back.
+  ///
+  /// Sent with the next sentence so the answer is understood as an answer.
+  /// Without it the server sees a bare "Phở bò" and has to guess from the
+  /// words alone — measured once on a live run, the model read it as "what
+  /// did I eat" and reported that the dish had been eaten, which was true
+  /// and not what was asked.
+  ///
+  /// Carries no authority: it says what the question was, nothing more.
+  final String? contextToken;
 }
 
 class AssistantConfirmation {
@@ -77,16 +90,22 @@ class AssistantApi {
 
   /// §7.12.2. [requestId] is one per sentence spoken, and the **same** one
   /// when the same recording is sent again.
+  /// [contextToken] is the one from the clarification being answered, when
+  /// the assistant has just asked something.
   Future<AssistantReply> speak({
     required String requestId,
     required Uint8List wav,
+    String? contextToken,
   }) async {
     final json = await _client.postFile(
       '/ai/voice-command',
       field: 'audio',
       filename: 'command.wav',
       bytes: wav,
-      fields: {'requestId': requestId},
+      fields: {
+        'requestId': requestId,
+        'contextToken': ?contextToken,
+      },
       timeout: timeout,
     );
     return parsed(() => AssistantReply.fromJson(json));
