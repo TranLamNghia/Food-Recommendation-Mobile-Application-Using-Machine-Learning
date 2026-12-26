@@ -189,6 +189,9 @@ Danh sách ngắn và cố định (danh mục món, từ điển bệnh lý) tr
 | `SELF_LOCK_FORBIDDEN` | 409 | Quản trị viên tự khóa tài khoản đang đăng nhập | Giữ nguyên công tắc, nói rõ phải nhờ quản trị viên khác |
 | `ML_UNAVAILABLE` | 503 | ML Service không trả lời, và việc đang làm **không được** đoán thay | Mời thử lại; không hiện kết quả tạm |
 | `GOOGLE_UNAVAILABLE` | 503 | Chưa kiểm tra được tài khoản Google | Mời thử lại, hoặc đăng nhập bằng mật khẩu |
+| `AI_UNAVAILABLE` | 503 | Trợ lý không trả lời; **chưa ghi gì** | Mời thử lại với cùng `requestId`; các màn hình khác vẫn dùng được |
+| `CONFIRMATION_INVALID` | 409 | Mã xác nhận sai, hết hạn, của người khác, hoặc thực đơn đã đổi | Bỏ nút xác nhận, mời nói lại câu lệnh |
+| `REQUEST_IN_PROGRESS` | 409 | Cùng một xác nhận đang được xử lý | Gửi lại sau giây lát, sẽ nhận kết quả |
 | `RATE_LIMITED` | 429 | Gọi quá nhanh | Chờ theo header `Retry-After` |
 | `INTERNAL_ERROR` | 500 | Lỗi máy chủ | Báo lỗi chung, cho thử lại |
 
@@ -267,7 +270,7 @@ Hệ số nhân TDEE tương ứng `activityLevel`: `1.200` · `1.375` · `1.550
 
 ## 6. Bảng tổng hợp toàn bộ endpoint
 
-**47 endpoint công khai + 11 endpoint nội bộ.**
+**49 endpoint công khai + 11 endpoint nội bộ.**
 
 Mười ba endpoint được bổ sung sau khi vẽ flowchart cho cả mười tám use case
 (`BAOCAO/Diagram.mdj`, nhánh `Flowchart`). Trước đó đặc tả chỉ phủ mười use
@@ -379,6 +382,13 @@ Toàn bộ nhóm này đòi `role = "admin"`; thiếu thì trả `403 ADMIN_REQU
 | 44 | Thêm món vào danh mục chung | `POST` | `/admin/foods` | 🛡️ |
 | 45 | Dựng lại tập huấn luyện | `POST` | `/admin/models/dataset` | 🛡️ |
 | 46 | Huấn luyện mô hình | `POST` | `/admin/models/train` | 🛡️ |
+
+### Trợ lý câu lệnh — 2
+
+| # | Tên | Method | Đường dẫn | Quyền |
+|---|---|---|---|---|
+| 48 | Câu lệnh tiếng Việt | `POST` | `/ai/text-command` | 🔒 |
+| 49 | Câu lệnh bằng giọng nói | `POST` | `/ai/voice-command` | 🔒 |
 
 ### ML Service nội bộ — 11
 
@@ -2555,6 +2565,100 @@ báo thành công cho một lượt chạy không học được gì.
 >
 > Cả hai trả `202` rồi chạy nền, và ML Service giữ **một khóa dùng chung cho
 > cả hai**, nên gọi liền tay sẽ nhận `409`.
+
+---
+
+# 7.12 Trợ lý câu lệnh
+
+Lý do thiết kế và số đo của model ở `docs/VOICE_AGENT_DESIGN.md`.
+
+### 7.12.1 Câu lệnh tiếng Việt — `POST /ai/text-command`
+
+| | |
+|---|---|
+| **Quyền** | 🔒 Đăng nhập |
+| **Method** | `POST /ai/text-command` |
+
+Nhận **đúng một** trong hai dạng body.
+
+**Câu lệnh**
+
+```json
+{ "requestId": "5f6c1f0e-3f0c-4d0e-9a55-0d3f4c0b7a11",
+  "text": "Món phở sáng nay ngon đấy, đánh giá 4 sao nhé" }
+```
+
+`requestId` là UUID app tạo cho **mỗi câu nói**. Gửi lại vì lỗi mạng thì giữ
+nguyên; người dùng nói câu mới, kể cả để đổi số sao, thì tạo mã mới. `text`
+tối đa 500 ký tự.
+
+**Xác nhận**
+
+```json
+{ "confirmationToken": "eyJ…" }
+```
+
+**Response `200 OK`**
+
+```json
+{ "requestId": "5f6c1f0e-3f0c-4d0e-9a55-0d3f4c0b7a11",
+  "status": "confirmation_required",
+  "intent": "rate_food",
+  "message": "Phở bò tái chưa có trong nhật ký. Bạn đã ăn món này trong bữa sáng hôm nay chưa? Nếu rồi, mình sẽ ghi vào nhật ký và chấm 4 sao.",
+  "replayed": false,
+  "rating": null, "recentMeals": null, "recommendations": null,
+  "options": null,
+  "confirmation": {
+    "token": "eyJ…", "expiresAt": "2026-12-23T06:05:00+00:00",
+    "foodId": "…", "foodName": "Phở bò tái",
+    "date": "2026-12-23", "mealType": "breakfast", "rating": 4 } }
+```
+
+| `status` | Nghĩa | Trường kèm theo |
+|---|---|---|
+| `completed` | Đã làm xong | `rating`, `recentMeals` hoặc `recommendations`, theo `intent` |
+| `confirmation_required` | Chưa ghi gì, chờ người dùng bấm xác nhận | `confirmation` |
+| `clarification_required` | Chưa ghi gì, cần nói lại rõ hơn | `options` khi khớp nhiều món |
+| `unsupported` | Ngoài ba việc trợ lý làm được | |
+
+`message` luôn hiện được cho người dùng. `replayed: true` nghĩa là yêu cầu này
+đã được thực hiện từ trước và đây là kết quả cũ.
+
+**Status codes:** `200` · `400` · `401` · `403` · `404` · `409` · `422` · `429` · `503`
+
+Lỗi của use case bên dưới được giữ nguyên, ví dụ `409 FEEDBACK_NOT_ALLOWED`
+của 7.8.1 hay `409 PROFILE_REQUIRED` của 7.6.1.
+
+`transcript` luôn là `null` ở đây; xem 7.12.2.
+
+> **Xem gợi ý có thể sinh thực đơn**, giống 7.6.1, nhưng chỉ cho hôm nay và
+> ngày mai. Ngày khác chưa có thực đơn thì trả `404`, vì ngày là do model
+> hiểu từ câu nói.
+
+### 7.12.2 Câu lệnh bằng giọng nói — `POST /ai/voice-command`
+
+| | |
+|---|---|
+| **Quyền** | 🔒 Đăng nhập |
+| **Method** | `POST /ai/voice-command` |
+
+Body là `multipart/form-data`:
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `requestId` | UUID | Như 7.12.1. Gửi lại cùng bản ghi thì giữ nguyên |
+| `audio` | tệp | WAV hoặc M4A, tối đa 2 MB. App gửi WAV 16 kHz, tối đa 30 giây |
+
+**Response `200 OK`:** giống 7.12.1, thêm `transcript` là câu máy nghe được.
+`transcript` là `null` khi không nghe ra lời nào (`clarification_required`),
+hoặc khi `replayed: true`.
+
+Bước xác nhận vẫn gửi `confirmationToken` tới `/ai/text-command`.
+
+**Status codes:** như 7.12.1. `400` khi tệp thiếu, quá lớn hoặc không phải hai
+định dạng trên.
+
+> Máy chủ không lưu bản ghi âm.
 
 ---
 

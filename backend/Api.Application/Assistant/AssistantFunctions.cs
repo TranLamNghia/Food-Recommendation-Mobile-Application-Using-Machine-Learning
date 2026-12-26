@@ -1,0 +1,409 @@
+using System.Text.Json;
+using Api.Abstractions;
+using Api.Diary;
+using Api.Feedback;
+using Api.Http;
+using Api.Planning;
+using Api.Profile;
+using Api.Time;
+using Microsoft.Extensions.Logging;
+
+namespace Api.Assistant;
+
+/// <summary>
+/// Carries out the function the model named, by calling the use case a
+/// screen would have called.
+/// </summary>
+///
+/// <remarks>
+/// <para>No rule of the application is restated here. What this adds is what
+/// the controllers get from model binding and a screen gets from its
+/// buttons: arguments are checked because nothing upstream checked them, and
+/// a dish is one the user can really mean.</para>
+///
+/// <para>The user id is always the token's. No function has a parameter for
+/// one.</para>
+/// </remarks>
+public sealed class AssistantFunctions(
+    ListDiary diary,
+    GetPlanByDate planByDate,
+    RateFood rateFood,
+    SetPlanItemStatus setStatus,
+    IMealPlanRepository plans,
+    IFeedbackReader ratings,
+    IConfirmationTokens tokens,
+    IRequestLock locks,
+    IUnitOfWork uow,
+    ILogger<AssistantFunctions> log)
+{
+    public const string GetRecentMeals = "get_recent_meals";
+    public const string RateFoodName = "rate_food";
+    public const string GetRecommendations = "get_recommendations";
+
+    /// <summary>How far back "gần đây" reaches when no date is given.</summary>
+    public const int RecentDays = 3;
+
+    public Task<UseCaseResult<TextCommandResponse>> RunAsync(
+        string uid, string requestId, string sentence, AssistantCall call,
+        IReadOnlyList<MealReference> meals, CancellationToken ct)
+        => call.Name switch
+        {
+            GetRecentMeals => RecentMealsAsync(uid, requestId, call.Args, ct),
+            RateFoodName => RateAsync(
+                uid, requestId, sentence, call.Args, meals, ct),
+            GetRecommendations => RecommendAsync(uid, requestId, call.Args, ct),
+            _ => Task.FromResult(Unknown(requestId, call.Name)),
+        };
+
+    private UseCaseResult<TextCommandResponse> Unknown(
+        string requestId, string name)
+    {
+        log.LogWarning(
+            "Assistant {RequestId}: the model named {Function}, which was "
+            + "never declared.", requestId, name);
+        return RunTextCommand.Unsupported(requestId);
+    }
+
+    // ── get_recent_meals ─────────────────────────────────────────────────
+
+    private async Task<UseCaseResult<TextCommandResponse>> RecentMealsAsync(
+        string uid, string requestId, JsonElement args, CancellationToken ct)
+    {
+        if (!FunctionArguments.TryDate(args, "from_date", out var from)
+            || !FunctionArguments.TryDate(args, "to_date", out var to)
+            || !TryMeal(args, out var meal))
+        {
+            return Clarify(requestId, GetRecentMeals,
+                "Mình chưa rõ bạn muốn xem ngày nào. Bạn nói lại giúp nhé.");
+        }
+
+        // One end given means that one day; none means the last few.
+        var today = Clock.Today;
+        var start = from ?? to ?? today.AddDays(1 - RecentDays);
+        var end = to ?? from ?? today;
+
+        var result = await diary.HandleAsync(uid, start, end, meal, ct);
+        if (result.Error is { } error) return error;
+
+        var entries = result.Value!.Days.SelectMany(d => d.Entries).ToList();
+        var when = (meal is null ? "" : MealLabels.Name(meal) + " ")
+            + (start == end ? Day(start) : $"từ {start:dd/MM} đến {end:dd/MM}");
+        return new TextCommandResponse
+        {
+            RequestId = requestId,
+            Status = AssistantStatus.Completed,
+            Intent = GetRecentMeals,
+            Message = entries.Count == 0
+                ? $"Nhật ký {when} chưa có món nào."
+                : $"Nhật ký {when} có {entries.Count} món: "
+                    + Names(entries.Select(e => e.Food.Name)) + ".",
+            RecentMeals = result.Value,
+        };
+    }
+
+    // ── get_recommendations ──────────────────────────────────────────────
+
+    private async Task<UseCaseResult<TextCommandResponse>> RecommendAsync(
+        string uid, string requestId, JsonElement args, CancellationToken ct)
+    {
+        if (!FunctionArguments.TryDate(args, "date", out var date)
+            || !TryMeal(args, out var meal))
+        {
+            return Clarify(requestId, GetRecommendations,
+                "Mình chưa rõ bạn hỏi ngày hay bữa nào. Bạn nói lại giúp nhé.");
+        }
+
+        var today = Clock.Today;
+        var day = date ?? today;
+
+        // Building a plan is a write, and the date is the model's reading of
+        // a sentence. Today and tomorrow are what people ask about; any
+        // other day is shown if it exists and not created if it does not.
+        var mayGenerate = day == today || day == today.AddDays(1);
+        var result = await planByDate.HandleAsync(uid, day, mayGenerate, ct);
+        if (result.Error is { } error) return error;
+
+        var plan = result.Value!;
+        var shown = plan.Meals
+            .Where(m => meal is null || m.MealType == meal)
+            .Select(m => new MealDto
+            {
+                MealType = m.MealType,
+                TargetCaloriesKcal = m.TargetCaloriesKcal,
+                ActualCaloriesKcal = m.ActualCaloriesKcal,
+                Items = m.Items
+                    .Where(i => i.Status != MealItemStatus.Replaced)
+                    .ToList(),
+            })
+            .Where(m => m.Items.Count > 0)
+            .ToList();
+
+        var when = (meal is null ? "" : MealLabels.Name(meal) + " ") + Day(day);
+        return new TextCommandResponse
+        {
+            RequestId = requestId,
+            Status = AssistantStatus.Completed,
+            Intent = GetRecommendations,
+            Message = shown.Count == 0
+                ? $"Thực đơn {when} chưa có món nào."
+                : $"Gợi ý cho {when}: " + string.Join("; ", shown.Select(m =>
+                    (meal is null ? MealLabels.Name(m.MealType) + " " : "")
+                    + Names(m.Items.Select(i => i.Food.Name)))) + ".",
+            Recommendations = new AssistantPlanDto
+            {
+                PlanId = plan.Id,
+                Date = plan.PlanDate,
+                Meals = shown,
+            },
+        };
+    }
+
+    // ── rate_food ────────────────────────────────────────────────────────
+
+    private async Task<UseCaseResult<TextCommandResponse>> RateAsync(
+        string uid, string requestId, string sentence, JsonElement args,
+        IReadOnlyList<MealReference> meals, CancellationToken ct)
+    {
+        var name = FunctionArguments.Text(args, "food_name");
+        var matches = MealReferences.Resolve(
+            meals, FunctionArguments.TextList(args, "meal_refs").ToList(), name,
+            sentence);
+
+        var foods = matches.DistinctBy(m => m.FoodId).ToList();
+        if (foods.Count == 0)
+        {
+            return Clarify(requestId, RateFoodName,
+                $"Mình không thấy {(name is null ? "món đó" : $"món “{name}”")} "
+                + $"trong nhật ký {MealReferences.DiaryDays} ngày qua hoặc "
+                + "thực đơn hôm nay và hôm qua.");
+        }
+        if (foods.Count > 1)
+        {
+            return Clarify(requestId, RateFoodName,
+                "Bạn muốn đánh giá món nào: "
+                + string.Join(", ", foods.Select(f => f.FoodName)) + "?",
+                foods.Select(f => new AssistantFoodOptionDto
+                {
+                    FoodId = f.FoodId,
+                    Name = f.FoodName,
+                }).ToList());
+        }
+
+        // The latest sitting, when the same dish matched on several days.
+        var dish = matches.MaxBy(m => m.Date)!;
+
+        // `[Range(1, 5)]` on the request only runs in model binding, and
+        // this request never goes through it.
+        if (FunctionArguments.Number(args, "rating") is not { } stars
+            || stars is < 1 or > 5 || stars != Math.Floor(stars))
+        {
+            return Clarify(requestId, RateFoodName,
+                $"Bạn muốn cho {dish.FoodName} mấy sao, từ 1 đến 5?");
+        }
+
+        if (dish.PlanItemId is { } itemId)
+        {
+            return AskIfEaten(uid, requestId, dish, itemId, (int)stars);
+        }
+        return await StoreAsync(uid, requestId, dish.FoodId, (int)stars, ct);
+    }
+
+    /// <summary>
+    /// The dish is on the plan and not in the diary, so whether it was eaten
+    /// is a fact only the user has. Writes nothing.
+    /// </summary>
+    private UseCaseResult<TextCommandResponse> AskIfEaten(
+        string uid, string requestId, MealReference dish, string itemId,
+        int stars)
+    {
+        var (token, expiresAt) = tokens.Issue(new EatenRatingConfirmation(
+            uid, requestId, itemId, dish.FoodId, stars));
+        return new TextCommandResponse
+        {
+            RequestId = requestId,
+            Status = AssistantStatus.ConfirmationRequired,
+            Intent = RateFoodName,
+            Message = $"{dish.FoodName} chưa có trong nhật ký. Bạn đã ăn món "
+                + $"này trong {MealLabels.Name(dish.MealType)} {Day(dish.Date)} "
+                + $"chưa? Nếu rồi, mình sẽ ghi vào nhật ký và chấm {stars} sao.",
+            Confirmation = new AssistantConfirmationDto
+            {
+                Token = token,
+                ExpiresAt = expiresAt,
+                FoodId = dish.FoodId,
+                FoodName = dish.FoodName,
+                Date = dish.Date,
+                MealType = dish.MealType,
+                Rating = stars,
+            },
+        };
+    }
+
+    /// <summary>
+    /// The user pressed confirm. The model is not involved: everything this
+    /// does was fixed when the token was signed.
+    /// </summary>
+    public async Task<UseCaseResult<TextCommandResponse>> ConfirmAsync(
+        string uid, string token, CancellationToken ct)
+    {
+        if (tokens.Read(token) is not var (what, expired) || what.UserId != uid)
+        {
+            log.LogWarning(
+                "Assistant: {User} sent a confirmation that is not theirs or "
+                + "was not issued here.", uid);
+            return Refused("Mã xác nhận không hợp lệ");
+        }
+
+        // One at a time. The rating's primary key would stop a second
+        // rating, but `food_diary` has no unique key: two of these arriving
+        // together would each see no diary line and each write one.
+        await using var held = await locks.TryAcquireAsync(
+            AssistantIds.Rating(uid, what.RequestId), ct);
+        if (held is null)
+        {
+            return new UseCaseError(
+                409, ErrorCode.RequestInProgress,
+                "Yêu cầu này đang được xử lý, hãy thử lại sau giây lát");
+        }
+
+        // Before the expiry: someone retrying because the first answer got
+        // lost should learn that it worked, however late they ask.
+        if (await ReplayAsync(uid, what.RequestId, ct) is { } done)
+        {
+            return done;
+        }
+        if (expired)
+        {
+            return Refused("Yêu cầu xác nhận đã hết hạn, hãy nói lại câu lệnh");
+        }
+
+        // The plan may have changed since the question was asked. Ownership
+        // is `SetPlanItemStatus`'s to check, and it does.
+        var item = await plans.FindItemAsync(what.PlanItemId, ct);
+        if (item is null || item.FoodId != what.FoodId
+            || item.Status == MealItemStatus.Replaced)
+        {
+            return Refused("Thực đơn đã thay đổi, hãy nói lại câu lệnh");
+        }
+
+        var eaten = await setStatus.HandleAsync(
+            uid, what.PlanItemId,
+            new UpdateItemStatusRequest { Status = MealItemStatus.Eaten }, ct);
+        if (eaten.Error is { } error) return error;
+
+        return await StoreAsync(uid, what.RequestId, what.FoodId, what.Rating, ct);
+    }
+
+    private async Task<UseCaseResult<TextCommandResponse>> StoreAsync(
+        string uid, string requestId, string foodId, int stars,
+        CancellationToken ct)
+    {
+        UseCaseResult<FeedbackResponse> result;
+        try
+        {
+            result = await rateFood.HandleAsync(
+                uid,
+                new CreateFeedbackRequest { FoodId = foodId, Rating = stars },
+                ct,
+                entryId: AssistantIds.Rating(uid, requestId));
+        }
+        catch (WriteConflictException)
+        {
+            // The same request, twice at once, and this one lost. The row
+            // that refused ours is the answer to both.
+            uow.DiscardPendingChanges();
+            if (await ReplayAsync(uid, requestId, ct) is { } done)
+            {
+                return done;
+            }
+            throw;
+        }
+        if (result.Error is { } error) return error;
+
+        var stored = result.Value!;
+        return Rated(requestId, replayed: false, new AssistantRatingDto
+        {
+            Id = stored.Id,
+            FoodId = stored.FoodId,
+            FoodName = stored.FoodName,
+            Rating = stored.Rating,
+            CreatedAt = stored.CreatedAt,
+        });
+    }
+
+    /// <summary>
+    /// The result of this request if it has already been carried out, or
+    /// <c>null</c> if it has not.
+    /// </summary>
+    public async Task<TextCommandResponse?> ReplayAsync(
+        string uid, string requestId, CancellationToken ct)
+    {
+        var id = AssistantIds.Rating(uid, requestId);
+        if (await ratings.FindMineAsync(uid, id, ct) is not { } stored)
+        {
+            return null;
+        }
+        var food = await ratings.FoodBriefAsync(stored.FoodId, ct);
+        return Rated(requestId, replayed: true, new AssistantRatingDto
+        {
+            Id = stored.Id,
+            FoodId = stored.FoodId,
+            FoodName = food?.Name ?? string.Empty,
+            Rating = stored.Rating,
+            CreatedAt = stored.CreatedAt,
+        });
+    }
+
+    private static TextCommandResponse Rated(
+        string requestId, bool replayed, AssistantRatingDto rating)
+        => new()
+        {
+            RequestId = requestId,
+            Status = AssistantStatus.Completed,
+            Intent = RateFoodName,
+            Message = $"Đã đánh giá {rating.FoodName} {rating.Rating}/5 sao.",
+            Replayed = replayed,
+            Rating = rating,
+        };
+
+    // ── Shared ───────────────────────────────────────────────────────────
+
+    private static TextCommandResponse Clarify(
+        string requestId, string intent, string message,
+        List<AssistantFoodOptionDto>? options = null)
+        => new()
+        {
+            RequestId = requestId,
+            Status = AssistantStatus.ClarificationRequired,
+            Intent = intent,
+            Message = message,
+            Options = options,
+        };
+
+    private static UseCaseError Refused(string message)
+        => new(409, ErrorCode.ConfirmationInvalid, message);
+
+    private static bool TryMeal(JsonElement args, out string? meal)
+    {
+        meal = FunctionArguments.Text(args, "meal_type");
+        return meal is null || Enums.MealType.Contains(meal);
+    }
+
+    private static string Day(DateOnly day)
+    {
+        var today = Clock.Today;
+        return day == today ? "hôm nay"
+            : day == today.AddDays(-1) ? "hôm qua"
+            : day == today.AddDays(1) ? "ngày mai"
+            : $"ngày {day:dd/MM}";
+    }
+
+    /// <summary>Enough names to read aloud; the data has all of them.</summary>
+    private static string Names(IEnumerable<string> names)
+    {
+        const int Shown = 6;
+        var all = names.ToList();
+        return string.Join(", ", all.Take(Shown))
+            + (all.Count > Shown ? $" và {all.Count - Shown} món khác" : "");
+    }
+}

@@ -7,6 +7,9 @@
          line installs, opens, and fails every request. -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- The voice assistant. Asked for on the first press of its button. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+
     <application
         android:label="nutrition_app"
         android:name="${applicationName}"

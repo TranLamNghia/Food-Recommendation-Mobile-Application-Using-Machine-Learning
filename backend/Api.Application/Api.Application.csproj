@@ -31,6 +31,13 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.2" />
   </ItemGroup>
 
+  <!-- Luật và khai báo hàm của trợ lý. Là tệp chứ không phải chuỗi trong C#,
+       vì `tools/smoke/poc_gemini_audio.py` cũng đọc đúng hai tệp này. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assistant\Prompt\*.*"
+                      LogicalName="Api.Assistant.Prompt.%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Api.Domain\Api.Domain.csproj" />
   </ItemGroup>

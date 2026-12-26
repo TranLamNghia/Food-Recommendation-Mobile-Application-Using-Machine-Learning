@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -68,6 +69,21 @@ class ApiClient {
     bool authenticated = true,
   }) => _send('POST', path, body: body, authenticated: authenticated);
 
+  /// One file with a few text fields beside it, as `multipart/form-data`.
+  Future<Map<String, dynamic>> postFile(
+    String path, {
+    required String field,
+    required String filename,
+    required Uint8List bytes,
+    Map<String, String> fields = const {},
+    Duration? timeout,
+  }) => _send(
+    'POST',
+    path,
+    body: _Upload(field, filename, bytes, fields),
+    timeout: timeout,
+  );
+
   Future<Map<String, dynamic>> put(String path, {Object? body}) =>
       _send('PUT', path, body: body);
 
@@ -116,6 +132,7 @@ class ApiClient {
     Object? body,
     Map<String, String?>? query,
     bool authenticated = true,
+    Duration? timeout,
   }) async {
     final decoded = await _sendRaw(
       method,
@@ -123,6 +140,7 @@ class ApiClient {
       body: body,
       query: query,
       authenticated: authenticated,
+      timeout: timeout,
     );
     if (decoded is Map<String, dynamic>) return decoded;
     // `204 No Content` is a success with nothing in it — §7.7.4 answers that
@@ -141,6 +159,7 @@ class ApiClient {
     Object? body,
     Map<String, String?>? query,
     bool authenticated = true,
+    Duration? timeout,
     bool isRetry = false,
   }) async {
     final response = await _dispatch(
@@ -149,6 +168,7 @@ class ApiClient {
       body: body,
       query: query,
       authenticated: authenticated,
+      timeout: timeout,
     );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -181,6 +201,7 @@ class ApiClient {
           body: body,
           query: query,
           authenticated: authenticated,
+          timeout: timeout,
           isRetry: true,
         );
       }
@@ -195,18 +216,25 @@ class ApiClient {
     Object? body,
     Map<String, String?>? query,
     bool authenticated = true,
+    Duration? timeout,
   }) async {
     final uri = _uri(path, query);
     final headers = <String, String>{
       'Accept': 'application/json',
-      if (body != null) 'Content-Type': 'application/json; charset=utf-8',
+      if (body != null && body is! _Upload)
+        'Content-Type': 'application/json; charset=utf-8',
       if (authenticated && _accessToken != null)
         'Authorization': 'Bearer $_accessToken',
     };
-    final payload = body == null ? null : jsonEncode(body);
+    final payload = body == null || body is _Upload ? null : jsonEncode(body);
 
     try {
       final request = switch (method) {
+        // Built here, so that a replay after a refresh gets a new one: a
+        // multipart request can only be sent once.
+        _ when body is _Upload => _http
+            .send(body.request(method, uri, headers))
+            .then(http.Response.fromStream),
         'GET' => _http.get(uri, headers: headers),
         'POST' => _http.post(uri, headers: headers, body: payload),
         'PUT' => _http.put(uri, headers: headers, body: payload),
@@ -214,7 +242,7 @@ class ApiClient {
         'DELETE' => _http.delete(uri, headers: headers, body: payload),
         _ => throw ArgumentError('unsupported method $method'),
       };
-      return await request.timeout(timeout);
+      return await request.timeout(timeout ?? this.timeout);
     } on TimeoutException {
       throw ApiFailure.timedOut();
     } on ApiFailure {
@@ -308,4 +336,22 @@ class ApiClient {
   }
 
   void close() => _http.close();
+}
+
+class _Upload {
+  const _Upload(this.field, this.filename, this.bytes, this.fields);
+
+  final String field;
+  final String filename;
+  final Uint8List bytes;
+  final Map<String, String> fields;
+
+  http.MultipartRequest request(
+    String method,
+    Uri uri,
+    Map<String, String> headers,
+  ) => http.MultipartRequest(method, uri)
+    ..headers.addAll(headers)
+    ..fields.addAll(fields)
+    ..files.add(http.MultipartFile.fromBytes(field, bytes, filename: filename));
 }

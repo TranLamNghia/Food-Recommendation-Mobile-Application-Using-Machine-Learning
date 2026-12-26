@@ -21,6 +21,10 @@ dependencies:
   # Cửa sổ chọn tài khoản Google. Chỉ dùng để lấy ID token gửi cho máy chủ.
   google_sign_in: ^7.2.0
 
+  # Micro cho trợ lý giọng nói. Có sẵn luồng PCM nên bản ghi nằm trong bộ nhớ,
+  # không cần tệp tạm và path_provider.
+  record: ^7.2.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

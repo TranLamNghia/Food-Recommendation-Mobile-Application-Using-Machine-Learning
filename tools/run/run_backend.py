@@ -85,6 +85,16 @@ def main(argv: list[str] | None = None) -> int:
         # The web client id, specification 7.1.8. Absent, Google sign-in
         # answers 503. The client secret is not used, so it is not passed.
         "GOOGLE_CLIENT_OAUTH_WEB_CLIENT",
+        # The assistant, specification section 7.12. Without AI_PROJECT that
+        # one endpoint answers 503 AI_UNAVAILABLE; credentials come from
+        # `gcloud auth application-default login`, never from .env.
+        "AI_PROJECT",
+        "AI_MODEL",
+        "AI_TRANSCRIPTION_MODEL",
+        "AI_LOCATION",
+        "AI_TIMEOUT_MS",
+        "AI_MAX_COMMANDS",
+        "AI_WINDOW_MINUTES",
         # Password reset mail, specification 7.1.5. With no SMTP_HOST the
         # mails are written into MAIL_OUTBOX_DIR instead of being sent.
         "SMTP_HOST",

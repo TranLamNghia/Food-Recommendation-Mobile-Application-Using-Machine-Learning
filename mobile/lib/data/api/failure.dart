@@ -112,6 +112,11 @@ class ApiFailure implements Exception {
   static const String accountDisabled = 'ACCOUNT_DISABLED';
   static const String mlUnavailable = 'ML_UNAVAILABLE';
 
+  /// `503` and `409` from §7.12: the assistant wrote nothing, or is still
+  /// writing it. Both are answered by sending the same request again.
+  static const String aiUnavailable = 'AI_UNAVAILABLE';
+  static const String requestInProgress = 'REQUEST_IN_PROGRESS';
+
   /// `400` from §7.1.6: the reset code is wrong, expired or already used.
   /// Recognised so the reset screen can show it under the code field, where
   /// the mistake is, rather than in a snackbar.
@@ -139,7 +144,11 @@ class ApiFailure implements Exception {
   /// Whether trying the same thing again could plausibly work. Used to decide
   /// whether a screen offers a "thử lại" button, not to retry on its own.
   bool get isRetryable =>
-      code == unreachable_ || code == timeout || code == mlUnavailable;
+      code == unreachable_ ||
+      code == timeout ||
+      code == mlUnavailable ||
+      code == aiUnavailable ||
+      code == requestInProgress;
 
   /// The message for one field, so a form can mark the field itself rather
   /// than show a sentence above everything.

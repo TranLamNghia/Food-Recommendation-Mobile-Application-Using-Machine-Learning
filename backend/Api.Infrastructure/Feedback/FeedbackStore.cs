@@ -31,6 +31,11 @@ public sealed class FeedbackReader(AppDbContext db) : IFeedbackReader
         => db.FoodDiary.AnyAsync(
             d => d.UserId == uid && d.FoodId == foodId, ct);
 
+    public Task<Feedbacks?> FindMineAsync(
+        string uid, string id, CancellationToken ct)
+        => db.Feedbacks.AsNoTracking()
+            .FirstOrDefaultAsync(f => f.Id == id && f.UserId == uid, ct);
+
     public async Task<FeedbackPageResponse> MineAsync(
         string uid, string? foodId, int page, int pageSize, CancellationToken ct)
     {

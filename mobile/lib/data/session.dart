@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
@@ -6,6 +7,7 @@ import 'api/api_client.dart';
 import 'api/api_config.dart';
 import 'api/failure.dart';
 import 'api/admin_api.dart';
+import 'api/assistant_api.dart';
 import 'api/auth_api.dart';
 import 'api/diary_api.dart';
 import 'api/feedback_api.dart';
@@ -62,6 +64,7 @@ class AppSession extends ChangeNotifier {
       _feedback = FeedbackApi(client);
       _admin = AdminApi(client);
       _progress = ProgressApi(client);
+      _assistant = AssistantApi(client);
     }
   }
 
@@ -78,6 +81,7 @@ class AppSession extends ChangeNotifier {
   DiaryApi? _diary;
   FeedbackApi? _feedback;
   ProgressApi? _progress;
+  AssistantApi? _assistant;
 
   /// Whether there is a server behind this session.
   ///
@@ -1240,6 +1244,53 @@ class AppSession extends ChangeNotifier {
       notifyListeners();
       return;
     }
+  }
+
+  // ── The assistant ────────────────────────────────────────────────
+
+  // ONLINE: POST /ai/voice-command — §7.12.2. There is no offline half: the
+  // button is not shown without a server.
+  Future<AssistantReply> speakCommand({
+    required String requestId,
+    required Uint8List wav,
+  }) async {
+    final reply = await _assistant!.speak(requestId: requestId, wav: wav);
+    if (reply.wroteRating) await _reread(DateTime.now());
+    return reply;
+  }
+
+  // ONLINE: POST /ai/text-command with the token — §7.12.1. The server marks
+  // the serving eaten, writes the diary line and stores the rating.
+  Future<AssistantReply> confirmCommand(AssistantConfirmation asked) async {
+    final reply = await _assistant!.confirm(asked.token);
+    await _reread(asked.date, planToo: true);
+    return reply;
+  }
+
+  /// Reads back what the server changed behind this side's caches.
+  ///
+  /// A failure here is swallowed: the command has been carried out, and
+  /// reporting an error would tell the user that it was not. The two reads
+  /// are apart so that one failing does not cost the other.
+  Future<void> _reread(DateTime day, {bool planToo = false}) async {
+    if (planToo) {
+      try {
+        final loaded = await _mealPlans?.forDate(day);
+        if (loaded != null) _plans[_dayKey(day)] = loaded;
+      } on ApiFailure {
+        // The screens catch up on their next load.
+      }
+    }
+    try {
+      // A week back is as far as the assistant looks for a dish.
+      await ensureDiaryCovers(
+        day.subtract(const Duration(days: 7)),
+        force: true,
+      );
+    } on ApiFailure {
+      // As above.
+    }
+    notifyListeners();
   }
 
   // ── Browsing the catalogue ───────────────────────────────────────

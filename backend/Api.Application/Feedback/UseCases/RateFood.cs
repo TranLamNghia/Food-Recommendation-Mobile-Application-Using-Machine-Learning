@@ -23,6 +23,11 @@ namespace Api.Feedback;
 /// on <c>(user_id, food_id)</c> and this writes a new row every time, because
 /// taste changes: five stars today and two stars in three months are two
 /// facts, not a correction.</para>
+///
+/// <para><b>Unless it is the same request twice.</b> A caller that can be
+/// retried passes its own <c>entryId</c>, the same one each time, and the
+/// primary key refuses the second row with a
+/// <see cref="WriteConflictException"/> for that caller to handle.</para>
 /// </remarks>
 public sealed class RateFood(
     IFeedbackReader reader,
@@ -32,7 +37,8 @@ public sealed class RateFood(
     ILogger<RateFood> log)
 {
     public async Task<UseCaseResult<FeedbackResponse>> HandleAsync(
-        string uid, CreateFeedbackRequest req, CancellationToken ct)
+        string uid, CreateFeedbackRequest req, CancellationToken ct,
+        string? entryId = null)
     {
         var foodId = req.FoodId!;
         if (await reader.FoodBriefAsync(foodId, ct) is not { } food)
@@ -60,7 +66,7 @@ public sealed class RateFood(
 
         var entry = new Feedbacks
         {
-            Id = Guid.NewGuid().ToString(),
+            Id = entryId ?? Guid.NewGuid().ToString(),
             UserId = uid,
             FoodId = foodId,
             Rating = (byte)req.Rating!.Value,

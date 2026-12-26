@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Api.Abstractions;
 using Api.Admin;
+using Api.Assistant;
 using Api.Catalogue;
 using Api.Diary;
 using Api.Feedback;
@@ -185,6 +186,26 @@ builder.Services.AddScoped<RegenerateMeal>();
 builder.Services.AddScoped<ListAlternatives>();
 builder.Services.AddScoped<ReplacePlanItem>();
 builder.Services.AddScoped<SetPlanItemStatus>();
+
+// ── Commands in plain Vietnamese — specification §7.12 ──────────────────
+//
+// Which model, and whose project pays, is `AssistantOptions` and nowhere
+// else. Not configured means 503 on that one endpoint, not a server that
+// does not start.
+builder.Services.AddSingleton(
+    AssistantOptions.FromConfiguration(builder.Configuration));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IGoogleAccess, ApplicationDefaultAccess>();
+builder.Services.AddSingleton<IConfirmationTokens, ConfirmationTokens>();
+builder.Services.AddScoped<IRequestLock, MySqlRequestLock>();
+builder.Services.AddHttpClient<VertexGemini>();
+builder.Services.AddTransient<IAssistantModel, VertexAssistantModel>();
+builder.Services.AddTransient<ISpeechToText, VertexSpeechToText>();
+builder.Services.AddSingleton<IAssistantQuota, AssistantQuota>();
+builder.Services.AddScoped<MealReferences>();
+builder.Services.AddScoped<AssistantFunctions>();
+builder.Services.AddScoped<RunTextCommand>();
+builder.Services.AddScoped<RunVoiceCommand>();
 
 // ── Password reset mail — specification §7.1.5 ──────────────────────────
 //
