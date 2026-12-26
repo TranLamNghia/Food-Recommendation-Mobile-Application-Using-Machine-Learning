@@ -1,0 +1,123 @@
+# Chạy đủ bộ kiểm thử trước khi một thay đổi được trộn vào.
+#
+# Trước khi có tệp này, 435 test backend và 368 test app chỉ chạy trên máy
+# người viết. Một PR làm hỏng test vẫn trộn được — không có gì chặn, vì
+# không có gì chạy.
+#
+# Ba việc tách rời nhau thành ba job, chạy song song: hỏng phần nào thì
+# nhìn tên job là biết, không phải đọc log tìm. Chúng không dùng chung thứ
+# gì nên không cần xếp hàng.
+#
+# KHÔNG deploy ở đây. Deploy cần quyền ghi lên Google Cloud, mà kho này
+# công khai: một khoá dịch vụ đặt trong Secrets vẫn là một khoá mà mọi fork
+# đều có thể cố lấy qua workflow của chính nó. Việc đó giao cho Cloud Build
+# trigger, nơi Google tự xác thực với GitHub và không có khoá nào nằm lại
+# trong kho. Xem `cloudbuild.yaml`.
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+# Đẩy thêm commit thì huỷ lượt chạy cũ: kết quả của bản nháp cũ không còn
+# ai cần, mà vẫn chiếm máy.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: backend · dotnet test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # Không có tệp .sln trong kho; `Api.Tests` tham chiếu `Api`, và `Api`
+      # tham chiếu ba project còn lại, nên dựng một project này kéo theo cả
+      # năm. `restore` tách riêng để bước sau không tải lại gì.
+      - run: dotnet restore backend/Api.Tests/Api.Tests.csproj
+      - run: >
+          dotnet test backend/Api.Tests/Api.Tests.csproj
+          --no-restore -c Release
+          --logger "console;verbosity=minimal"
+
+  mobile:
+    name: mobile · flutter test + analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+        working-directory: mobile
+
+      # `analyze` trước `test`: nó nhanh hơn và bắt được thứ test không bắt.
+      - run: flutter analyze lib test
+        working-directory: mobile
+
+      - run: flutter test
+        working-directory: mobile
+
+  # Lược đồ được mô tả ở năm nơi, và chúng rời nhau rất dễ: `db/schema.sql`,
+  # hai tài liệu thiết kế, sơ đồ ERD, và đặc tả API. `check_docs_sync` so cả
+  # năm — nhưng nó so với CƠ SỞ DỮ LIỆU THẬT, không phải với tệp schema, nên
+  # job này phải dựng một cái.
+  #
+  # Dựng từ `db/schema.sql` lên một MySQL trống cũng kiểm luôn một điều chưa
+  # ai kiểm: rằng tệp đó chạy được từ số không. Nó mở đầu bằng
+  # `DROP DATABASE IF EXISTS nutrition_rec` — vô hại trong một container vừa
+  # sinh ra, và là lý do tệp này không bao giờ được chạy lên máy ai cả.
+  schema:
+    name: lược đồ · schema.sql + tài liệu
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        # Mật khẩu của một container sống vài phút rồi biến mất, không nối
+        # ra ngoài máy chạy job. Nó không phải bí mật và không trùng với bất
+        # kỳ mật khẩu thật nào — mật khẩu thật nằm trong Secret Manager.
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - run: pip install pymysql
+
+      - name: dựng lược đồ từ schema.sql
+        run: mysql -h 127.0.0.1 -P 3306 -u root -pci < db/schema.sql
+
+      # `_env` ưu tiên biến môi trường và bỏ qua `.env` khi tệp đó không có,
+      # nên không cần tệp nào ở đây.
+      - name: năm nguồn có kể cùng một câu chuyện không
+        run: python tools/check/check_docs_sync.py
+        env:
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: '3306'
+          MYSQL_USER: root
+          MYSQL_PASSWORD: ci
+          MYSQL_DATABASE: nutrition_rec
