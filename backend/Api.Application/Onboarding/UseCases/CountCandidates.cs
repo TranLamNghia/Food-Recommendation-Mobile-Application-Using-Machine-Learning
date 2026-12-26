@@ -73,7 +73,11 @@ public sealed class CountCandidates(
                     .Select(c => new MlCondition
                     {
                         ConditionId = (int)c.ConditionId!.Value,
-                        Severity = c.Severity ?? "moderate",
+                        // A caller that omits the severity gets every rule
+                        // of that condition, not some of them: a lower
+                        // default would silently switch safety rules off
+                        // for a field nobody filled in.
+                        Severity = c.Severity ?? "severe",
                     })
                     .ToList(),
             },

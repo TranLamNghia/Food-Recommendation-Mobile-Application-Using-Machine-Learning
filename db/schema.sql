@@ -416,7 +416,7 @@ CREATE TABLE user_conditions (
     id           CHAR(36) DEFAULT (UUID()) PRIMARY KEY,
     user_id      CHAR(36) NOT NULL,
     condition_id INT UNSIGNED    NOT NULL,
-    severity     ENUM('mild','moderate','severe') NOT NULL DEFAULT 'moderate',
+    severity     ENUM('mild','moderate','severe') NOT NULL DEFAULT 'severe',
     note         VARCHAR(255) NULL,
     created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 

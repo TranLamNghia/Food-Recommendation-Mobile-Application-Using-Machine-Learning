@@ -490,7 +490,12 @@ class ConditionIn(BaseModel):
     #: `mild` · `moderate` · `severe`. A rule applies only from its
     #: `severity_min` upwards, so the same condition removes different foods
     #: at different severities.
-    severity: str = Field(default="moderate")
+    #:
+    #: Defaults to `severe` — the cautious end, where every rule of the
+    #: condition runs. A caller that leaves the field out is saying nothing
+    #: about the person, and nothing is not a reason to switch a safety
+    #: rule off.
+    severity: str = Field(default="severe")
 
 
 class CandidateCountRequest(BaseModel):

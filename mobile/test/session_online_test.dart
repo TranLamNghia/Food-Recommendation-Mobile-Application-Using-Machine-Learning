@@ -507,15 +507,19 @@ void main() {
       );
     });
 
-    /// The severity the user picked has to be the severity that is sent, or
-    /// the question was for nothing: `condition_rules.severity_min` is what
-    /// reads it, and hypertension tightens its sodium limit at `severe`.
-    test('the severity the user picked is the severity sent', () async {
+    /// Every declaration goes out at `severe`, because the app stopped
+    /// asking people to grade their own illness.
+    ///
+    /// Gout is the case that makes this matter: its `exclude_tag` rule has
+    /// `severity_min = moderate`, so a user who answered "nhẹ" kept all 771
+    /// dishes where `severe` leaves 580. The pipe that carries a chosen
+    /// value still works — nothing writes to it now, and this pins both
+    /// halves so a future screen cannot reintroduce a quieter default.
+    test('every declaration is sent as severe', () async {
       Object? body;
       final session = sessionWith(
         conditions: ['hypertension', 'gout'],
         allergies: const [],
-        severities: const {'hypertension': 'severe'},
         onDeclare: (b) => body = b,
       );
 
@@ -526,10 +530,8 @@ void main() {
             .cast<Map<String, dynamic>>())
           c['conditionId'] as int: c['severity'] as String,
       };
-      expect(sent[2], 'severe', reason: 'hypertension, as picked');
-      // Gout was declared without touching the control, so it carries the
-      // column's own default rather than a number this app invented.
-      expect(sent[5], 'moderate');
+      expect(sent[2], 'severe', reason: 'hypertension');
+      expect(sent[5], 'severe', reason: 'gout — the rule that reads it');
     });
 
     /// "Tôi không có bệnh lý nào" is a marker, not a row in `conditions`.
@@ -1078,15 +1080,14 @@ void main() {
 
       final count = await session.countCandidates(
         codes: {'hypertension', 'allergy_seafood'},
-        severities: {'hypertension': 'severe'},
       );
 
+      // The live count has to ask under the same severity the declaration
+      // will be saved with, or the number on the filter screen describes a
+      // stricter or looser user than the one being created.
       expect(posted!['conditions'], containsAll([
         {'conditionId': 2, 'severity': 'severe'},
-        // No severity was picked for the allergy, so the column's own
-        // default travels — every allergy rule applies from `mild` anyway,
-        // which is why the screen does not ask.
-        {'conditionId': 7, 'severity': 'moderate'},
+        {'conditionId': 7, 'severity': 'severe'},
       ]));
       expect(count.totalFoods, 318);
       expect(count.remainingFoods, 227);

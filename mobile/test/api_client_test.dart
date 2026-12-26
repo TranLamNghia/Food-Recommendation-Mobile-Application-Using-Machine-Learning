@@ -687,20 +687,22 @@ void main() {
       expect(profile.gender, isNull);
     });
 
-    /// `user_conditions.severity` is `NOT NULL DEFAULT 'moderate'` and
-    /// §7.2.5 refuses a body that leaves it out. Sending nothing was the
-    /// first guess here and the live server rejected it, so the client sends
-    /// the column's own default — and the onboarding screen still owes the
-    /// user the question.
-    test('a condition with no severity falls back to the column default', () {
+    /// `user_conditions.severity` is `NOT NULL` and §7.2.5 refuses a body
+    /// that leaves it out, so the client always sends something. What it
+    /// sends is `severe`, and that direction is the point: severity is what
+    /// `condition_rules.severity_min` compares against, so a lower value
+    /// means FEWER rules run. The app no longer asks people to grade their
+    /// own illness, and an unasked question must not quietly switch a
+    /// safety rule off.
+    test('a condition with no severity is sent as severe', () {
       const declared = DeclaredCondition(
         conditionId: 3,
         nameVi: 'Ăn chay',
         conditionType: 'diet',
       );
 
-      expect(declared.toJson(), {'conditionId': 3, 'severity': 'moderate'});
-      expect(DeclaredCondition.defaultSeverity, 'moderate');
+      expect(declared.toJson(), {'conditionId': 3, 'severity': 'severe'});
+      expect(DeclaredCondition.defaultSeverity, 'severe');
     });
 
     test('a severity the user did choose is sent as it is', () {

@@ -16,6 +16,7 @@ làm lịch sử thay đổi, không chạy nữa — chạy lại sẽ báo l�
 | `008_condition_code.sql` | `conditions.code` + `uq_condition_code` — mã bền để nối app vốn đã dùng sẵn bộ mã này, và là trường `conditionCode` mà API 7.5.2 hứa — 226 → 227 cột |
 | `009_user_food_marks.sql` | Bảng `user_food_marks` — dấu trang và “không gợi ý món này nữa”; `blocked` là quy tắc cứng đọc ở Bước 2, không phải tín hiệu cho vector — lược đồ 24 → 25 bảng |
 | `010_google_sub.sql` | `users.google_sub` + `uq_user_google_sub` — nhận ra tài khoản tạo bằng Google; `NULL` là tài khoản mật khẩu — thêm 1 cột |
+| `011_severity_default_severe.sql` | `user_conditions.severity` mặc định `moderate` → `severe` — app bỏ câu hỏi mức độ, khai một bệnh là áp mọi luật của bệnh đó; không đổi cột nào |
 
 Nguyên tắc từ nay: **`db/schema.sql` luôn là trạng thái hiện hành**. Dựng CSDL
 mới thì chạy `schema.sql` rồi `seed.sql`, không cần đụng tới thư mục này.
