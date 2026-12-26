@@ -636,6 +636,46 @@ if (deployedOrigins.Length > 0)
     app.UseCors(WebCors);
 }
 
+// ── Liveness, for whatever is about to send traffic here ────────────────
+//
+// Deploy tự động dựng một revision rồi chuyển traffic sang nó. Giữa hai
+// việc đó phải có một câu hỏi: revision mới có thật sự chạy không? Nếu
+// không hỏi, một revision hỏng vẫn nhận 100% traffic, và cái hỏng đó chỉ
+// lộ ra khi người dùng gặp nó.
+//
+// `/openapi/v1.json` không trả lời được câu hỏi đó. Nó chứng minh tiến
+// trình đã khởi động và định tuyến chạy — không hơn. Một revision không nối
+// được tới Cloud SQL, hoặc nối được nhưng lược đồ thiếu cột mà mã mới đọc,
+// vẫn trả tài liệu ấy với 200.
+//
+// Nên endpoint này chạm thật vào cơ sở dữ liệu, qua EF, trên một bảng
+// thật. Nó bắt được: sai mật khẩu, sai host, mạng không thông, kết nối
+// cạn, bảng biến mất, ánh xạ lệch trên bảng nó chạm.
+//
+// Nó KHÔNG bắt được một cột thiếu ở bảng mà nó không chạm — một truy vấn
+// không thể bao hết 25 bảng mà vẫn còn là liveness. Cổng này lọc những
+// hỏng hóc hay gặp nhất, không phải mọi hỏng hóc.
+//
+// Không yêu cầu token: thứ gọi nó là hạ tầng deploy, không phải người
+// dùng. Nó không trả gì ngoài ok/không — chi tiết lỗi đi vào log, nơi chỉ
+// người vận hành đọc được, chứ không ra ngoài.
+app.MapGet(Health.Path, async (
+    AppDbContext db, ILoggerFactory logs, CancellationToken ct) =>
+{
+    // Một truy vấn thật, qua EF, trên một bảng thật — xem `Health`.
+    var answer = await Health.AskAsync(
+        token => db.Foods.Select(f => f.Id).FirstOrDefaultAsync(token), ct);
+
+    if (answer.Failure is { } failure)
+    {
+        logs.CreateLogger("Health").LogError(
+            failure, "Health check could not reach the database.");
+    }
+    return Results.Json(answer.Body, statusCode: answer.StatusCode);
+})
+.ExcludeFromDescription()
+.AllowAnonymous();
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

@@ -272,6 +272,22 @@ Hệ số nhân TDEE tương ứng `activityLevel`: `1.200` · `1.375` · `1.550
 
 **49 endpoint công khai + 11 endpoint nội bộ.**
 
+Con số trên đếm những đường dẫn dưới `/api/v1`. Ba đường nằm **ngoài** phiên
+bản, vì chúng nói về chính máy chủ chứ không về dữ liệu, nên không có gì để
+tăng lên `v2`:
+
+| Đường dẫn | Dùng để | Token |
+|---|---|---|
+| `GET /health` | Hỏi máy chủ có phục vụ được không. Chạm thật vào CSDL, nên phân biệt được "tiến trình đã chạy" với "dùng được". Trả `200` kèm `{"status":"ok"}`, hoặc `503` kèm `{"status":"degraded"}` | — |
+| `GET /openapi/v1.json` | Tài liệu OpenAPI do máy sinh | — |
+| `GET /docs` | Swagger UI, đọc tài liệu trên | — |
+
+> `/health` không nhận token vì thứ gọi nó là hạ tầng triển khai, không phải
+> người dùng: `cloudbuild.yaml` dựng revision mới với `--no-traffic`, hỏi
+> đường này, và chỉ chuyển traffic khi được `200`. Thân phản hồi không bao
+> giờ kể chi tiết lỗi — tên host, tên tài khoản CSDL — vì bất kỳ ai cũng hỏi
+> được; chi tiết đi vào log. Xem `docs/CICD.md`.
+
 Mười ba endpoint được bổ sung sau khi vẽ flowchart cho cả mười tám use case
 (`BAOCAO/Diagram.mdj`, nhánh `Flowchart`). Trước đó đặc tả chỉ phủ mười use
 case: tám use case còn lại — quên mật khẩu, đổi mật khẩu, ghi cân nặng, thêm
