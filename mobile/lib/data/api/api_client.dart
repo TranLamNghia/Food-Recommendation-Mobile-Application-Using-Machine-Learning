@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../token_store.dart';
 import 'api_config.dart';
 import 'failure.dart';
 
@@ -16,17 +17,24 @@ import 'failure.dart';
 /// access token goes on every request and the refresh token exists purely to
 /// replace it. Screens never see either.
 ///
-/// **Tokens live in memory only.** Closing the app means signing in again.
-/// Persisting them needs a storage package, and writing a JWT to unencrypted
-/// storage is a decision worth making on purpose rather than in passing —
-/// so for now the honest behaviour is the one that loses them.
+/// **The access token lives in memory; the refresh token outlives the app.**
+/// It is kept by [TokenStore] — Keystore on Android, Keychain on iOS — and
+/// never in plain storage: it is a 30-day key to somebody's health record.
+/// The short-lived one is not stored at all, because a launch trades the
+/// long one for a fresh pair anyway.
+///
+/// The decision this replaced was to keep both in memory and make the user
+/// sign in at every launch. That was the honest placeholder while there was
+/// no storage package; it is no longer the behaviour anyone wants.
 class ApiClient {
   ApiClient({
     String? baseUrl,
     http.Client? httpClient,
     Duration? timeout,
     this.onSignedOut,
-  }) : baseUrl = _normalise(baseUrl ?? ApiConfig.baseUrl),
+    TokenStore? tokenStore,
+  }) : _store = tokenStore ?? MemoryTokenStore(),
+       baseUrl = _normalise(baseUrl ?? ApiConfig.baseUrl),
        _http = httpClient ?? http.Client(),
        timeout = timeout ?? ApiConfig.timeout;
 
@@ -42,19 +50,49 @@ class ApiClient {
   /// to sign in again.
   final void Function()? onSignedOut;
 
+  /// Where the refresh token survives the app closing. The access token is
+  /// not stored: it lasts an hour, and a launch exchanges the long-lived
+  /// one for a fresh pair anyway.
+  final TokenStore _store;
+
   String? _accessToken;
   String? _refreshToken;
 
   bool get hasSession => _accessToken != null;
 
+  /// The one place a token is written, so it is the one place the stored
+  /// copy can go stale. §7.1.3 rotates the refresh token on every use and
+  /// reads a reused one as theft — cutting the whole chain — so the disk
+  /// has to follow memory here rather than at some later checkpoint.
+  ///
+  /// Not awaited: the caller is in the middle of a sign-in or a retry, and
+  /// the write is a convenience that must not hold either of them up. A
+  /// failed write loses the convenience, not the session.
   void setTokens({required String accessToken, required String refreshToken}) {
     _accessToken = accessToken;
     _refreshToken = refreshToken;
+    unawaited(_store.write(refreshToken));
   }
 
   void clearTokens() {
     _accessToken = null;
     _refreshToken = null;
+    unawaited(_store.clear());
+  }
+
+  /// The refresh token left over from a previous run, or `null`.
+  Future<String?> storedRefreshToken() => _store.read();
+
+  /// Trades a stored refresh token for a fresh pair — §7.1.3.
+  ///
+  /// Returns whether it worked. A `false` has already cleared the stored
+  /// token: it was rejected, so it is worth nothing and keeping it would
+  /// mean trying the same dead value at every launch.
+  Future<bool> restore(String refreshToken) async {
+    _refreshToken = refreshToken;
+    final ok = await _refresh();
+    if (!ok) _accessToken = null;
+    return ok;
   }
 
   Future<Map<String, dynamic>> get(

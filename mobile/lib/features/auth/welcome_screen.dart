@@ -52,7 +52,11 @@ class WelcomeScreen extends StatelessWidget {
   /// questions last week must not be asked them again. Which screen that is
   /// depends on how far they got, and the two modes know that in different
   /// ways.
-  @visibleForTesting
+  ///
+  /// [LaunchScreen] calls it too, for a session picked up from a previous
+  /// run: arriving with a restored session and arriving from the sign-in
+  /// form are the same situation, and deciding it twice is how the two
+  /// start drifting.
   static Widget nextFor(AppSession session) {
     if (session.isOnline) {
       // ONLINE: what `GET /auth/me` reported, read back in `logIn`.
