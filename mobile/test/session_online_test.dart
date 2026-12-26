@@ -1908,7 +1908,7 @@ void main() {
       bool editable = true,
       int? rating,
     }) => {
-      if (rating != null) 'rating': rating,
+      'rating': ?rating,
       'id': id,
       'food': {
         'id': 'f1',
