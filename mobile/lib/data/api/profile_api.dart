@@ -86,14 +86,14 @@ class DeclaredCondition {
   /// [toJson] falls back to [defaultSeverity].
   final String? severity;
 
-  /// The column's own default, used when the app has not asked.
+  /// What every declaration is sent as, now that the app does not ask.
   ///
-  /// The onboarding questions do not ask how severe a condition is yet, and
-  /// severity is what `condition_rules.severity_min` compares against — so
-  /// until that screen exists, a user who declares gout gets the rules
-  /// written for a moderate case. Worth asking properly rather than leaving
-  /// to a default; recorded so it is not mistaken for a decision.
-  static const String defaultSeverity = 'moderate';
+  /// `severity` is what `condition_rules.severity_min` compares against, so
+  /// the lower the value the FEWER safety rules apply. Defaulting to
+  /// anything below `severe` means a rule the user never saw, and never
+  /// declined, silently does not run. See [HealthProfile.defaultSeverity]
+  /// for the measurements behind dropping the question.
+  static const String defaultSeverity = 'severe';
 
   final String? note;
 

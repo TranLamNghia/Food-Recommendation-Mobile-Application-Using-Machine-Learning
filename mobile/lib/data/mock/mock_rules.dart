@@ -295,16 +295,17 @@ const Map<String, String> conditionNameByCode = {
 
 /// Builds the condition list from the codes the user declared.
 ///
-/// The severity defaults to `moderate` because the profile step **does not
-/// ask for a severity yet**. This is an assumption with a measurable
-/// consequence: for gout, `mild` does not trigger the `Giàu purin` rule while
-/// `moderate` drops 91 dishes. Choosing `moderate` is choosing the safer
-/// side, and that is a choice that has to be stated rather than left
-/// implicit — once the profile step asks for a severity, drop this
-/// parameter.
+/// The severity is `severe`, matching [HealthProfile.defaultSeverity] on the
+/// online path: the profile step no longer asks, so every rule of a declared
+/// condition applies. The two paths have to agree, or the same person gets
+/// one set of dishes with a server and another without one — and the
+/// offline copy is the one no parity check compares against a live F1 run.
+///
+/// It stays a parameter because the tests set it to walk the thresholds,
+/// and because an administrator can still raise a rule's `severity_min`.
 List<UserCondition> conditionsFromCodes(
   Iterable<String> codes, {
-  String severity = 'moderate',
+  String severity = 'severe',
 }) => [
   for (final c in codes)
     if (conditionNameByCode[c] != null)

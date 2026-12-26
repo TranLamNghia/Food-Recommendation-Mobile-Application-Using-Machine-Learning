@@ -1021,12 +1021,14 @@ Dùng `PUT` chứ không phải `POST` vì quan hệ người dùng–hồ sơ l
 
 **Thay thế toàn bộ danh sách**, không phải thêm từng cái. Frontend gửi lên trạng thái cuối cùng mà người dùng chọn.
 
+> **`severity` nên luôn là `severe`.** Ứng dụng đã bỏ câu hỏi "nhẹ · vừa · nặng": giá trị này là thứ `condition_rules.severity_min` đem so, nên càng thấp thì càng **ít** luật an toàn chạy. Trường vẫn bắt buộc và vẫn nhận cả ba giá trị — client cũ không vỡ — nhưng gửi dưới `severe` là tự tắt luật mà người dùng chưa bao giờ được hỏi. Xem ghi chú ở `DATABASE_DESIGN.md` §3.5 để biết số đo.
+
 **Body**
 
 ```json
 {
   "conditions": [
-    { "conditionId": 2, "severity": "mild",   "note": null },
+    { "conditionId": 2, "severity": "severe", "note": null },
     { "conditionId": 6, "severity": "severe", "note": "Dị ứng nặng với tôm cua" }
   ]
 }

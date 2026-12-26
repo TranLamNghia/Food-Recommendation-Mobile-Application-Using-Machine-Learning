@@ -86,15 +86,27 @@ class HealthProfile {
   /// How bad each declared condition is, keyed by code:
   /// `mild` - `moderate` - `severe`.
   ///
-  /// Only diseases are asked. Of the fifteen rows in `condition_rules`, two
-  /// are above `mild` - gout excludes high-purine dishes from `moderate` up,
-  /// and hypertension tightens its sodium limit at `severe` - while every
-  /// allergy, intolerance and diet rule applies from `mild`, so asking about
-  /// those would be a question with no consequence.
+  /// **Nothing writes to this map any more.** The onboarding flow stopped
+  /// asking, so every declaration goes out at [defaultSeverity]. The map
+  /// stays because the API still carries the field and an administrator can
+  /// still raise a rule's `severity_min`; if the question ever comes back,
+  /// this is where its answers go.
   final Map<String, String> severities = {};
 
-  /// The column's own default, used for a condition that was never asked.
-  static const String defaultSeverity = 'moderate';
+  /// Every declaration is treated as the most severe.
+  ///
+  /// The question used to be asked and it was the wrong question. Only two
+  /// of the twenty rows in `condition_rules` sit above `mild` - gout stops
+  /// allowing high-purine dishes from `moderate`, and hypertension tightens
+  /// its per-serving sodium limit at `severe` - so for eleven of the
+  /// thirteen conditions the answer changed nothing at all. Where it did
+  /// change something, answering "nhẹ" quietly switched a safety rule off:
+  /// a user with gout who picked it kept all 771 dishes instead of 580.
+  ///
+  /// Asking a person to grade their own illness, to decide whether a filter
+  /// protects them, is asking the wrong party. So the app no longer asks,
+  /// and declaring a condition now means its rules all apply.
+  static const String defaultSeverity = 'severe';
 
   String severityOf(String code) => severities[code] ?? defaultSeverity;
 

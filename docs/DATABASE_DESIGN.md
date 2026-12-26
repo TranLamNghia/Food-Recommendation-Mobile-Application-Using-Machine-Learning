@@ -297,6 +297,8 @@ CREATE TABLE user_conditions (
 
 > `severity` kết hợp với `condition_rules.severity_min`: một người tăng huyết áp mức nhẹ và một người mức nặng sẽ chịu ngưỡng natri khác nhau.
 
+> **Ứng dụng không còn hỏi mức độ, và luôn gửi `severe`.** Đo trên danh mục 771 món: trong 20 dòng `condition_rules` chỉ 2 dòng có `severity_min` trên `mild` — Gút `exclude_tag` từ `moderate`, và Tăng huyết áp `sodium_mg ≤ 500/khẩu phần` từ `severe`. Với 11 trong 13 bệnh lý, ba mức cho ra **cùng một tập món**. Chỗ duy nhất nó đổi kết quả là Gút: chọn "nhẹ" giữ cả 771 món, chọn "vừa" trở lên còn 580 — nghĩa là câu trả lời của người dùng tự tắt một luật an toàn. Cột vẫn giữ nguyên để quản trị viên còn nâng `severity_min` được, nhưng không client nào nên gửi giá trị thấp hơn `severe`.
+
 ---
 
 ## 3.6 `password_resets` — Mã đặt lại mật khẩu
