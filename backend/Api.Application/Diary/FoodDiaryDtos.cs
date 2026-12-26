@@ -74,6 +74,22 @@ public sealed class DiaryEntryDto
     public bool HasFeedback { get; init; }
 
     /// <summary>
+    /// <b>Not in the specification.</b> The stars of the most recent rating
+    /// of this food, 1 to 5, or <c>null</c> when it has never been rated.
+    ///
+    /// <para>It is here because the diary screen draws the stars, and
+    /// <see cref="HasFeedback"/> alone cannot tell it how many. Before this
+    /// field the app stood a sentinel in their place and the row came out
+    /// as five EMPTY stars — a rated dish looking exactly like an unrated
+    /// one, with the user's own answer nowhere on screen.</para>
+    ///
+    /// <para>Rating again writes a new row rather than overwriting, because
+    /// taste changes (§7.8.1). The newest row wins here: it is the answer
+    /// the person would give today.</para>
+    /// </summary>
+    public int? Rating { get; init; }
+
+    /// <summary>
     /// <b>Not in the specification.</b> False once a rating exists that this
     /// line could be the evidence for, after which §7.7.3 and §7.7.4 both
     /// refuse it.

@@ -14,6 +14,7 @@ class DiaryLine {
     required this.actualCaloriesKcal,
     required this.fromMealPlan,
     required this.hasFeedback,
+    required this.rating,
     required this.editable,
     required this.createdAt,
   });
@@ -33,6 +34,7 @@ class DiaryLine {
     actualCaloriesKcal: (json['actualCaloriesKcal'] as num?)?.toDouble() ?? 0,
     fromMealPlan: json['fromMealPlan'] as bool? ?? false,
     hasFeedback: json['hasFeedback'] as bool? ?? false,
+    rating: (json['rating'] as num?)?.toInt(),
     // Absent means editable, which is the state almost every line is in.
     editable: json['editable'] as bool? ?? true,
     createdAt: DateTime.parse(json['createdAt'] as String),
@@ -61,6 +63,15 @@ class DiaryLine {
 
   /// Whether the user has ever rated this dish.
   final bool hasFeedback;
+
+  /// The stars of the most recent rating, 1 to 5, or `null` when never
+  /// rated.
+  ///
+  /// Sent alongside [hasFeedback] rather than derived from it: the screen
+  /// draws the stars, and "rated" on its own cannot say how many. A server
+  /// too old to send it leaves this `null` while [hasFeedback] stays true,
+  /// which the tile reads as "rated, stars unknown".
+  final int? rating;
 
   /// `false` once a rating exists that this line could be the evidence for,
   /// after which §7.7.3 and §7.7.4 both refuse it.

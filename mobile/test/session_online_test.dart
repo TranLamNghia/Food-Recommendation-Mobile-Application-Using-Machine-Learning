@@ -1906,7 +1906,9 @@ void main() {
       String id = 'd1',
       bool hasFeedback = false,
       bool editable = true,
+      int? rating,
     }) => {
+      if (rating != null) 'rating': rating,
       'id': id,
       'food': {
         'id': 'f1',
@@ -1932,7 +1934,13 @@ void main() {
         {
           'date': '2026-11-25',
           'totalCaloriesKcal': 420,
-          'entries': [line(hasFeedback: locked, editable: !locked)],
+          'entries': [
+            line(
+              hasFeedback: locked,
+              editable: !locked,
+              rating: locked ? 5 : null,
+            ),
+          ],
         },
       ],
     };
@@ -1988,9 +1996,49 @@ void main() {
         reason: 'the lock comes from the server, read back and not invented',
       );
       expect(after.hasRating, isTrue);
-      // The stars themselves are §7.5.2's `myFeedback`; §7.7.1 only says
-      // THAT it was rated, so no number is shown as if it were known.
-      expect(after.stars, isNull);
+      // §7.7.1 carries the stars, so the screen can draw the answer the
+      // user just gave. It used to send only `hasFeedback`, and the tile
+      // stood a sentinel in their place that came out as five EMPTY stars
+      // — a rated dish looking exactly like an unrated one.
+      expect(after.stars, 5);
+      expect(after.ratedWithoutStars, isFalse);
+    });
+
+    /// A server too old to send `rating` still says `hasFeedback`. That is
+    /// "rated, stars unknown" — and unknown must not be drawn as zero.
+    test('rated without stars is not the same as unrated', () async {
+      final session = _online((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/auth/login')) return _json(_tokens);
+        if (path.endsWith('/auth/me')) {
+          return _json({..._user, 'hasHealthProfile': false});
+        }
+        if (path.endsWith('/foods')) return _foodsPage();
+        if (path.endsWith('/food-diary')) {
+          return _json({
+            'from': '2026-10-27',
+            'to': '2026-11-25',
+            'days': [
+              {
+                'date': '2026-11-25',
+                'totalCaloriesKcal': 420,
+                'entries': [line(hasFeedback: true, editable: false)],
+              },
+            ],
+          });
+        }
+        if (path.endsWith('/food-diary/summary')) {
+          return _envelope(404, 'NOT_FOUND', 'Chưa có dữ liệu');
+        }
+        return _json(const {});
+      });
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await session.loadDiary();
+
+      final entry = session.diary.single;
+      expect(entry.hasRating, isTrue, reason: 'hasFeedback said so');
+      expect(entry.stars, isNull, reason: 'and no number was invented');
+      expect(entry.ratedWithoutStars, isTrue);
     });
 
     /// `profileUpdated: false` means the ML service did not answer, not that
