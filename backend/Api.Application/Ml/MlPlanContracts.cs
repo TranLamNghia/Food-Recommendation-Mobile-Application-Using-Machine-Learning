@@ -379,8 +379,13 @@ public sealed record MlCondition
     /// <c>mild</c> · <c>moderate</c> · <c>severe</c>. A rule applies only
     /// from its own <c>severity_min</c> upwards, so the same condition
     /// removes different foods at different severities.
+    ///
+    /// <para>Defaults to <c>severe</c>, which is the cautious end: every
+    /// rule of the condition runs. The app stopped asking people to grade
+    /// their own illness, and a default below this would mean a rule the
+    /// user never saw quietly does not apply.</para>
     /// </summary>
-    public string Severity { get; init; } = "moderate";
+    public string Severity { get; init; } = "severe";
 }
 
 /// <summary>
