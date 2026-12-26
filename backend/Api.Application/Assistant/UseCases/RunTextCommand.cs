@@ -18,6 +18,7 @@ public sealed class RunTextCommand(
     IAssistantModel model,
     IAssistantQuota quota,
     AssistantFunctions functions,
+    IConfirmationTokens tokens,
     ILogger<RunTextCommand> log)
 {
     public async Task<UseCaseResult<TextCommandResponse>> HandleAsync(
@@ -48,11 +49,61 @@ public sealed class RunTextCommand(
             return done;
         }
 
+        var text = req.Text!.Trim();
+
+        // Answering the assistant's own question, before the model and
+        // before the quota: the context says what was asked, so a bare
+        // "Phở bò" or "4 sao" needs no second opinion. It also costs no
+        // lượt — the user is finishing one command, not starting another.
+        if (await TryResumeAsync(uid, requestId, text, req.ContextToken, ct)
+            is { } resumed)
+        {
+            return resumed;
+        }
+
         if (!quota.TryTake(uid))
         {
             return OutOfQuota;
         }
-        return await CarryOutAsync(uid, requestId, req.Text!.Trim(), ct);
+        return await CarryOutAsync(uid, requestId, text, ct);
+    }
+
+    /// <summary>
+    /// Finishes a question the assistant itself asked, or <c>null</c> when
+    /// this sentence is not an answer to one.
+    ///
+    /// <para>Shared by both halves of §7.12: a spoken answer and a typed
+    /// one are the same situation once the words are known. A token that is
+    /// missing, forged, expired or somebody else's reads as no context at
+    /// all — the sentence simply goes to the model.</para>
+    /// </summary>
+    public async Task<UseCaseResult<TextCommandResponse>?> TryResumeAsync(
+        string uid, string requestId, string text, string? contextToken,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(contextToken)
+            || tokens.ReadContext(contextToken.Trim()) is not { } pending
+            || pending.UserId != uid)
+        {
+            return null;
+        }
+
+        var known = await meals.ReadAsync(uid, ct);
+        if (functions.ResumeAsync(uid, requestId, text, pending, known, ct)
+            is not { } resumed)
+        {
+            return null;
+        }
+
+        // The dish is named so a log reads as a conversation: the question
+        // asked, then the answer taken. The sentence itself is still not
+        // logged — it is what somebody said.
+        log.LogInformation(
+            "Assistant {RequestId} for {User}: resumed {Intent} about "
+            + "{Dish} from the clarification, without the model.",
+            requestId, uid, pending.Intent,
+            pending.FoodName ?? "an unnamed dish");
+        return await resumed;
     }
 
     /// <summary>

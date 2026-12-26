@@ -25,6 +25,16 @@ public sealed class TextCommandRequest
 
     [StringLength(2000, ErrorMessage = "Mã xác nhận không hợp lệ")]
     public string? ConfirmationToken { get; init; }
+
+    /// <summary>
+    /// The <c>contextToken</c> from the clarification being answered, when
+    /// this sentence is an answer to one.
+    ///
+    /// <para>Optional and advisory: a sentence that does not fit the
+    /// question goes to the model as if this were absent, so the user is
+    /// never trapped in a conversation they have moved on from.</para>
+    /// </summary>
+    public string? ContextToken { get; init; }
 }
 
 /// <summary>What <see cref="TextCommandResponse.Status"/> can say.</summary>
@@ -78,6 +88,20 @@ public sealed class TextCommandResponse
     public List<AssistantFoodOptionDto>? Options { get; init; }
 
     public AssistantConfirmationDto? Confirmation { get; init; }
+
+    /// <summary>
+    /// Sent with a clarification: what the assistant is asking about.
+    /// The client sends it back with the answer, in
+    /// <c>TextCommandRequest.ContextToken</c>.
+    ///
+    /// <para>Carries no authority — it cannot write anything, it only says
+    /// what the question was. Ignoring it costs the user nothing but a
+    /// repeat.</para>
+    /// </summary>
+    public string? ContextToken { get; init; }
+
+    /// <summary>When [ContextToken] stops being read.</summary>
+    public DateTimeOffset? ContextExpiresAt { get; init; }
 }
 
 /// <summary>

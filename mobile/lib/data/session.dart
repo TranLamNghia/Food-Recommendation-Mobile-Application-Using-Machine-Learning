@@ -1294,11 +1294,34 @@ class AppSession extends ChangeNotifier {
 
   // ONLINE: POST /ai/voice-command — §7.12.2. There is no offline half: the
   // button is not shown without a server.
+  /// What the assistant last asked about, kept until it is answered.
+  ///
+  /// It lives here rather than on the sheet because the sheet does not: it
+  /// opens for one recording and closes. Answering a question means
+  /// recording again, which is a NEW sheet — so a token held by the old one
+  /// would be gone exactly when it is needed.
+  ///
+  /// No expiry is tracked on this side. The token carries its own, and a
+  /// stale one is ignored by the server, which is the same outcome as
+  /// having none.
+  String? _pendingContext;
+
+  /// [contextToken] overrides what was remembered; leave it out and the
+  /// last question asked is answered.
   Future<AssistantReply> speakCommand({
     required String requestId,
     required Uint8List wav,
+    String? contextToken,
   }) async {
-    final reply = await _assistant!.speak(requestId: requestId, wav: wav);
+    final reply = await _assistant!.speak(
+      requestId: requestId,
+      wav: wav,
+      contextToken: contextToken ?? _pendingContext,
+    );
+    // A reply that asks something replaces the question; one that does not
+    // clears it, so an answer is never read against a question that has
+    // already been dealt with.
+    _pendingContext = reply.contextToken;
     if (reply.wroteRating) await _reread(DateTime.now());
     return reply;
   }

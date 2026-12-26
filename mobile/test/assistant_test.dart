@@ -67,6 +67,14 @@ const _asks = {
   'confirmation': {'token': 'signed', 'date': '2026-12-23', 'rating': 5},
 };
 
+/// The assistant asking a question back, with what it is asking about.
+const _clarifies = {
+  'status': 'clarification_required',
+  'message': 'Bạn muốn đánh giá món nào: Phở bò, Cơm tấm?',
+  'transcript': 'Đánh giá món ăn',
+  'contextToken': 'ctx-1',
+};
+
 void main() {
   late List<http.Request> sent;
   late _FakeRecorder mic;
@@ -145,6 +153,62 @@ void main() {
     expect(body, contains('name="requestId"'));
     expect(body, contains('name="audio"'));
     expect(body, contains('RIFF'));
+  });
+
+  /// Measured on a live run: the assistant asked "bạn muốn đánh giá món
+  /// nào?", the user said one dish name, and the server — seeing a bare
+  /// name with no context — read it as "what did I eat" and answered that
+  /// the dish had been eaten. The question has to travel with the answer.
+  ///
+  /// The sheet cannot hold it: it opens for one recording and closes, so
+  /// answering means a NEW sheet. [AppSession] remembers it instead.
+  testWidgets('the question asked is sent back with the answer', (
+    tester,
+  ) async {
+    var turn = 0;
+    await pump(tester, (_) => _json(turn++ == 0 ? _clarifies : _rated));
+
+    await (await hold(tester)).up();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Bạn muốn đánh giá món nào'), findsOneWidget);
+
+    // Close the sheet, as a user does before speaking again.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await (await hold(tester)).up();
+    await tester.pumpAndSettle();
+
+    final second = latin1.decode(commands().last.bodyBytes);
+    expect(second, contains('name="contextToken"'));
+    expect(second, contains('ctx-1'));
+  });
+
+  testWidgets('a question already dealt with is not sent again', (
+    tester,
+  ) async {
+    var turn = 0;
+    await pump(tester, (_) => _json(turn++ == 0 ? _clarifies : _rated));
+
+    await (await hold(tester)).up();
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // Second turn answers it, and the reply carries no new question.
+    await (await hold(tester)).up();
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await (await hold(tester)).up();
+    await tester.pumpAndSettle();
+
+    expect(
+      latin1.decode(commands().last.bodyBytes),
+      isNot(contains('ctx-1')),
+      reason: 'an answered question must not colour the next sentence',
+    );
   });
 
   testWidgets('sliding up throws the recording away', (tester) async {

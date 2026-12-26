@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Api.Abstractions;
 using Api.Diary;
 using Api.Feedback;
@@ -55,6 +56,83 @@ public sealed class AssistantFunctions(
             _ => Task.FromResult(Unknown(requestId, call.Name)),
         };
 
+    /// <summary>
+    /// Answers the question the assistant itself asked, without the model.
+    ///
+    /// <para>Returns <c>null</c> when the sentence does not fit the question
+    /// — then the context is dropped and the sentence goes to the model as
+    /// usual, so the user can change the subject at any time.</para>
+    ///
+    /// <para>Only a sentence that fits CLEARLY is taken: a dish from the
+    /// list, or a number from 1 to 5. Anything looser would mean guessing
+    /// at the model's job with worse tools.</para>
+    /// </summary>
+    public Task<UseCaseResult<TextCommandResponse>>? ResumeAsync(
+        string uid, string requestId, string sentence,
+        PendingClarification pending, IReadOnlyList<MealReference> meals,
+        CancellationToken ct)
+    {
+        if (pending.Intent != RateFoodName || pending.UserId != uid)
+        {
+            return null;
+        }
+
+        // The dish is settled and the stars are what is missing.
+        //
+        // By `meal_refs`, not by name: `Resolve` only accepts a name the
+        // user actually SAID — that is what stops the model inventing one —
+        // and "4 sao" contains no dish name at all. The refs are looked up
+        // from the id the question was signed with, so the sentence does
+        // not have to name the dish a second time.
+        if (pending.FoodId is { } settled)
+        {
+            if (Stars(sentence) is not { } stars)
+            {
+                return null;
+            }
+            var refs = meals
+                .Where(m => m.FoodId == settled)
+                .Select(m => m.Ref)
+                .ToArray();
+            return refs.Length == 0
+                ? null
+                : RateAsync(
+                    uid, requestId, sentence,
+                    Args(new { meal_refs = refs, rating = stars }),
+                    meals, ct);
+        }
+
+        // The question was which dish. Only a name actually on the list
+        // counts — `Resolve` is the same matcher the model's answer goes
+        // through, so "phở" picks the same row either way.
+        var named = MealReferences
+            .Resolve(meals, [], sentence, sentence)
+            .DistinctBy(m => m.FoodId)
+            .ToList();
+        return named.Count != 1
+            ? null
+            : RateAsync(
+                uid, requestId, sentence,
+                Args(new { food_name = named[0].FoodName }),
+                meals, ct);
+    }
+
+    /// <summary>A whole 1–5 in the sentence, or <c>null</c>.</summary>
+    private static int? Stars(string sentence)
+    {
+        foreach (Match m in Regex.Matches(sentence, @"\d+"))
+        {
+            if (int.TryParse(m.Value, out var n) && n is >= 1 and <= 5)
+            {
+                return n;
+            }
+        }
+        return null;
+    }
+
+    private static JsonElement Args(object shape)
+        => JsonSerializer.SerializeToElement(shape);
+
     private UseCaseResult<TextCommandResponse> Unknown(
         string requestId, string name)
     {
@@ -73,7 +151,7 @@ public sealed class AssistantFunctions(
             || !FunctionArguments.TryDate(args, "to_date", out var to)
             || !TryMeal(args, out var meal))
         {
-            return Clarify(requestId, GetRecentMeals,
+            return Clarify(uid, requestId, GetRecentMeals,
                 "Mình chưa rõ bạn muốn xem ngày nào. Bạn nói lại giúp nhé.");
         }
 
@@ -109,7 +187,7 @@ public sealed class AssistantFunctions(
         if (!FunctionArguments.TryDate(args, "date", out var date)
             || !TryMeal(args, out var meal))
         {
-            return Clarify(requestId, GetRecommendations,
+            return Clarify(uid, requestId, GetRecommendations,
                 "Mình chưa rõ bạn hỏi ngày hay bữa nào. Bạn nói lại giúp nhé.");
         }
 
@@ -172,14 +250,14 @@ public sealed class AssistantFunctions(
         var foods = matches.DistinctBy(m => m.FoodId).ToList();
         if (foods.Count == 0)
         {
-            return Clarify(requestId, RateFoodName,
+            return Clarify(uid, requestId, RateFoodName,
                 $"Mình không thấy {(name is null ? "món đó" : $"món “{name}”")} "
                 + $"trong nhật ký {MealReferences.DiaryDays} ngày qua hoặc "
                 + "thực đơn hôm nay và hôm qua.");
         }
         if (foods.Count > 1)
         {
-            return Clarify(requestId, RateFoodName,
+            return Clarify(uid, requestId, RateFoodName,
                 "Bạn muốn đánh giá món nào: "
                 + string.Join(", ", foods.Select(f => f.FoodName)) + "?",
                 foods.Select(f => new AssistantFoodOptionDto
@@ -197,8 +275,12 @@ public sealed class AssistantFunctions(
         if (FunctionArguments.Number(args, "rating") is not { } stars
             || stars is < 1 or > 5 || stars != Math.Floor(stars))
         {
-            return Clarify(requestId, RateFoodName,
-                $"Bạn muốn cho {dish.FoodName} mấy sao, từ 1 đến 5?");
+            // The dish travels with the question, so "4 sao" on its own
+            // is answerable without the model seeing it at all.
+            return Clarify(
+                uid, requestId, RateFoodName,
+                $"Bạn muốn cho {dish.FoodName} mấy sao, từ 1 đến 5?",
+                foodId: dish.FoodId, foodName: dish.FoodName);
         }
 
         if (dish.PlanItemId is { } itemId)
@@ -368,17 +450,33 @@ public sealed class AssistantFunctions(
 
     // ── Shared ───────────────────────────────────────────────────────────
 
-    private static TextCommandResponse Clarify(
-        string requestId, string intent, string message,
-        List<AssistantFoodOptionDto>? options = null)
-        => new()
+    /// <summary>
+    /// A question back to the user, carrying what it is a question ABOUT.
+    ///
+    /// <para>The token is the whole point. Without it the next sentence
+    /// arrives alone, and one dish name on its own looks nothing like a
+    /// rating — measured on a live run, the model read it as
+    /// <c>get_recent_meals</c> and reported that the dish had been eaten.
+    /// True, and not what was asked.</para>
+    /// </summary>
+    private TextCommandResponse Clarify(
+        string uid, string requestId, string intent, string message,
+        List<AssistantFoodOptionDto>? options = null,
+        string? foodId = null, string? foodName = null)
+    {
+        var (token, expiresAt) = tokens.IssueContext(
+            new PendingClarification(uid, intent, foodId, foodName));
+        return new TextCommandResponse
         {
             RequestId = requestId,
             Status = AssistantStatus.ClarificationRequired,
             Intent = intent,
             Message = message,
             Options = options,
+            ContextToken = token,
+            ContextExpiresAt = expiresAt,
         };
+    }
 
     private static UseCaseError Refused(string message)
         => new(409, ErrorCode.ConfirmationInvalid, message);
