@@ -4,7 +4,7 @@ import 'core/app_scroll_behavior.dart';
 import 'core/device_frame.dart';
 import 'core/theme/app_theme.dart';
 import 'data/session.dart';
-import 'features/auth/welcome_screen.dart';
+import 'features/auth/launch_screen.dart';
 
 void main() {
   runApp(const NutritionApp());
@@ -40,7 +40,7 @@ class _NutritionAppState extends State<NutritionApp> {
         // Wrapped at `builder` rather than around `home`, so every
         // screen pushed onto the Navigator later is inside the frame too.
         builder: (context, child) => DeviceFrame(child: child!),
-        home: const WelcomeScreen(),
+        home: const LaunchScreen(),
       ),
     );
   }

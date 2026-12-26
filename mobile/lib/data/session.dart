@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 
 import 'api/api_client.dart';
+import 'token_store.dart';
 import 'api/api_config.dart';
 import 'api/failure.dart';
 import 'api/admin_api.dart';
@@ -52,7 +53,12 @@ class AppSession extends ChangeNotifier {
   /// compile time — and with no address, offline.
   AppSession({math.Random? rng, ApiClient? api})
     : _rng = rng ?? math.Random(),
-      _client = api ?? (ApiConfig.isOnline ? ApiClient() : null) {
+      _client = api ??
+          (ApiConfig.isOnline
+              // Keystore, so the refresh token outlives the app being
+              // closed. Tests and the offline mode pass their own client.
+              ? ApiClient(tokenStore: const SecureTokenStore())
+              : null) {
     final client = _client;
     if (client != null) {
       _auth = AuthApi(client);
@@ -405,6 +411,44 @@ class AppSession extends ChangeNotifier {
     final auth = _auth;
     if (auth == null) return;
     await _enter(await auth.logInWithGoogle(idToken));
+  }
+
+  /// Picks up a session left behind by a previous run — §7.1.3.
+  ///
+  /// Returns whether there is one. `false` covers every way of not having
+  /// one and they are all the same to the caller: offline, never signed in,
+  /// a refresh token past its 30 days, or one the server has revoked
+  /// because the password changed or an administrator locked the account.
+  ///
+  /// The profile is read back afterwards for the same reason [logIn] does
+  /// it: the welcome screen decides where to go from `onboardingCompletedAt`
+  /// and whether step 1's fields are filled, and neither is in the token.
+  Future<bool> restoreSession() async {
+    final client = _client;
+    final auth = _auth;
+    if (client == null || auth == null) return false;
+
+    final stored = await client.storedRefreshToken();
+    if (stored == null) return false;
+    if (!await client.restore(stored)) return false;
+
+    try {
+      // `me()` twice would be one wasted round trip at every launch, so the
+      // two fields `_pullProfile` does not keep are taken from the same
+      // answer it reads.
+      final me = await auth.me();
+      _accountEmail = me.email;
+      _displayName = me.displayName;
+      await _pullProfile();
+    } on ApiFailure {
+      // The token was good enough to refresh but the account is not usable
+      // — locked, or deleted since. Start clean rather than half-signed-in.
+      client.clearTokens();
+      return false;
+    }
+
+    notifyListeners();
+    return true;
   }
 
   Future<void> _enter(AuthSession session) async {

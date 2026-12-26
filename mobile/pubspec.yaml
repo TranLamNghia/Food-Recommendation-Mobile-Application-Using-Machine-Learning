@@ -25,6 +25,11 @@ dependencies:
   # không cần tệp tạm và path_provider.
   record: ^7.2.0
 
+  # Chỗ cất refresh token giữa hai lần mở app — Keystore trên Android,
+  # Keychain trên iOS. Không dùng shared_preferences: token này là chìa khóa
+  # 30 ngày vào hồ sơ sức khỏe, mà shared_preferences ghi XML thường.
+  flutter_secure_storage: ^9.2.4
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
