@@ -78,6 +78,29 @@ steps:
       - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:${BUILD_ID}
       - .
 
+  # ── Đẩy ảnh lên registry, TRƯỚC khi deploy ─────────────────────────
+  #
+  # Khối `images:` ở cuối tệp chỉ chạy SAU khi mọi bước xong, nên nó
+  # không giúp gì cho bước deploy ngay dưới đây: lúc ấy ảnh mới dựng còn
+  # nằm trong Docker của máy build, chưa có trên Artifact Registry để
+  # Cloud Run kéo về. Lần đầu bật deploy tự động, build chết đúng ở đó:
+  #
+  #     ERROR: (gcloud.run.deploy) Image '…/datn/backend:<id>' not found.
+  #
+  # Nên đẩy ở đây, và `images:` bỏ đi vì bây giờ nó chỉ đẩy lại lần hai.
+  - id: push-images
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        kho=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}
+        for anh in ml backend; do
+          docker push "$${kho}/$${anh}:latest"
+          docker push "$${kho}/$${anh}:${BUILD_ID}"
+        done
+
   # ── Deploy, nhưng chưa nhận traffic ────────────────────────────────
   #
   # `--no-traffic`: revision mới dựng lên và khởi động, còn traffic vẫn ở
@@ -98,7 +121,7 @@ steps:
   - id: deploy-no-traffic
     name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: bash
-    waitFor: [build-ml, build-backend]
+    waitFor: [push-images]
     args:
       - -c
       - |
@@ -204,12 +227,6 @@ steps:
           gcloud run services update-traffic "$${service}" \
             --region "${_REGION}" --to-latest --quiet
         done
-
-images:
-  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:latest
-  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:${BUILD_ID}
-  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:latest
-  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:${BUILD_ID}
 
 options:
   # The ML image installs scikit-learn and its dependencies, which is slow
