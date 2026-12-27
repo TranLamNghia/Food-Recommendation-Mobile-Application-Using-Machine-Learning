@@ -81,7 +81,7 @@ jobs:
   # `DROP DATABASE IF EXISTS nutrition_rec` — vô hại trong một container vừa
   # sinh ra, và là lý do tệp này không bao giờ được chạy lên máy ai cả.
   schema:
-    name: lược đồ · schema.sql + tài liệu
+    name: schema · schema.sql + docs
     runs-on: ubuntu-latest
 
     services:
@@ -108,12 +108,12 @@ jobs:
 
       - run: pip install pymysql
 
-      - name: dựng lược đồ từ schema.sql
+      - name: build the schema from schema.sql
         run: mysql -h 127.0.0.1 -P 3306 -u root -pci < db/schema.sql
 
       # `_env` ưu tiên biến môi trường và bỏ qua `.env` khi tệp đó không có,
       # nên không cần tệp nào ở đây.
-      - name: năm nguồn có kể cùng một câu chuyện không
+      - name: do the five sources tell the same story
         run: python tools/check/check_docs_sync.py
         env:
           MYSQL_HOST: 127.0.0.1
