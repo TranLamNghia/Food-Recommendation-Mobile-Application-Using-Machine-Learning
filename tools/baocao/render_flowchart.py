@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """Vẽ 18 flowchart ra PNG để soi bố cục bằng mắt, trước khi ghi vào .mdj.
 
-Dùng đúng các hàm bố cục của `flowchart_lib.py` mà `them_flowchart.py` dùng,
+Dùng đúng các hàm bố cục của `flowchart_lib.py` mà `add_flowcharts.py` dùng,
 nên ảnh nói đúng về tệp sẽ được ghi. Hình vẽ ở đây mô phỏng hình StarUML
 chứ không trùng khít từng pixel — điều phải khớp là *vị trí và kích thước
 khối* cùng *đường đi của đường nối*, vì đó là những thứ .mdj lưu.
 
 Chạy:
-    python tools/baocao/ve_flowchart.py            # cả 18
-    python tools/baocao/ve_flowchart.py FC07        # một sơ đồ
+    python tools/baocao/render_flowchart.py            # cả 18
+    python tools/baocao/render_flowchart.py FC07        # một sơ đồ
 """
 from __future__ import annotations
 

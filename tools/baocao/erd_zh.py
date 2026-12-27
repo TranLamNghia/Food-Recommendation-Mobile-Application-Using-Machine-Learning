@@ -2,7 +2,7 @@
 """Tên tiếng Trung (giản thể) của từng bảng và từng cột trong CSDL.
 
 Cùng cấu trúc với `erd_vi.py`: khóa là tên tiếng Anh trong CSDL, giá trị là
-tên hiển thị trên sơ đồ `ERD 中文` mà `tao_erd_zh.py` sinh ra.
+tên hiển thị trên sơ đồ `ERD 中文` mà `make_erd_zh.py` sinh ra.
 
 QUY ƯỚC CHUNG, GIỮ GIỐNG NHAU Ở MỌI BẢNG
 ----------------------------------------

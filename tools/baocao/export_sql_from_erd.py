@@ -33,8 +33,8 @@ Script tự đối chiếu: đủ 29 cột và mọi bảng đích phải tồn 
 KHÔNG sinh một dòng dữ liệu nào.
 
 Chạy:
-    python tools/baocao/xuat_sql_tu_erd.py
-    python tools/baocao/xuat_sql_tu_erd.py --ra duong/dan/khac.sql
+    python tools/baocao/export_sql_from_erd.py
+    python tools/baocao/export_sql_from_erd.py --ra duong/dan/khac.sql
 """
 
 from __future__ import annotations
@@ -325,7 +325,7 @@ def main() -> int:
         "-- Sinh viên: Trần Lâm Nghĩa — 22115053122231",
         "--",
         "-- Tệp này được SINH TỰ ĐỘNG từ mô hình ERD trong BAOCAO/Diagram.mdj",
-        "-- bằng tools/baocao/xuat_sql_tu_erd.py. Sửa sơ đồ rồi chạy lại,",
+        "-- bằng tools/baocao/export_sql_from_erd.py. Sửa sơ đồ rồi chạy lại,",
         "-- đừng sửa tay vào đây.",
         f"-- Ngày sinh tệp: {date.today():%d/%m/%Y}",
         "--",

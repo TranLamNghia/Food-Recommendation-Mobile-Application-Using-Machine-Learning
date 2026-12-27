@@ -20,6 +20,14 @@ substitutions:
   _REGION: asia-southeast1
   _REPO: datn
 
+  # Dựng ảnh và deploy là hai việc. Mặc định là KHÔNG deploy, nên lệnh chạy
+  # tay ở trên vẫn chỉ dựng ảnh, như nó vẫn làm từ trước tới nay.
+  #
+  # Chỉ trigger của nhánh `main` đặt `_DEPLOY=yes`. Một tệp, một nguồn sự
+  # thật cho cách dựng — thay vì hai tệp gần giống nhau rồi đến một ngày
+  # chúng khác nhau mà không ai để ý.
+  _DEPLOY: 'no'
+
 steps:
   # ── Kéo ảnh lần trước về, để dùng lại tầng ──────────────────────────
   #
@@ -69,6 +77,133 @@ steps:
       - -t
       - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/backend:${BUILD_ID}
       - .
+
+  # ── Deploy, nhưng chưa nhận traffic ────────────────────────────────
+  #
+  # `--no-traffic`: revision mới dựng lên và khởi động, còn traffic vẫn ở
+  # revision đang chạy. Nếu bản mới hỏng, chưa ai gặp nó.
+  #
+  # Đây là chỗ sửa một sự cố đã xảy ra thật. Lần trước tôi deploy tay rồi
+  # chạy `update-traffic --to-revisions <tên>=100`, và service rơi từ chế
+  # độ LATEST sang ghim cứng vào một revision. Hai lần deploy sau đó dựng
+  # revision mới mà không revision nào nhận traffic — Cloud Run lặng lẽ cho
+  # chúng về hưu, và API vẫn chạy mã cũ. Nên bước chuyển traffic bên dưới
+  # dùng `--to-latest`, không bao giờ ghim theo tên.
+  #
+  # Không có `--set-env-vars` ở đây: service đã mang sẵn AI_*,
+  # GOOGLE_CLIENT_OAUTH_WEB_CLIENT và chuỗi nối Cloud SQL. Đặt lại một
+  # phần sẽ XOÁ những biến không được nhắc tới, nên lần deploy nào cũng
+  # phải kể đủ — và cái gì phải kể đủ thì sẽ có ngày kể thiếu. Đổi biến
+  # môi trường là việc tay, có chủ ý, không đi kèm mỗi lần đẩy mã.
+  - id: deploy-no-traffic
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: bash
+    waitFor: [build-ml, build-backend]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        if [ "${_DEPLOY}" != "yes" ]; then
+          echo "_DEPLOY=${_DEPLOY} — chỉ dựng ảnh, không deploy."
+          exit 0
+        fi
+        for s in backend:datn-api ml:datn-ml; do
+          image="$${s%%:*}"; service="$${s##*:}"
+          echo "── $${service} ← $${image}:${BUILD_ID}"
+          gcloud run deploy "$${service}" \
+            --image "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/$${image}:${BUILD_ID}" \
+            --region "${_REGION}" \
+            --no-traffic \
+            --quiet
+        done
+
+  # ── Hỏi revision mới xem nó có chạy không ──────────────────────────
+  #
+  # Cloud Run bảo deploy thành công nghĩa là cổng đã mở, không phải là ứng
+  # dụng dùng được. Một revision không nối được tới Cloud SQL vẫn "thành
+  # công" ở đây và chỉ hỏng khi có người gọi.
+  #
+  # Nên hỏi thẳng nó, qua URL riêng của revision, trước khi cho nó nhận
+  # traffic. Cả hai service đều có `/health`; cái của backend chạm thật vào
+  # cơ sở dữ liệu — xem chú thích trong `backend/Api/Program.cs`.
+  #
+  # `datn-ml` đóng sau IAM và trả 403 cho lời gọi không mang danh tính, nên
+  # nó cần một ID token. Token lấy từ metadata server của chính máy build,
+  # với `audience` đúng bằng URL được gọi — Cloud Run từ chối token phát
+  # cho một audience khác. `datn-api` cho phép gọi ẩn danh, và được gọi
+  # trần: gửi kèm một Bearer token mà tầng xác thực của nó không hiểu chỉ
+  # tạo thêm một cách để hỏng.
+  #
+  # Năm lần thử, giãn 10 giây: một revision nguội cần thời gian khởi động,
+  # và một lần 503 ngay giây đầu chưa nói lên điều gì.
+  - id: health-gate
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        if [ "${_DEPLOY}" != "yes" ]; then exit 0; fi
+
+        meta=http://metadata.google.internal/computeMetadata/v1
+        ok=yes
+
+        for pair in datn-api:open datn-ml:iam; do
+          service=$${pair%%:*}; access=$${pair##*:}
+
+          revision=$$(gcloud run services describe "$${service}" \
+            --region "${_REGION}" \
+            --format 'value(status.latestCreatedRevisionName)')
+          url=$$(gcloud run revisions describe "$${revision}" \
+            --region "${_REGION}" --format 'value(status.url)')
+
+          auth=()
+          if [ "$${access}" = iam ]; then
+            token=$$(curl -s -H 'Metadata-Flavor: Google' \
+              "$${meta}/instance/service-accounts/default/identity?audience=$${url}")
+            auth=(-H "Authorization: Bearer $${token}")
+          fi
+
+          echo "── hỏi $${revision} tại $${url}/health"
+          healthy=no
+          for attempt in 1 2 3 4 5; do
+            code=$$(curl -s -o /tmp/body -w '%{http_code}' --max-time 30 \
+              "$${auth[@]}" "$${url}/health" || echo 000)
+            body=$$(cat /tmp/body 2>/dev/null || true)
+            echo "   lần $${attempt}: $${code} $${body}"
+            if [ "$${code}" = "200" ]; then healthy=yes; break; fi
+            sleep 10
+          done
+
+          if [ "$${healthy}" != yes ]; then
+            echo "   $${service}: revision mới KHÔNG trả lời được."
+            ok=no
+          fi
+        done
+
+        if [ "$${ok}" != yes ]; then
+          echo
+          echo "Không chuyển traffic. Các revision đang chạy giữ nguyên 100%."
+          exit 1
+        fi
+
+  # ── Giờ mới chuyển traffic ─────────────────────────────────────────
+  #
+  # `--to-latest`, không `--to-revisions <tên>=100`: xem chú thích ở bước
+  # deploy. Dạng thứ hai ghim service vào một revision và mọi lần deploy
+  # sau đó im lặng không có tác dụng.
+  - id: send-traffic
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        if [ "${_DEPLOY}" != "yes" ]; then exit 0; fi
+        for service in datn-api datn-ml; do
+          gcloud run services update-traffic "$${service}" \
+            --region "${_REGION}" --to-latest --quiet
+        done
 
 images:
   - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ml:latest
