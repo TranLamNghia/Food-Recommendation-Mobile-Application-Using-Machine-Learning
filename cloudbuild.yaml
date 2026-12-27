@@ -106,6 +106,13 @@ steps:
   # `--no-traffic`: revision mới dựng lên và khởi động, còn traffic vẫn ở
   # revision đang chạy. Nếu bản mới hỏng, chưa ai gặp nó.
   #
+  # `--tag candidate` là thứ làm cho bước hỏi /health bên dưới khả thi.
+  # Một revision KHÔNG có địa chỉ riêng: `status.url` của nó rỗng, và
+  # địa chỉ của service thì trỏ về revision đang nhận traffic — tức bản
+  # cũ. Gán tag sinh ra một địa chỉ riêng
+  # (`https://candidate---datn-api-….run.app`) gọi thẳng vào bản mới mà
+  # không ai khác đi qua đó. Tag được gỡ ngay khi traffic chuyển xong.
+  #
   # Đây là chỗ sửa một sự cố đã xảy ra thật. Lần trước tôi deploy tay rồi
   # chạy `update-traffic --to-revisions <tên>=100`, và service rơi từ chế
   # độ LATEST sang ghim cứng vào một revision. Hai lần deploy sau đó dựng
@@ -137,6 +144,7 @@ steps:
             --image "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/$${image}:${BUILD_ID}" \
             --region "${_REGION}" \
             --no-traffic \
+            --tag candidate \
             --quiet
         done
 
@@ -177,8 +185,19 @@ steps:
           revision=$$(gcloud run services describe "$${service}" \
             --region "${_REGION}" \
             --format 'value(status.latestCreatedRevisionName)')
-          url=$$(gcloud run revisions describe "$${revision}" \
-            --region "${_REGION}" --format 'value(status.url)')
+          # Địa chỉ của tag `candidate`, không phải của service: địa chỉ
+          # service trỏ về bản đang phục vụ, hỏi nó thì cổng này luôn
+          # xanh và chẳng kiểm được gì.
+          url=$$(gcloud run services describe "$${service}" \
+            --region "${_REGION}" \
+            --flatten 'status.traffic[]' \
+            --filter 'status.traffic.tag=candidate' \
+            --format 'value(status.traffic.url)')
+          if [ -z "$${url}" ]; then
+            echo "   $${service}: không lấy được địa chỉ của tag candidate."
+            ok=no
+            continue
+          fi
 
           auth=()
           if [ "$${access}" = iam ]; then
@@ -225,7 +244,8 @@ steps:
         if [ "${_DEPLOY}" != "yes" ]; then exit 0; fi
         for service in datn-api datn-ml; do
           gcloud run services update-traffic "$${service}" \
-            --region "${_REGION}" --to-latest --quiet
+            --region "${_REGION}" --to-latest \
+            --remove-tags candidate --quiet
         done
 
 options:
