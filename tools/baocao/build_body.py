@@ -14,7 +14,7 @@ tác giả soạn tiếp trong Word, và hai bên đã lệch nhau theo CẢ HAI
       nên chưa có phép đánh giá nào
     · 2 đoạn bị xóa khỏi Chương 1 ("Khảo sát các ứng dụng tương tự" và gạch
       đầu dòng của nó)
-    · 2 BẢNG được thêm bằng Word, không có trong `noidung_data.py`
+    · 2 BẢNG được thêm bằng Word, không có trong `body_data.py`
     · nhãn "Nội dung tóm tắt" bị thay bằng ba dòng định danh
     · trang NHIỆM VỤ ĐỒ ÁN bị bỏ hẳn khỏi báo cáo — nó là tệp riêng
 
@@ -23,13 +23,13 @@ Nên mặc định nó chỉ so và báo; muốn ghi thì phải thêm `--ghi`, 
 chỗ lệch thì vẫn phải thêm `--chap-nhan-ghi-de` để nói rõ là đã biết.
 
 Giữ script lại dưới dạng công cụ soát vẫn có ích: nó nói cho biết báo cáo và
-`noidung_data.py` đã rời nhau ở đâu, mà không đe dọa tài liệu.
+`body_data.py` đã rời nhau ở đâu, mà không đe dọa tài liệu.
 
 ## Khi nào thì nên ghi
 
-Khi thêm một mục HOÀN TOÀN MỚI vào `noidung_data.py` và chưa sửa gì bằng tay
+Khi thêm một mục HOÀN TOÀN MỚI vào `body_data.py` và chưa sửa gì bằng tay
 ở khối đó. Lúc đó chạy `--ghi --chap-nhan-ghi-de`, rồi mở Word soát lại — và
-quan trọng hơn: kéo mọi chỗ lệch mà script báo về `noidung_data.py` TRƯỚC
+quan trọng hơn: kéo mọi chỗ lệch mà script báo về `body_data.py` TRƯỚC
 khi ghi, nếu không lần ghi này xóa chúng.
 
 ## Phần điền (chỉ chạy với --ghi)
@@ -69,7 +69,7 @@ import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_us import FONT, W, esc, para, table  # noqa: E402
-from noidung_data import (  # noqa: E402
+from body_data import (  # noqa: E402
     CHUONG1,
     MO_DAU,
     TAI_LIEU,
@@ -317,7 +317,7 @@ def _in_utf8() -> None:
             pass
 
 
-# ── Soát: báo cáo và noidung_data.py đã rời nhau ở đâu ────────────────────
+# ── Soát: báo cáo và body_data.py đã rời nhau ở đâu ────────────────────
 
 
 def _chu_doan(p_xml: str) -> str:
@@ -408,7 +408,7 @@ def soat(xml: str, khoi_can_soat) -> int:
         for tag, i1, i2, j1, j2 in lech:
             tong += 1
             if tag == "delete":
-                print(f"        chỉ có trong noidung_data.py — ghi sẽ THÊM lại:")
+                print(f"        chỉ có trong body_data.py — ghi sẽ THÊM lại:")
                 for x in a[i1:i2]:
                     print(f"          + {x[:68]!r}")
             elif tag == "insert":
@@ -460,7 +460,7 @@ def main() -> int:
     xml = files["word/document.xml"].decode("utf-8")
 
     # ── Soát trước, luôn luôn ──
-    print(f"Soát {DOC.name} với noidung_data.py")
+    print(f"Soát {DOC.name} với body_data.py")
     print("=" * 72)
     so_lech = soat(xml, (
         ("Tóm tắt", TOM_TAT, "TÓM TẮT", "LỜI CẢM ƠN"),
@@ -474,7 +474,7 @@ def main() -> int:
         if so_lech:
             print(f"{so_lech} chỗ lệch. KHÔNG ghi gì — đây là chế độ soát.")
             print("Muốn ghi: thêm --ghi --chap-nhan-ghi-de, nhưng hãy kéo mọi")
-            print("chỗ lệch ở trên về noidung_data.py TRƯỚC, nếu không lần ghi")
+            print("chỗ lệch ở trên về body_data.py TRƯỚC, nếu không lần ghi")
             print("này sẽ xóa chúng.")
             return 1
         print("Không có chỗ nào lệch. Thêm --ghi nếu muốn ghi lại y nguyên.")
@@ -522,7 +522,7 @@ def main() -> int:
     # hiện tại là NHẬN XÉT → NHẬN XÉT → TÓM TẮT → LỜI CẢM ƠN. Trang đó vốn
     # để dán bản nhiệm vụ đã ký, và nó đã thành tệp riêng
     # `BAOCAO/NHIEM_VU_DATN_TranLamNghia.docx`. `NHIEM_VU` trong
-    # `noidung_data.py` giữ lại làm nguồn cho tệp đó, không chèn vào đây.
+    # `body_data.py` giữ lại làm nguồn cho tệp đó, không chèn vào đây.
 
     # ── MỞ ĐẦU ──
     # Mốc cuối là đoạn style TTat-NXet-NVu-LN ngay trước Chương 1; đoạn đó

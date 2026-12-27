@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Bố cục và đo chữ cho flowchart — dùng chung cho bộ sinh và bộ vẽ.
 
-Vì sao tách ra. `them_flowchart.py` ghi toạ độ vào `.mdj`, còn
-`ve_flowchart.py` vẽ lại ra PNG để soi bằng mắt. Nếu hai bên tự đo chữ theo
+Vì sao tách ra. `add_flowcharts.py` ghi toạ độ vào `.mdj`, còn
+`render_flowchart.py` vẽ lại ra PNG để soi bằng mắt. Nếu hai bên tự đo chữ theo
 hai cách thì ảnh PNG không còn nói gì về tệp `.mdj`: hình trông vừa khít
 trong ảnh mà vẫn tràn chữ khi mở bằng StarUML. Cả hai gọi đúng các hàm ở
 đây.

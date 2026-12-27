@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Nội dung phần Tóm tắt, Nhiệm vụ đồ án, Mở đầu và các mục 1.1 – 1.3.
 
-Tách khỏi build_noidung.py để sửa chữ không phải đụng tới phần dựng XML.
+Tách khỏi build_body.py để sửa chữ không phải đụng tới phần dựng XML.
 
 Mỗi khối là một danh sách phần tử, mỗi phần tử là một cặp (kiểu, nội dung):
 
@@ -12,7 +12,7 @@ Mỗi khối là một danh sách phần tử, mỗi phần tử là một cặp
     ("p", "…")       đoạn văn thường
     ("b", "…")       đoạn văn in đậm, dùng làm nhãn nhóm
     ("ul", [...])    danh sách gạch đầu dòng, style NormalBullet
-    ("bang", {...})  bảng, xem build_noidung.py
+    ("bang", {...})  bảng, xem build_body.py
 
 Số liệu trong đây lấy từ chính hệ thống đã dựng (cơ sở dữ liệu 22 bảng,
 318 món, 13 bệnh lý, 20 quy tắc lọc), không phải con số ước chừng.
@@ -632,7 +632,7 @@ CHUONG1 = [
 # danh sách: một tài liệu có trong đây mà không chỗ nào dùng tới thì hội
 # đồng hỏi là không trả lời được.
 #
-# `tools/check_nguon.py` soát theo chiều ngược lại — mọi nguồn đang dẫn
+# `tools/check_sources.py` soát theo chiều ngược lại — mọi nguồn đang dẫn
 # trong CSDL phải có mặt ở đây — nên thêm một quy tắc bệnh lý với nguồn mới
 # mà quên bổ sung thì phép kiểm sai ngay.
 #

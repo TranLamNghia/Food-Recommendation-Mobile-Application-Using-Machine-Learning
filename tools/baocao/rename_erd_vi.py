@@ -20,8 +20,8 @@ dài hơn chỗ đang có, và script báo rõ hộp nào bị nới bao nhiêu.
 Chạy lại được nhiều lần: tên đã đổi rồi thì nhận ra và bỏ qua.
 
 Chạy:
-    python tools/baocao/doi_ten_erd_vi.py
-    python tools/baocao/doi_ten_erd_vi.py --dry-run
+    python tools/baocao/rename_erd_vi.py
+    python tools/baocao/rename_erd_vi.py --dry-run
 """
 
 from __future__ import annotations
