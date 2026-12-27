@@ -6,7 +6,7 @@ lại, để kiểm tra bằng mắt rằng hình mới không chồng hình cũ
 ngoài khung và đường nối cắm đúng viền hình.
 
 Chạy:
-    python tools/baocao/ve_usecase.py BAOCAO/_render/usecase.png
+    python tools/baocao/render_usecase.py BAOCAO/_render/usecase.png
 """
 import json
 import pathlib

@@ -23,7 +23,7 @@ Society of Gout and Uric & Nucleic Acids") — no string comparison connects the
 two.
 
 Run:
-    python tools/check_nguon.py
+    python tools/check_sources.py
 
 Note on language: the marker strings below stay as they are, because they are
 matched against **database content and the Vietnamese bibliography**.
@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _env  # noqa: E402
 
-CONTENT_DATA = ROOT / "tools" / "baocao" / "noidung_data.py"
+CONTENT_DATA = ROOT / "tools" / "baocao" / "body_data.py"
 
 #: A marker in `condition_rules.note` / `rda_reference.source` -> the marker
 #: that identifies that source inside `TAI_LIEU`.
@@ -79,11 +79,11 @@ PLACEHOLDER_MARK = "[bổ sung"
 
 
 def load_bibliography() -> list[str]:
-    spec = importlib.util.spec_from_file_location("noidung_data", CONTENT_DATA)
+    spec = importlib.util.spec_from_file_location("body_data", CONTENT_DATA)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    # `TAI_LIEU` and the `"tl"` kind are names inside `noidung_data.py`, which
+    # `TAI_LIEU` and the `"tl"` kind are names inside `body_data.py`, which
     # holds report content and stays Vietnamese.
     return [body for kind, body in module.TAI_LIEU if kind == "tl"]
 

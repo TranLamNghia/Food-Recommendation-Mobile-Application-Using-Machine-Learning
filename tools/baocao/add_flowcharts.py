@@ -34,9 +34,9 @@ lại từng byte của ba nhánh `Model`, `ERD`, `ERD_vi` và `UseCase`; lệch
 chỗ là dừng, không ghi.
 
 Chạy:
-    python tools/baocao/them_flowchart.py            # chỉ soát, không ghi
-    python tools/baocao/them_flowchart.py --ghi
-    python tools/baocao/them_flowchart.py --ghi --chap-nhan-ghi-de
+    python tools/baocao/add_flowcharts.py            # chỉ soát, không ghi
+    python tools/baocao/add_flowcharts.py --ghi
+    python tools/baocao/add_flowcharts.py --ghi --chap-nhan-ghi-de
 """
 from __future__ import annotations
 

@@ -1,0 +1,88 @@
+# Trợ lý giọng nói — danh sách function
+
+Bản nháp để chốt phạm vi. Mỗi function là một việc model được phép gọi;
+dưới mỗi việc ghi endpoint REST nó dựa vào.
+
+Quy ước cột **Ghi**: `—` chỉ đọc · `✔` có ghi vào CSDL · `✔✔` ghi và
+**bắt buộc xác nhận** trước khi ghi.
+
+---
+
+## A · Đang có (3)
+
+| Function | Tham số | Endpoint dựa vào | Ghi |
+|---|---|---|---|
+| `get_recent_meals` | `from_date` `to_date` `meal_type` | `GET /food-diary` | — |
+| `get_recommendations` | `date` `meal_type` | `GET /meal-plans` | — |
+| `rate_food` | `meal_refs`\* `food_name` `rating` | `POST /feedbacks` | ✔✔ |
+
+---
+
+## B · Thêm lần này (1)
+
+| Function | Tham số | Endpoint dựa vào | Ghi |
+|---|---|---|---|
+| `mark_meal_eaten` | `meal_type`\* `date` | `PATCH /meal-plan-items/{id}/status` | ✔✔ |
+
+**Hướng rộng:** một câu đánh dấu **cả bữa**. `"đánh dấu sáng và trưa đã ăn"`
+→ một lần hỏi, liệt kê đủ món, một lần xác nhận.
+
+Chốt những điểm sau:
+
+- Nhận **nhiều bữa** trong một câu, hay mỗi lần một bữa? -> Nhiều
+- Chỉ đánh dấu món đang `suggested`; bỏ qua món đã `eaten` hoặc `skipped`. -> Đúng
+- `date` vắng nghĩa là hôm nay. Có cho đánh dấu ngày quá khứ không? -> Không đánh dấu đã ăn cho các ngày KHÁC ngày hôm nay. Không đề cập ngày nào hiểu là ngày hôm nay
+- Xác nhận phải **đọc tên từng món** sẽ ghi, không nói chung chung. -> 
+- Bữa không có món nào để đánh dấu → trả lời gì? Cứ trả lời không có món ăn nào để đánh giá
+- `PATCH … status=eaten` tự ghi `food_diary` trong cùng request (§7.6.6),
+  nên không gọi `POST /food-diary` riêng.
+- Hoàn tác: nói `"bỏ đánh dấu bữa sáng"` có nằm trong phạm vi lần này không? -> Có, chẳng phải ở trang nhật ký tôi có thể hoàn tác món ăn hay sao
+
+---
+
+## C · Có thể thêm sau — chưa làm
+
+Liệt kê để bạn gạch bỏ hoặc kéo lên mục B.
+
+| Function | Endpoint sẵn có | Ghi | Ghi chú |
+|---|---|---|---|
+| `detail_food` | `GET /foods/{id}` | — | chỉ trả response "Đây có phải là món ... bạn tìm + mở trang chi tiết món ăn đó |
+| `skip_meal` | `PATCH /meal-plan-items/{id}/status` | ✔✔ | "bữa tối nay tôi ăn ngoài" |
+| `log_food` | `POST /food-diary` | ✔✔ | ăn món ngoài thực đơn |
+| `undo_last_meal` | `DELETE /food-diary/{id}` | ✔✔ | "bỏ cái vừa đánh dấu" |
+| `replace_dish` | `PUT /meal-plan-items/{id}/replace` | ✔✔ | cần chọn trong danh sách |
+| `regenerate_meal` | `POST /meal-plans` | ✔✔ | dựng lại một bữa |
+| `log_weight` | `POST /body-logs` | ✔ | "hôm nay tôi 68 cân" |
+| `get_day_summary` | `GET /food-diary/summary` | — | "hôm nay tôi ăn bao nhiêu calo" |
+| `get_progress` | `GET /stats/progress` | — | "tháng này tôi thế nào" |
+| `search_food` | `GET /foods` | — | "phở bò bao nhiêu calo" |
+| `block_food` | `PUT /foods/{id}/mark` | ✔✔ | "đừng gợi ý món này nữa" |
+| `save_food` | ` | ✔✔ | "lưu món ăn này, nó chính xác là PUT /foods/{id}/mark đã có đấy" |
+
+---
+
+## D · Không đưa vào trợ lý
+
+| Việc | Lý do |
+|---|---|
+| Đổi mật khẩu, xoá tài khoản | giọng nói không xác thực được người nói |
+| Khai bệnh lý, dị ứng | sai một từ là đổi bộ lọc an toàn |
+| Sửa hồ sơ (cân nặng mục tiêu, mức vận động) | đổi Bước 1, nên để màn hình có xem lại |
+| Mọi endpoint `/admin/*` | khác vai trò, khác thiết bị |
+
+## E · Tương tác giao diện
+1. Đổi nút bấm ghi âm thành bong bóng chat cho phép kéo thả, nằm ngay ngắn ở 2 bên trái phải màn hình, không được nằm trên - dưới hay giữa màn hình. Response trả lời như tin nhắn zalo hay message, nằm ở bên cạnh bong bóng chat.
+2. Nếu có thể tôi muốn tính năng nâng cao cho phép chuyển sang giao diện tương ứng đã làm, chẳng hạn đánh giá sẽ qua đúng giao diện đánh giá đã thực hiện; đánh dấu đã ăn thì ở đúng mục thực đơn ngay món đã ăn; xem hạn mức ngày thì nhảy ngay tới thực đơn của họ; chi tiết món ăn thì mở ngay tới trang chi tiết
+
+
+---
+
+## Ràng buộc chung
+
+- Mỗi function phải **đọc được từ một câu tiếng Việt tự nhiên**, không bắt
+  người dùng nhớ cú pháp.
+- Mọi function có ghi đều đi qua cơ chế xác nhận hai bước đã có
+  (`ConfirmationRequired` → `POST /ai/text-command` với `confirmationToken`).
+- Model **không** nhận id; nó nói tên món hoặc tên bữa, backend tự tra.
+- Giới hạn `AI_MAX_COMMANDS` (đang 30/giờ/người) tính theo **lệnh**, nên
+  một câu đánh dấu cả bữa chỉ tốn một lượt.

@@ -160,7 +160,7 @@ def _use_case_names_mdj() -> list[str]:
 def check_chapter2_flows() -> list[str]:
     """The Chapter 2 scenario derivation must still hold for all 18 diagrams.
 
-    `chuong2_data.py` derives each scenario's main flow from `SO_DO` itself,
+    `chapter2_data.py` derives each scenario's main flow from `SO_DO` itself,
     relying on a **drawing convention** (the main axis is in column 0, moving
     down by row). That convention can be broken by a perfectly legitimate
     diagram edit — adding a note box to the right, or adding a loop back — and
@@ -169,12 +169,12 @@ def check_chapter2_flows() -> list[str]:
     """
     try:
         sys.path.insert(0, str(ROOT / "tools" / "baocao"))
-        import chuong2_data  # type: ignore
+        import chapter2_data  # type: ignore
     except ImportError as e:  # pragma: no cover
-        print(f"   !  could not load chuong2_data.py: {e}")
-        return [f"could not load chuong2_data.py: {e}"]
+        print(f"   !  could not load chapter2_data.py: {e}")
+        return [f"could not load chapter2_data.py: {e}"]
 
-    errors = chuong2_data.kiem_luong_chinh()
+    errors = chapter2_data.kiem_luong_chinh()
     if not errors:
         print(
             f"   ok   {len(SO_DO)}/{len(SO_DO)} main flows reach their End block"
@@ -186,7 +186,7 @@ def check_use_case_names() -> list[str]:
     """Use case names must agree across THREE sources: the mdj, the flowcharts
     and the User stories.
 
-    `them_flowchart.py` already forces `flowchart_data.SO_DO` to agree with the
+    `add_flowcharts.py` already forces `flowchart_data.SO_DO` to agree with the
     Use case model, but **nobody was auditing `tools/baocao/us_data.py`** — and
     it had drifted: two use cases carried shorter names in the report's User
     story section than on the Use case diagram and the flowcharts:

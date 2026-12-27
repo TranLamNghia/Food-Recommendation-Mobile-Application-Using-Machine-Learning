@@ -12,7 +12,7 @@ con số kia đếm theo thứ tự các nút giữa hai hàng, chưa tính đo�
 trong dải trống. Hai con số bổ sung cho nhau.
 
 Chạy:
-    python tools/baocao/ve_erd.py          # vẽ cả hai sơ đồ
+    python tools/baocao/render_erd.py          # vẽ cả hai sơ đồ
 """
 
 import json

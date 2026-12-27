@@ -20,8 +20,8 @@ ngang hộp chỉ nới ra khi tên mới dài hơn chỗ đang có.
 Chạy lại được nhiều lần: nếu đã có `ERD 中文` thì thay bằng bản sinh mới.
 
 Chạy:
-    python tools/baocao/tao_erd_zh.py
-    python tools/baocao/tao_erd_zh.py --dry-run
+    python tools/baocao/make_erd_zh.py
+    python tools/baocao/make_erd_zh.py --dry-run
 """
 
 from __future__ import annotations
