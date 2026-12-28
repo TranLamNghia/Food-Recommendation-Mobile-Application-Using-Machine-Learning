@@ -150,23 +150,31 @@ steps:
 
   # ── Hỏi revision mới xem nó có chạy không ──────────────────────────
   #
-  # Cloud Run bảo deploy thành công nghĩa là cổng đã mở, không phải là ứng
-  # dụng dùng được. Một revision không nối được tới Cloud SQL vẫn "thành
-  # công" ở đây và chỉ hỏng khi có người gọi.
+  # Cloud Run bảo deploy thành công nghĩa là cổng đã mở, không phải là
+  # ứng dụng dùng được. Một revision không nối được tới Cloud SQL vẫn
+  # "thành công" ở đây và chỉ hỏng khi có người gọi.
   #
-  # Nên hỏi thẳng nó, qua URL riêng của revision, trước khi cho nó nhận
-  # traffic. Cả hai service đều có `/health`; cái của backend chạm thật vào
-  # cơ sở dữ liệu — xem chú thích trong `backend/Api/Program.cs`.
+  # Hai service được hỏi theo hai cách khác nhau, vì chúng mở ra ngoài
+  # theo hai cách khác nhau.
   #
-  # `datn-ml` đóng sau IAM và trả 403 cho lời gọi không mang danh tính, nên
-  # nó cần một ID token. Token lấy từ metadata server của chính máy build,
-  # với `audience` đúng bằng URL được gọi — Cloud Run từ chối token phát
-  # cho một audience khác. `datn-api` cho phép gọi ẩn danh, và được gọi
-  # trần: gửi kèm một Bearer token mà tầng xác thực của nó không hiểu chỉ
-  # tạo thêm một cách để hỏng.
+  # `datn-api` cho gọi ẩn danh, nên hỏi thẳng `GET /health` trên địa
+  # chỉ riêng của revision mới. Đường đó chạm thật vào cơ sở dữ liệu —
+  # xem chú thích trong `backend/Api/Program.cs` — nên nó phân biệt
+  # được "tiến trình đã chạy" với "hệ thống dùng được".
   #
-  # Năm lần thử, giãn 10 giây: một revision nguội cần thời gian khởi động,
-  # và một lần 503 ngay giây đầu chưa nói lên điều gì.
+  # `datn-ml` đóng sau IAM và chỉ nhận lời gọi mang ID token. Máy chạy
+  # build KHÔNG cấp được token đó: nó không phải máy ảo GCE nên đường
+  # metadata `/instance/service-accounts/default/identity` không trả
+  # token, và `gcloud auth print-identity-token` đáp thẳng "No identity
+  # token can be obtained from the current credentials". Đã thử cả hai.
+  #
+  # Nên với nó, cổng đọc điều kiện `Ready` của revision. Yếu hơn một
+  # lời gọi thật — nó nói container khởi động và lắng nghe được, không
+  # nói gì về việc service trả lời đúng — nhưng nó bắt được đúng thứ
+  # hay hỏng nhất ở đây: ảnh không chạy nổi.
+  #
+  # Năm lần thử, giãn 10 giây: một revision nguội cần thời gian khởi
+  # động, và một lần 503 ngay giây đầu chưa nói lên điều gì.
   - id: health-gate
     name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: bash
@@ -176,52 +184,52 @@ steps:
         set -euo pipefail
         if [ "${_DEPLOY}" != "yes" ]; then exit 0; fi
 
-        meta=http://metadata.google.internal/computeMetadata/v1
         ok=yes
 
-        for pair in datn-api:open datn-ml:iam; do
-          service=$${pair%%:*}; access=$${pair##*:}
-
-          revision=$$(gcloud run services describe "$${service}" \
-            --region "${_REGION}" \
-            --format 'value(status.latestCreatedRevisionName)')
-          # Địa chỉ của tag `candidate`, không phải của service: địa chỉ
-          # service trỏ về bản đang phục vụ, hỏi nó thì cổng này luôn
-          # xanh và chẳng kiểm được gì.
-          url=$$(gcloud run services describe "$${service}" \
-            --region "${_REGION}" \
-            --flatten 'status.traffic[]' \
-            --filter 'status.traffic.tag=candidate' \
-            --format 'value(status.traffic.url)')
-          if [ -z "$${url}" ]; then
-            echo "   $${service}: không lấy được địa chỉ của tag candidate."
-            ok=no
-            continue
-          fi
-
-          auth=()
-          if [ "$${access}" = iam ]; then
-            token=$$(curl -s -H 'Metadata-Flavor: Google' \
-              "$${meta}/instance/service-accounts/default/identity?audience=$${url}")
-            auth=(-H "Authorization: Bearer $${token}")
-          fi
-
-          echo "── hỏi $${revision} tại $${url}/health"
-          healthy=no
-          for attempt in 1 2 3 4 5; do
-            code=$$(curl -s -o /tmp/body -w '%{http_code}' --max-time 30 \
-              "$${auth[@]}" "$${url}/health" || echo 000)
-            body=$$(cat /tmp/body 2>/dev/null || true)
-            echo "   lần $${attempt}: $${code} $${body}"
-            if [ "$${code}" = "200" ]; then healthy=yes; break; fi
-            sleep 10
-          done
-
-          if [ "$${healthy}" != yes ]; then
-            echo "   $${service}: revision mới KHÔNG trả lời được."
-            ok=no
-          fi
+        # ── datn-api: hỏi thật ──────────────────────────────────────
+        revision=$$(gcloud run services describe datn-api \
+          --region "${_REGION}" \
+          --format 'value(status.latestCreatedRevisionName)')
+        goc=$$(gcloud run services describe datn-api \
+          --region "${_REGION}" --format 'value(status.url)')
+        # Cloud Run đặt địa chỉ tag theo đúng một khuôn: tên tag, ba
+        # gạch nối, rồi phần còn lại của địa chỉ service.
+        url=$$(echo "$${goc}" | sed 's|https://|https://candidate---|')
+        echo "── hỏi $${revision} tại $${url}/health"
+        healthy=no
+        for attempt in 1 2 3 4 5; do
+          code=$$(curl -s -o /tmp/body -w '%{http_code}' --max-time 30 \
+            "$${url}/health" || echo 000)
+          echo "   lần $${attempt}: $${code} $$(cat /tmp/body 2>/dev/null || true)"
+          if [ "$${code}" = "200" ]; then healthy=yes; break; fi
+          sleep 10
         done
+        if [ "$${healthy}" != yes ]; then
+          echo "   datn-api: revision mới KHÔNG trả lời được."
+          ok=no
+        fi
+
+        # ── datn-ml: đọc điều kiện Ready ────────────────────────────
+        revision=$$(gcloud run services describe datn-ml \
+          --region "${_REGION}" \
+          --format 'value(status.latestCreatedRevisionName)')
+        echo "── xem $${revision} đã sẵn sàng chưa"
+        healthy=no
+        for attempt in 1 2 3 4 5; do
+          san_sang=$$(gcloud run revisions list --service datn-ml \
+            --region "${_REGION}" \
+            --filter "metadata.name=$${revision}" \
+            --format 'value(status.conditions[0].type,status.conditions[0].status)')
+          echo "   lần $${attempt}: $${san_sang}"
+          case "$${san_sang}" in
+            Ready*True) healthy=yes; break;;
+          esac
+          sleep 10
+        done
+        if [ "$${healthy}" != yes ]; then
+          echo "   datn-ml: revision mới chưa sẵn sàng."
+          ok=no
+        fi
 
         if [ "$${ok}" != yes ]; then
           echo
