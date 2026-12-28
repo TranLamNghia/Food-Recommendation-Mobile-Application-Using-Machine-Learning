@@ -8,6 +8,16 @@
 #     cd ..
 #     Copy-Item -Recurse -Force mobile/build/web deploy/admin/web
 #     gcloud run deploy datn-admin --source deploy/admin --region asia-southeast1
+#     python tools/check/check_admin_bundle.py --write
+#
+# Dòng cuối là bắt buộc, và phải chạy SAU khi deploy xong. Nó ghi commit
+# vừa được dựng vào `BUILT_FROM`, thứ mà job `admin` trong
+# `.github/workflows/test.yml` đọc để biết bundle trên Cloud Run đã cũ hay
+# chưa. Quên dòng đó thì lần kiểm sau báo cũ dù vừa deploy; quên deploy mà
+# vẫn chạy nó thì chốt chặn nói dối, nên thứ tự quan trọng.
+#
+# Đây là thứ thay cho việc đưa trang này vào CI/CD. Dựng Flutter web trong
+# Cloud Build cần SDK 3.47.2, mà ảnh Flutter công khai mới nhất là 3.44.0.
 #
 # Why Cloud Run and not a Cloud Storage bucket. A bucket would be simpler
 # and cheaper, but every bucket shares one hostname:
