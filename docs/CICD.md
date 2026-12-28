@@ -39,23 +39,71 @@ rơi từ chế độ LATEST sang **ghim cứng** vào một revision. Hai lần
 cho chúng về hưu, API vẫn chạy mã cũ, và không có thông báo nào. Mất một lúc
 mới nhận ra vì mọi lệnh đều báo thành công.
 
-Ba bước trong `cloudbuild.yaml` giờ làm việc đó, theo thứ tự:
+Bốn bước trong `cloudbuild.yaml` giờ làm việc đó, theo thứ tự:
 
-1. **`deploy-no-traffic`** — dựng revision mới, traffic vẫn ở revision cũ.
-   Bản mới hỏng thì chưa ai gặp.
-2. **`health-gate`** — gọi `GET /health` trên **URL riêng của revision mới**.
-   Năm lần, giãn 10 giây, vì một revision nguội cần thời gian khởi động. Hỏng
-   thì build dừng ở đây, và traffic không đi đâu cả.
-3. **`send-traffic`** — `--to-latest`, **không bao giờ** `--to-revisions`.
-   Dạng thứ hai chính là thứ đã ghim service lần trước.
+1. **`push-images`** — đẩy ảnh lên Artifact Registry. Phải có bước này:
+   khối `images:` của Cloud Build chỉ chạy **sau khi mọi bước xong**, nên
+   không có nó thì bước deploy báo `Image … not found`.
+2. **`deploy-no-traffic`** — dựng revision mới kèm `--tag candidate`,
+   traffic vẫn ở revision cũ. Bản mới hỏng thì chưa ai gặp.
+3. **`health-gate`** — xem bên dưới. Hỏng thì build dừng ở đây, và traffic
+   không đi đâu cả.
+4. **`send-traffic`** — `--to-latest --remove-tags candidate`, **không bao
+   giờ** `--to-revisions`. Dạng thứ hai chính là thứ đã ghim service lần
+   trước.
 
-`/health` chạm thật vào cơ sở dữ liệu qua EF. Đó là điểm mấu chốt: một
+### Vì sao phải gán tag
+
+Một revision Cloud Run **không có địa chỉ riêng**: `status.url` của nó
+rỗng. Còn địa chỉ của service thì trỏ về revision đang nhận traffic — tức
+bản cũ, nên hỏi nó thì cổng luôn xanh và chẳng kiểm được gì.
+
+`--tag candidate` sinh ra một địa chỉ gọi thẳng vào bản mới:
+
+    https://candidate---datn-api-7ewzqkmzhq-as.a.run.app
+
+Cloud Run đặt địa chỉ tag theo đúng một khuôn — tên tag, ba gạch nối, rồi
+phần còn lại của địa chỉ service — nên suy ra từ địa chỉ service là đủ.
+`run services describe` **không** nhận `--filter`, vì nó mô tả một tài
+nguyên chứ không liệt kê nhiều cái.
+
+### Hai service, hai cách hỏi
+
+**`datn-api`** cho gọi ẩn danh, nên cổng hỏi thật `GET /health` qua địa chỉ
+tag. Năm lần, giãn 10 giây, vì một revision nguội cần thời gian khởi động.
+
+Đường đó chạm thật vào cơ sở dữ liệu qua EF. Đó là điểm mấu chốt: một
 revision không nối được tới Cloud SQL vẫn phục vụ `/openapi/v1.json` với
-`200`, nên một liveness không chạm CSDL sẽ gật đầu cho đúng thứ cổng này sinh
-ra để chặn.
+`200`, nên một liveness không chạm CSDL sẽ gật đầu cho đúng thứ cổng này
+sinh ra để chặn.
 
-Nó **không** bắt được một cột thiếu ở bảng mà nó không chạm — một truy vấn
-không thể bao hết 25 bảng mà vẫn còn là liveness. Cổng lọc những hỏng hóc hay
+**`datn-ml`** đóng sau IAM và chỉ nhận lời gọi mang ID token. Máy chạy build
+**không cấp được token đó** — đã thử cả hai đường:
+
+- metadata server: `/instance/service-accounts/default/identity` không trả
+  token, vì máy build không phải máy ảo GCE;
+- `gcloud auth print-identity-token`: đáp thẳng *"No identity token can be
+  obtained from the current credentials"*.
+
+Nên với nó, cổng đọc điều kiện `Ready` của revision:
+
+```bash
+gcloud run revisions list --service datn-ml --region "$REGION" \
+  --filter "metadata.name=$revision" \
+  --format 'value(status.conditions[0].type,status.conditions[0].status)'
+```
+
+Yếu hơn một lời gọi thật — nó nói container khởi động và lắng nghe được,
+không nói gì về việc service trả lời đúng — nhưng nó bắt được đúng thứ hay
+hỏng nhất: ảnh không chạy nổi.
+
+> Đừng cấp `roles/run.invoker` cho service account của build để "sửa" chỗ
+> này. Đã thử: lỗi 401 vẫn y nguyên, vì gốc rễ là không có token chứ không
+> phải thiếu quyền. Thông điệp *"your client does not have permission"* của
+> Cloud Run dẫn người đọc đi sai hướng.
+
+Cổng **không** bắt được một cột thiếu ở bảng mà nó không chạm — một truy vấn
+không thể bao hết 25 bảng mà vẫn còn là liveness. Nó lọc những hỏng hóc hay
 gặp nhất, không phải mọi hỏng hóc.
 
 ## Di trú cơ sở dữ liệu vẫn là việc tay
