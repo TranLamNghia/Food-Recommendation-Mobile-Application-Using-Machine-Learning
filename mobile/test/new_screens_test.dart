@@ -100,15 +100,24 @@ void main() {
       expect(session.displayName, 'Nghĩa');
     });
 
-    test('signing out keeps what the account holds', () {
+    /// Signing out used to keep the profile, the plans and the diary, on
+    /// the grounds that they belong to the account. They do — but the
+    /// object holding them is shared with whoever signs in next, and that
+    /// person saw the previous account's plan, complete with ticks against
+    /// the dishes they had eaten, until the app was reloaded.
+    test('signing out forgets the person who was signed in', () {
       final session = _readySession();
-      session.signOut();
-      expect(session.isSignedIn, isFalse);
       expect(session.todayPlan, isNotNull);
+      expect(session.profile.weightKg, isNotNull);
 
-      // Logging in sends no name; the one on the account is kept.
-      session.signIn(email: 'nghia@example.com');
-      expect(session.displayName, 'Nghĩa');
+      session.signOut();
+
+      expect(session.isSignedIn, isFalse);
+      expect(session.todayPlan, isNull, reason: 'the plan went with them');
+      expect(session.profile.weightKg, isNull);
+      expect(session.profile.goal, isNull);
+      expect(session.diary, isEmpty);
+      expect(session.displayName, isNull);
     });
 
     test('a never-again dish stays out of every later plan', () {
@@ -469,8 +478,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(WelcomeScreen), findsOneWidget);
       expect(session.isSignedIn, isFalse);
-      // The profile stays with the account.
-      expect(session.todayPlan, isNotNull);
+      // And nothing of theirs is left for the next person to see.
+      expect(session.todayPlan, isNull);
+      expect(session.displayName, isNull);
     });
 
     testWidgets('account tab edits one answer and rebuilds the plan', (

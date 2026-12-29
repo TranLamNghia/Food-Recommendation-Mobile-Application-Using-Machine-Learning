@@ -659,12 +659,27 @@ class AppSession extends ChangeNotifier {
     );
   }
 
-  /// Leaves the account but keeps the profile, the plans and the diary: they
-  /// belong to the account, and logging back in finds them again.
+  /// Leaves the account and forgets everything about the person who was
+  /// signed in.
+  ///
+  /// It used to keep the profile, the plans and the diary, reasoning that
+  /// they belong to the account and logging back in would find them again.
+  /// That holds for the same person returning — and fails for anybody else.
+  /// Signing in as a second account showed the FIRST account's plan, ticks
+  /// against the dishes they had eaten and all, until the app was reloaded:
+  /// the new session's own plan only arrived later, and the screen drew what
+  /// was still in memory meanwhile.
+  ///
+  /// Keeping it bought little even in the good case. Online, [_enter] reads
+  /// the profile back from the server on the way in and the plan screen
+  /// fetches the day it shows, so the kept copy was replaced within a
+  /// second. Offline it is a demo with no accounts to tell apart.
   void signOut() {
     _isAdmin = false;
     _accountEmail = null;
+    _displayName = null;
     _onboardingCompletedAt = null;
+    _forgetTheUser();
     // The tokens go with the account, or the next request would still be
     // authenticated as the user who just signed out.
     _auth?.logOut();
@@ -727,8 +742,9 @@ class AppSession extends ChangeNotifier {
     final auth = _auth;
     if (auth == null) return false;
     await auth.changePassword(currentPassword: current, newPassword: next);
-    // Signed out locally too, keeping the data — it belongs to the account,
-    // and logging back in finds it, exactly as after [signOut].
+    // Signed out locally too: §7.1.7 revoked every refresh token, so this
+    // session is already dead on the server. [signOut] clears what was held
+    // about the user, and logging back in reads it from the server again.
     signOut();
     return true;
   }
@@ -870,6 +886,16 @@ class AppSession extends ChangeNotifier {
   /// Wipes the health profile and everything learned or recorded since, so
   /// the user can answer the questions again. The account itself stays.
   void reset() {
+    _forgetTheUser();
+    notifyListeners();
+  }
+
+  /// Drops everything in this object that belongs to one person.
+  ///
+  /// Shared by [reset] and [signOut], and that sharing is the point: the
+  /// list below is long, it grows whenever the app learns to remember one
+  /// more thing, and a second copy of it would fall behind the first.
+  void _forgetTheUser() {
     profile
       ..gender = null
       ..birthday = null
@@ -890,7 +916,7 @@ class AppSession extends ChangeNotifier {
     lovedIds.clear();
     neverAgainIds.clear();
     _markedDishes.clear();
-    notifyListeners();
+    _surveyDeck = null;
   }
 
   // ── Cold start ───────────────────────────────────────────────────
