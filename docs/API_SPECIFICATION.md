@@ -2960,8 +2960,21 @@ Khi chưa có mô hình nào hoạt động:
 | **Loại** | ⚙️ Internal |
 | **Method** | `POST /plan` |
 
-**Body:** `userId` · `planDate` · `excludeFoodIds` · `explorationRatio`
-(0 – 0.5, mặc định 0.3) · `seed` · `mealTypes`
+**Body:** `userId` · `planDate` · `excludeFoodIds` · `recentFoodIds` ·
+`explorationRatio` (0 – 0.5, mặc định 0.3) · `seed` · `mealTypes`
+
+> **`excludeFoodIds` là luật cứng, `recentFoodIds` là luật mềm.** Cái thứ
+> nhất là món người dùng đã ăn trong ngày đang dựng; dịch vụ tôn trọng nó
+> bằng mọi giá, kể cả phải bỏ trống một suất. Cái thứ hai là món mà 7 ngày
+> trước đó đã từng đề xuất, **xếp theo thứ tự phục vụ gần đây nhất trước** —
+> quy tắc tránh lặp của `docs/PLAN_VARIETY.md`. Khi tôn trọng nó sẽ làm một
+> vai món không còn đủ suất cho cả ngày, dịch vụ nhả lại những món ở cuối
+> danh sách, tức món phục vụ lâu nhất, cho tới khi vai đó đủ. Thứ tự vì vậy
+> mang nghĩa, và đó là lý do nó là một trường riêng chứ không phải thêm phần
+> tử vào `excludeFoodIds`.
+>
+> Bỏ trống `recentFoodIds` nghĩa là không áp quy tắc tránh lặp — đúng cách
+> dịch vụ chạy trước khi trường này tồn tại.
 
 **Response `200 OK`** — bốn bữa kèm từng món (`meals`), và bên cạnh đó là **hồ
 sơ của chính lần sinh này**: `targetCaloriesKcal` → `actualCaloriesKcal` ·
