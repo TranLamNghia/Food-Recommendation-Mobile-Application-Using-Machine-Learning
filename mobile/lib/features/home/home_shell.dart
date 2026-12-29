@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
+import '../../data/models/assistant_destination.dart';
 import '../../data/session.dart';
 import '../account/account_screen.dart';
 import '../assistant/voice_button.dart';
@@ -27,6 +28,47 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+
+  /// The session this shell is listening to, so the listener can be taken
+  /// off the right object in [dispose].
+  AppSession? _session;
+
+  /// Which tab each assistant destination lives on. Written here, next to
+  /// the tab list it indexes, because nothing else in the app knows that
+  /// the plan is tab 0.
+  static const _tabOf = {
+    AssistantScreen.plan: 0,
+    AssistantScreen.diary: 1,
+  };
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = SessionScope.of(context);
+    if (identical(session, _session)) return;
+    _session?.removeListener(_followAssistant);
+    _session = session..addListener(_followAssistant);
+  }
+
+  @override
+  void dispose() {
+    _session?.removeListener(_followAssistant);
+    super.dispose();
+  }
+
+  /// Mục E.2: the user pressed "Mở …" on an assistant answer, so bring the
+  /// tab it points at to the front.
+  ///
+  /// The destination is left in place rather than read here. The screen is
+  /// the one that has to act on the date and the dish, and it can only do
+  /// that once it is on screen — so it takes the value, and this does not.
+  void _followAssistant() {
+    final wanted = _session?.assistantScreen;
+    if (wanted == null) return;
+    final tab = _tabOf[wanted];
+    if (tab == null || tab == _index || !mounted) return;
+    setState(() => _index = tab);
+  }
 
   static const _tabs = [
     (icon: Icons.restaurant_menu_rounded, label: 'Thực đơn'),

@@ -22,6 +22,7 @@ import 'mock/mock_rules.dart';
 import 'models/diary_day.dart';
 import 'models/diary_entry.dart';
 import 'models/food.dart';
+import 'models/assistant_destination.dart';
 import 'models/candidate_count.dart';
 import 'models/food_adapters.dart';
 import 'models/food_brief.dart';
@@ -146,6 +147,39 @@ class AppSession extends ChangeNotifier {
     _selectedDay = _dateOnly(day);
     notifyListeners();
     if (plan == null) await loadPlan();
+  }
+
+  // ── Where the assistant's answer points ────────────────────────────────
+
+  /// Set when the user presses "Mở …" on an assistant answer, and cleared by
+  /// whichever screen acts on it.
+  ///
+  /// It lives here rather than in the sheet because by the time anybody acts
+  /// on it the sheet is gone: the button closes it, the shell switches tab,
+  /// and the screen that has to scroll is built after both. A value handed
+  /// across that gap needs somewhere to sit, and this is the object every
+  /// screen can already see.
+  ///
+  /// **Read once.** [takeAssistantDestination] returns it and clears it in
+  /// the same breath, so a tab switched back to a minute later does not jump
+  /// again to a dish nobody asked about any more.
+  AssistantDestination? _assistantDestination;
+
+  /// Which screen is being pointed at, for the shell to switch tab. Reading
+  /// this does **not** consume it.
+  AssistantScreen? get assistantScreen => _assistantDestination?.screen;
+
+  void goFromAssistant(AssistantDestination destination) {
+    _assistantDestination = destination;
+    notifyListeners();
+  }
+
+  /// The destination, if it is for [screen] — and it is spent by asking.
+  AssistantDestination? takeAssistantDestination(AssistantScreen screen) {
+    final waiting = _assistantDestination;
+    if (waiting == null || waiting.screen != screen) return null;
+    _assistantDestination = null;
+    return waiting;
   }
 
   // ONLINE: GET /meal-plans?date=… — §7.6.1, with `autoGenerate` left on, so

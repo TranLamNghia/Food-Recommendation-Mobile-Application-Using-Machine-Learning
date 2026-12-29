@@ -74,6 +74,39 @@ Liệt kê để bạn gạch bỏ hoặc kéo lên mục B.
 1. Đổi nút bấm ghi âm thành bong bóng chat cho phép kéo thả, nằm ngay ngắn ở 2 bên trái phải màn hình, không được nằm trên - dưới hay giữa màn hình. Response trả lời như tin nhắn zalo hay message, nằm ở bên cạnh bong bóng chat.
 2. Nếu có thể tôi muốn tính năng nâng cao cho phép chuyển sang giao diện tương ứng đã làm, chẳng hạn đánh giá sẽ qua đúng giao diện đánh giá đã thực hiện; đánh dấu đã ăn thì ở đúng mục thực đơn ngay món đã ăn; xem hạn mức ngày thì nhảy ngay tới thực đơn của họ; chi tiết món ăn thì mở ngay tới trang chi tiết
 
+### E.1 — tạm dừng
+
+Thiết kế bong bóng kéo thả **chưa chốt**. Cử chỉ kéo đụng độ với giữ-để-nói:
+cùng một ngón tay đè xuống rồi di chuyển hiện đang mang nghĩa "kéo lên để
+hủy", nên bong bóng kéo thả được sẽ làm một cử chỉ mang hai nghĩa. Nút ghi âm
+vẫn nằm giữa thanh điều hướng cho tới khi có thiết kế thay thế.
+
+### E.2 — đã làm
+
+Nối theo hướng **người dùng tự bấm**, không tự nhảy: sheet hiện câu nghe
+được, việc đã làm, rồi một nút dẫn đi. Lý do nằm ở đầu vào là giọng nói — một
+câu bị nghe sai mà tự nhảy màn thì người dùng bị kéo tới nơi họ không định
+tới, trước cả khi kịp đọc xem nó nghe thành gì.
+
+Backend không đổi một dòng nào: `intent`, `rating.foodId` và
+`recommendations.date` đã có sẵn trong câu trả lời của §7.12.
+
+| Việc | Đích | Trạng thái |
+|---|---|---|
+| `rate_food` | tab Nhật ký, đúng ngày, **cuộn tới và làm nổi** đúng dòng món | ✔ |
+| `get_recommendations` | tab Thực đơn, đúng ngày (thẻ hạn mức ngày nằm trên màn đó) | ✔ |
+| `get_recent_meals` | — | cố ý không nối: nó trả về một **khoảng** ngày, mà nhật ký mở đúng một ngày; chọn bừa một ngày trong khoảng là đoán hộ người dùng |
+| `mark_meal_eaten` | tab Thực đơn, đúng món | chờ function (mục B) |
+| `detail_food` | trang chi tiết món | chờ function (mục C) |
+
+Ngày của bữa vừa đánh giá chỉ tồn tại ở **bước xác nhận**: `rating` trong câu
+trả lời mang `foodId` nhưng không mang ngày, còn `confirmation` mang cả hai —
+nên sheet giữ lại nó qua lúc bấm nút.
+
+Mã: `data/models/assistant_destination.dart` (phép ánh xạ),
+`core/widgets/focus_flash.dart` (làm nổi), cộng chỗ nhận ở `home_shell.dart`,
+`diary_screen.dart`, `daily_plan_screen.dart`. 13 test.
+
 
 ---
 
