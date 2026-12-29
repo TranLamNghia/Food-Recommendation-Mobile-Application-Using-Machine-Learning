@@ -54,6 +54,31 @@ public interface IMealPlanRepository
         string uid, DateOnly day, CancellationToken ct);
 
     /// <summary>
+    /// Dishes this user's plans have already offered between two dates,
+    /// <b>most recently served first</b>.
+    /// </summary>
+    /// <remarks>
+    /// <para>Feeds the variety rule of <c>docs/PLAN_VARIETY.md</c>: a dish
+    /// offered in the last few days is not offered again. Measured before
+    /// the rule existed, a real account had been shown 52 different dishes
+    /// over 39 days out of a catalogue of 771 — the same breakfast six days
+    /// in seven — because every day was built from the same profile against
+    /// the same catalogue, and nothing remembered yesterday.</para>
+    ///
+    /// <para>Served, not eaten: §D.4 of that note. A dish the user skipped
+    /// would otherwise come back every single day, and being skipped is the
+    /// clearest sign they did not want it.</para>
+    ///
+    /// <para>The order carries meaning. When honouring the rule would leave
+    /// a dish role with too few choices, the ML service releases the dishes
+    /// served <i>longest ago</i> first, so the rotation wraps round rather
+    /// than the meal losing a serving — which is why this returns a sorted
+    /// list and not a set.</para>
+    /// </remarks>
+    Task<List<string>> RecentlyServedFoodIdsAsync(
+        string uid, DateOnly since, DateOnly until, CancellationToken ct);
+
+    /// <summary>
     /// The <c>ml_models</c> id of a version string, or <c>null</c> when the
     /// model was deactivated between the scoring and this query.
     /// </summary>

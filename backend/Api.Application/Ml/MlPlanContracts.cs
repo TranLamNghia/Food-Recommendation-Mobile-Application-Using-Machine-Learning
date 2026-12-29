@@ -35,7 +35,29 @@ public sealed record MlPlanRequest
     /// Foods not to use — what the user already ate today, so the plan does
     /// not repeat a dish they have had.
     /// </summary>
+    /// <remarks>
+    /// A <b>hard</b> rule: the service honours it whatever the cost, down
+    /// to leaving a serving out. It is about one day, and the catalogue is
+    /// never short of a dish by four or five exclusions.
+    /// </remarks>
     public IReadOnlyList<string> ExcludeFoodIds { get; init; } = [];
+
+    /// <summary>
+    /// Dishes offered over the last few days, <b>most recently served
+    /// first</b> — the variety rule of <c>docs/PLAN_VARIETY.md</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>A <b>soft</b> rule, and the order is why it is a separate
+    /// field rather than more entries in <see cref="ExcludeFoodIds"/>.
+    /// Where a dish role would be left with too few choices to fill the
+    /// day, the service puts back the dishes served longest ago — the ones
+    /// at the end of this list — until the role has enough again. So the
+    /// rotation closes rather than the meal losing a serving.</para>
+    ///
+    /// <para>Empty on an older client, and the service treats it as "no
+    /// variety rule", which is exactly how it behaved before.</para>
+    /// </remarks>
+    public IReadOnlyList<string> RecentFoodIds { get; init; } = [];
 
     /// <summary>
     /// The 70-30 mechanism's target share. <c>chk_expl_ratio</c> caps it at

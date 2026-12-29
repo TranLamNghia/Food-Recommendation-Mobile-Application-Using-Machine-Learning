@@ -259,18 +259,37 @@ class AppSession extends ChangeNotifier {
   DailyPlan? _buildIfAbsent(DateTime day) =>
       _plans[_dayKey(day)] ?? _build(day);
 
+  /// How many days back a dish counts as recently served.
+  ///
+  /// Seven, matching `MealPlanUseCases.VarietyWindowDays` on the server,
+  /// so the two modes of the same app do not disagree about what "lately"
+  /// means. The plan settles into a cycle of window + 1 days — measured in
+  /// `docs/PLAN_VARIETY.md` — so seven is what keeps a week from repeating.
+  static const varietyWindowDays = 7;
+
+  /// Dishes the days before [day] already offered, **most recently served
+  /// first** — the order `thinOutRecent` needs to release the oldest first.
+  ///
+  /// Plans not built yet are simply absent, which is the right answer: a
+  /// day nobody has looked at has offered nothing.
+  List<String> _recentlyServed(DateTime day) {
+    final seen = <String>[];
+    for (var back = 1; back <= varietyWindowDays; back++) {
+      final earlier = planOn(day.subtract(Duration(days: back)));
+      if (earlier == null) continue;
+      for (final item in earlier.allItems) {
+        if (!seen.contains(item.food.id)) seen.add(item.food.id);
+      }
+    }
+    return seen;
+  }
+
   DailyPlan? _build(DateTime day) {
     final energy = profile.energyTarget;
     final macro = profile.macroTarget;
     if (energy == null || macro == null) return null;
 
-    // Keep yesterday's dishes out so consecutive days differ. Without this
-    // the builder, fed the same profile and targets, returns the same
-    // top-scoring menu for every day of the week.
-    final previous = planOn(day.subtract(const Duration(days: 1)));
-    final avoid = {...?previous?.allItems.map((i) => i.food.id)};
-
-    return _plans[_dayKey(day)] = _builder(avoid: avoid).build(
+    return _plans[_dayKey(day)] = _builder(avoid: _recentlyServed(day)).build(
       date: day,
       targetKcal: energy,
       targetProtein: macro.protein,
@@ -1033,8 +1052,16 @@ class AppSession extends ChangeNotifier {
     final energy = profile.energyTarget;
     final macro = profile.macroTarget;
     if (energy == null || macro == null || slot == null) return;
-    final fresh = _builder(avoid: {for (final i in current.allItems) i.food.id})
-        .build(
+    // Today's own dishes come first, then the days before it: asking for a
+    // fresh lunch should avoid what is already on the plate today most of
+    // all, and what the week has already offered after that.
+    final fresh = _builder(
+      avoid: [
+        for (final i in current.allItems) i.food.id,
+        for (final id in _recentlyServed(day))
+          if (!current.allItems.any((i) => i.food.id == id)) id,
+      ],
+    ).build(
           date: day,
           targetKcal: energy,
           targetProtein: macro.protein,
@@ -1062,9 +1089,10 @@ class AppSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// [avoid] is a soft exclusion for variety: it is dropped when honouring
-  /// it would leave too few dishes to fill a day.
-  MenuBuilder _builder({Set<String> avoid = const {}}) {
+  /// [avoid] is a soft exclusion for variety, **most recently served
+  /// first**: see `thinOutRecent`, which drops as many as it can per dish
+  /// role and puts the oldest back rather than let a role run short.
+  MenuBuilder _builder({List<String> avoid = const []}) {
     // The F1 filter, which `MenuBuilder` requires of its caller in so many
     // words: "it has to run **first** and pass in an already-safe dish set".
     // Nothing used to do that. The declared conditions reached the
@@ -1088,15 +1116,13 @@ class AppSession extends ChangeNotifier {
       for (final f in safe)
         if (!neverAgainIds.contains(f.id)) f,
     ];
-    final varied = [
-      for (final f in allowed)
-        if (!avoid.contains(f.id)) f,
-    ];
-
-    return _builderFor(varied.length >= _minPoolForVariety ? varied : allowed);
+    // The whole-pool fallback this replaced was all-or-nothing: fewer than
+    // sixteen dishes left and the variety rule was dropped for the entire
+    // day, every role at once. `thinOutRecent` gives it up one role at a
+    // time, and only as far as that role actually needs — a thin drinks
+    // list no longer costs the main dishes their variety.
+    return _builderFor(thinOutRecent(allowed, avoid));
   }
-
-  static const _minPoolForVariety = 16;
 
   MenuBuilder _builderFor(List<Food> pool) => MenuBuilder(
     candidates: pool,

@@ -726,6 +726,50 @@ public class MlClientTests
         Assert.False(result.Failure.IsDegradable);
     }
 
+    /// <summary>
+    /// The variety rule of <c>docs/PLAN_VARIETY.md</c> lives or dies on
+    /// this list reaching the service <b>in order</b>.
+    /// </summary>
+    /// <remarks>
+    /// Most recently served first, because the service releases the oldest
+    /// first when a dish role runs short. Serialised into a JSON array,
+    /// which preserves order — but the field is new, so the order is worth
+    /// a test rather than an assumption.
+    /// </remarks>
+    [Fact]
+    public async Task Recently_served_dishes_travel_newest_first()
+    {
+        var handler = new StubHandler(HttpStatusCode.ServiceUnavailable, "{}");
+
+        await Build(handler).PlanAsync(new MlPlanRequest
+        {
+            UserId = "00000001-0000-4000-8000-000000000000",
+            RecentFoodIds = ["yesterday", "two-days-ago", "last-week"],
+        });
+
+        Assert.Contains(
+            "\"recentFoodIds\":[\"yesterday\",\"two-days-ago\",\"last-week\"]",
+            handler.LastBody);
+    }
+
+    /// <summary>
+    /// An empty list, not an absent field: the service reads it as "no
+    /// variety rule", and that has to be a decision this side sent rather
+    /// than a default the other side happens to hold.
+    /// </summary>
+    [Fact]
+    public async Task No_recent_dishes_still_sends_the_field()
+    {
+        var handler = new StubHandler(HttpStatusCode.ServiceUnavailable, "{}");
+
+        await Build(handler).PlanAsync(new MlPlanRequest
+        {
+            UserId = "00000001-0000-4000-8000-000000000000",
+        });
+
+        Assert.Contains("\"recentFoodIds\":[]", handler.LastBody);
+    }
+
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.3)]

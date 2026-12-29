@@ -54,6 +54,84 @@ List<String> mealRolesOf(MealType meal) {
   return [...shape.required, ...shape.optional];
 }
 
+/// How many servings of [role] a full day can ask for.
+///
+/// Required and optional both counted: the optional ones are what the
+/// top-up phase reaches for, and a role thinned to the bare required count
+/// would leave that phase nothing.
+int servingsNeededForRole(String role) => _mealStructure.values.fold(
+  0,
+  (total, shape) =>
+      total +
+      shape.required.where((r) => r == role).length +
+      shape.optional.where((r) => r == role).length,
+);
+
+/// How many dishes of a role must stay available, whatever the variety rule
+/// would like.
+///
+/// Exactly what a full day can ask for — the point at which the role has
+/// **run out**, not the point at which it gets thin. With two `Món rau`
+/// dishes offline and one needed a day, a higher floor meant neither could
+/// ever be held back and the same vegetable turned up every day; at this
+/// one they alternate. See `_floor_for` in `ml/steps/plan.py`, which this
+/// mirrors.
+int varietyFloorForRole(String role) =>
+    math.max(1, servingsNeededForRole(role));
+
+/// Drops recently served dishes, but never to the point of starving a role.
+///
+/// The variety rule of `docs/PLAN_VARIETY.md`, and the mirror of
+/// `thin_out_recent` in `ml/steps/plan.py`. Without it the builder, given
+/// the same profile and the same catalogue, returns the same top-scoring
+/// menu every day: the pick is an argmax, and nothing else remembers
+/// yesterday.
+///
+/// [recentFoodIds] is ordered **most recently served first**, and that
+/// order is the mechanism. Per role, as many as possible are dropped from
+/// the front; once the role is down to [varietyFloorForRole] the rest — the
+/// dishes served longest ago — are put back, so the rotation closes on
+/// itself instead of a meal losing a serving.
+///
+/// Per role and not over the catalogue as a whole: thirty spare main dishes
+/// cannot fill a drinks slot.
+///
+/// A top-level function rather than anything inside [MenuBuilder]. Step 4
+/// is held in parity with its Python twin by `tools/check/check_step4_parity.py`,
+/// comparing number against number; thinning the pool before the builder
+/// sees it leaves every one of those numbers where it was.
+List<Food> thinOutRecent(List<Food> candidates, List<String> recentFoodIds) {
+  if (recentFoodIds.isEmpty) return candidates;
+
+  final rank = {
+    for (var i = 0; i < recentFoodIds.length; i++) recentFoodIds[i]: i,
+  };
+
+  final byRole = <String, List<Food>>{};
+  for (final food in candidates) {
+    byRole.putIfAbsent(food.dishRole, () => []).add(food);
+  }
+
+  final drop = <String>{};
+  for (final entry in byRole.entries) {
+    final recentHere = [
+      for (final f in entry.value)
+        if (rank.containsKey(f.id)) f.id,
+    ]..sort((a, b) => rank[a]!.compareTo(rank[b]!));
+    if (recentHere.isEmpty) continue;
+    final room = math.max(
+      0,
+      entry.value.length - varietyFloorForRole(entry.key),
+    );
+    drop.addAll(recentHere.take(room));
+  }
+
+  return [
+    for (final f in candidates)
+      if (!drop.contains(f.id)) f,
+  ];
+}
+
 /// One serving to fill, identified by its meal and its dish role.
 typedef _Slot = ({MealType meal, String role, bool explore});
 

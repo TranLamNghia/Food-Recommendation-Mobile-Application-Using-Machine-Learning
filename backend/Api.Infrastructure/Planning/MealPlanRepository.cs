@@ -53,6 +53,27 @@ public sealed class MealPlanRepository(AppDbContext db) : IMealPlanRepository
             .Distinct()
             .ToListAsync(ct);
 
+    // Grouped rather than `Distinct()`: a dish offered on three of the five
+    // days has to appear once, and at the position of its LATEST showing.
+    // `Distinct()` would collapse the duplicates but says nothing about
+    // which row survives, and the order is the whole point — the service at
+    // the other end releases the oldest first.
+    public async Task<List<string>> RecentlyServedFoodIdsAsync(
+        string uid, DateOnly since, DateOnly until, CancellationToken ct)
+        // `since`/`until` and not `from`/`to`: `from` is the query syntax's
+        // own keyword, and a parameter of that name turns the comparison
+        // below into a parse error.
+        => await (
+            from item in db.MealPlanItems
+            join plan in db.MealPlans on item.MealPlanId equals plan.Id
+            where plan.UserId == uid
+                  && plan.PlanDate >= since
+                  && plan.PlanDate <= until
+            group plan.PlanDate by item.FoodId into byFood
+            orderby byFood.Max() descending
+            select byFood.Key
+        ).ToListAsync(ct);
+
     public Task<uint?> ModelIdOfVersionAsync(
         string version, CancellationToken ct)
         => db.MlModels

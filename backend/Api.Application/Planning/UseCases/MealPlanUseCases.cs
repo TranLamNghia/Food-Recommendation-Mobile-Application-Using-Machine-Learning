@@ -28,6 +28,28 @@ public sealed class PlanBuilder(
     public const double DefaultExplorationRatio = 0.30;
 
     /// <summary>
+    /// How many days back a dish counts as recently served, for the variety
+    /// rule of <c>docs/PLAN_VARIETY.md</c>.
+    /// </summary>
+    /// <remarks>
+    /// Seven. Five was tried first and measured over 21 days: the rule
+    /// held perfectly — no dish twice inside the window, not once in 191
+    /// servings — but 53 of the 91 gaps between two showings of a dish were
+    /// exactly six days. A dish comes back the first day it is allowed to,
+    /// because the pick is still an argmax once the recent ones are out, so
+    /// the plan settles into a cycle of <b>window + 1</b> days. At five that
+    /// cycle was visible: six distinct snacks across three weeks.
+    ///
+    /// <para>Seven makes it an eight-day cycle, which no week repeats.</para>
+    ///
+    /// <para>Nothing in a full catalogue runs short at seven — the thinnest
+    /// role, <c>drink</c>, has 54 dishes against at most seven exclusions.
+    /// The release-the-oldest valve exists for the user whose allergies cut
+    /// their safe catalogue down to a handful.</para>
+    /// </remarks>
+    public const int VarietyWindowDays = 7;
+
+    /// <summary>
     /// How far the two sides may disagree about a day's energy before it is
     /// an error rather than rounding.
     /// </summary>
@@ -50,12 +72,25 @@ public sealed class PlanBuilder(
             ? eaten
             : eaten.Concat(alsoExclude).Distinct().ToList();
 
+        // And what the last few days already offered — the variety rule of
+        // `docs/PLAN_VARIETY.md`. Soft, and sent separately from `exclude`
+        // because its ORDER is what lets the service release the oldest
+        // dishes first when a role runs short.
+        //
+        // The window ends the day BEFORE the one being built: a rebuild of
+        // today must not treat today's own dishes as a reason to avoid
+        // them, or asking for a fresh breakfast twice would walk down the
+        // ranking a serving at a time.
+        var recent = await plans.RecentlyServedFoodIdsAsync(
+            uid, day.AddDays(-VarietyWindowDays), day.AddDays(-1), ct);
+
         var answer = await ml.PlanAsync(
             new MlPlanRequest
             {
                 UserId = uid,
                 PlanDate = day.ToString("yyyy-MM-dd"),
                 ExcludeFoodIds = exclude,
+                RecentFoodIds = recent,
                 ExplorationRatio = explorationRatio,
                 MealTypes = mealTypes,
             },
