@@ -41,12 +41,22 @@ public sealed record AssistantCall(string Name, JsonElement Args);
 /// "Yes, I ate that, and it gets this many stars" — everything the user
 /// agrees to by confirming, and who they are.
 /// </summary>
+/// <param name="Date">
+/// The day of the sitting being agreed to — the one the question named
+/// out loud ("bạn đã ăn món này trong bữa sáng ngày 23/12 chưa?"), so the
+/// answer that comes back can say which diary page the rating landed on.
+///
+/// <para>Optional, and last, so a token signed by an earlier build still
+/// reads: a missing member comes back as <c>null</c>, which the client
+/// already handles, rather than as 01/01/0001, which it would believe.</para>
+/// </param>
 public sealed record EatenRatingConfirmation(
     string UserId,
     string RequestId,
     string PlanItemId,
     string FoodId,
-    int Rating);
+    int Rating,
+    DateOnly? Date = null);
 
 /// <summary>
 /// What the assistant was in the middle of asking about.

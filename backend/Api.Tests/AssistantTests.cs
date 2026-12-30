@@ -130,6 +130,71 @@ public class AssistantTests
     /// <summary>A rating with the dish named but no stars.</summary>
     private const string OnlyRef = "{\"meal_refs\":[\"m1\"]}";
 
+    // ── What the answer points at ────────────────────────────────────────
+
+    /// <summary>
+    /// A finished rating offers "Mở nhật ký", and the diary opens one day at
+    /// a time — so the answer has to say which day, and it is the day of the
+    /// SITTING, not the day the stars were written: "tối qua ăn phở ngon,
+    /// bốn sao" is stored today and belongs to yesterday.
+    ///
+    /// <para>This is the path most sentences take, and the one that was
+    /// broken: a dish already in the diary is rated in a single step, with
+    /// no confirmation at all, and until this field the day reached the
+    /// client only inside a confirmation.</para>
+    /// </summary>
+    [Fact]
+    public async Task A_rating_says_which_day_the_dish_was_eaten()
+    {
+        var ate = Today.AddDays(-2);
+        var w = new World().Eaten("pho-bo", "Phở bò", ate);
+
+        var got = await w.Say(Request, Rate(4, "m1"));
+
+        Assert.Equal(AssistantStatus.Completed, got.Status);
+        Assert.Null(got.Confirmation);
+        Assert.Equal(ate, got.Rating!.Date);
+    }
+
+    /// <summary>
+    /// The confirmed path reports the same day the question named out loud
+    /// — "bạn đã ăn món này trong bữa trưa hôm nay chưa?" — which is the day
+    /// the diary line was written for.
+    /// </summary>
+    [Fact]
+    public async Task A_confirmed_rating_says_the_day_it_asked_about()
+    {
+        var w = new World().Planned("com-tam", "Cơm tấm sườn", "item-2");
+        var asked = await w.Say(Request, Rate(5, "m1"));
+
+        var done = await w.Confirm(asked.Confirmation!.Token);
+
+        Assert.Equal(asked.Confirmation!.Date, done.Value!.Rating!.Date);
+        Assert.Equal(Today, done.Value!.Rating!.Date);
+    }
+
+    /// <summary>
+    /// A repeated request carries no day, on purpose: it is answered from
+    /// the stored rating row, which knows the dish and not the sitting, and
+    /// before the week of meals has been read. Filling it in would put a
+    /// diary query on every retry for the sake of a shortcut button — and
+    /// the retry that really happens, the one right after confirming, is
+    /// covered by the client, which still holds the confirmation it showed.
+    /// </summary>
+    [Fact]
+    public async Task A_repeated_rating_carries_no_day()
+    {
+        var w = new World().Eaten("pho-bo", "Phở bò", Today.AddDays(-1));
+
+        var first = await w.Say(Request, Rate(4, "m1"));
+        var again = await w.Say(Request, Rate(4, "m1"));
+
+        Assert.Equal(Today.AddDays(-1), first.Rating!.Date);
+        Assert.True(again.Replayed);
+        Assert.Null(again.Rating!.Date);
+        Assert.Single(w.Ratings);
+    }
+
     // ── Answering the assistant's own question ───────────────────────────
 
     /// <summary>
@@ -678,13 +743,13 @@ public class AssistantTests
         private readonly List<Feedbacks> _pending = [];
         private IReadOnlyList<AssistantCall> _next = [];
 
-        public World Eaten(string id, string name)
+        public World Eaten(string id, string name, DateOnly? on = null)
         {
             _names[id] = name;
             Diary.Add(new FoodDiary
             {
-                Id = "line-" + id, UserId = Uid, FoodId = id, AteOn = Today,
-                MealType = "breakfast",
+                Id = "line-" + id, UserId = Uid, FoodId = id,
+                AteOn = on ?? Today, MealType = "breakfast",
             });
             return this;
         }
@@ -842,21 +907,25 @@ public class AssistantTests
 
         private object? View(string method, object?[] a) => method switch
         {
+            // Grouped by the day the dish was eaten, like the real reader:
+            // a diary that put every line on today would hide a rating that
+            // reports the wrong day, which is exactly what is being checked.
             nameof(IDiaryViewReader.RangeAsync) => Task.FromResult(
                 new FoodDiaryResponse
                 {
-                    Days =
-                    [
-                        new DiaryDayDto
+                    Days = Diary
+                        .GroupBy(d => d.AteOn)
+                        .OrderByDescending(g => g.Key)
+                        .Select(g => new DiaryDayDto
                         {
-                            Date = Today,
-                            Entries = Diary.Select(d => new DiaryEntryDto
+                            Date = g.Key,
+                            Entries = g.Select(d => new DiaryEntryDto
                             {
                                 Id = d.Id, Food = Brief(d.FoodId),
                                 MealType = d.MealType,
                             }).ToList(),
-                        },
-                    ],
+                        })
+                        .ToList(),
                 }),
             _ => throw new NotSupportedException(method),
         };

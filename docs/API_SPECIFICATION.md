@@ -2676,6 +2676,23 @@ tối đa 500 ký tự.
 `message` luôn hiện được cho người dùng. `replayed: true` nghĩa là yêu cầu này
 đã được thực hiện từ trước và đây là kết quả cũ.
 
+**`rating` — một đánh giá đã ghi**
+
+```json
+{ "id": "…", "foodId": "…", "foodName": "Phở bò tái",
+  "rating": 4,
+  "date": "2026-12-22",
+  "createdAt": "2026-12-23T06:00:12Z" }
+```
+
+`date` là **ngày của bữa** được đánh giá, còn `createdAt` là lúc chấm sao.
+Hai thứ khác nhau: "tối qua ăn phở ngon, bốn sao" ghi hôm nay nhưng thuộc về
+hôm qua. App cần `date` để mở đúng trang nhật ký — nhật ký mở một ngày một
+lúc.
+
+`date` là `null` **chỉ khi** `replayed: true`: câu trả lời đó đọc từ dòng đánh
+giá đã lưu, mà dòng đó biết món chứ không biết bữa.
+
 **Status codes:** `200` · `400` · `401` · `403` · `404` · `409` · `422` · `429` · `503`
 
 Lỗi của use case bên dưới được giữ nguyên, ví dụ `409 FEEDBACK_NOT_ALLOWED`

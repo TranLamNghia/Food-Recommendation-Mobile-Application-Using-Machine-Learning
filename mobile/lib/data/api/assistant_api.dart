@@ -17,6 +17,7 @@ class AssistantReply {
     this.contextToken,
     this.intent,
     this.ratedFoodId,
+    this.ratedOn,
     this.planDate,
   });
 
@@ -35,6 +36,10 @@ class AssistantReply {
       contextToken: json['contextToken'] as String?,
       intent: json['intent'] as String?,
       ratedFoodId: rating?['foodId'] as String?,
+      ratedOn: switch (rating?['date']) {
+        final String d => DateTime.parse(d),
+        _ => null,
+      },
       planDate: switch (plan?['date']) {
         final String d => DateTime.parse(d),
         _ => null,
@@ -79,6 +84,16 @@ class AssistantReply {
   /// The dish a stored rating is about. `null` unless one was stored.
   final String? ratedFoodId;
 
+  /// The day of the sitting a stored rating is about — the day the dish was
+  /// eaten, not the day it was rated. "Tối qua ăn phở ngon" is rated today
+  /// and belongs to yesterday.
+  ///
+  /// `null` unless a rating was stored, and also `null` on a replayed answer:
+  /// the server reads that one off the stored row, which knows the dish and
+  /// not the sitting. The sheet keeps [AssistantConfirmation.date] for that
+  /// case.
+  final DateTime? ratedOn;
+
   /// The day a returned plan is for. `null` unless one was returned.
   final DateTime? planDate;
 }
@@ -106,11 +121,9 @@ class AssistantConfirmation {
 
   /// The dish about to be rated.
   ///
-  /// Kept because the answer that comes back after confirming says which
-  /// dish was rated but **not which day it was eaten**, and the diary opens
-  /// one day at a time. So the pair needed to point at the rated line —
-  /// [date] and [foodId] — only ever exists here, before the button is
-  /// pressed.
+  /// Kept as the fallback for [AssistantReply.ratedFoodId], which is set on
+  /// every stored rating and so covers this already — unlike [date], whose
+  /// fallback job is real: a **replayed** answer carries no day.
   final String? foodId;
 }
 

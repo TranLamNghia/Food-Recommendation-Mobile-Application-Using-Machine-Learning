@@ -53,10 +53,9 @@ class AssistantDestination {
   /// không trỏ về đâu cả.
   ///
   /// [intent] là tên function backend đã chọn. [ratedOn] và [ratedFoodId]
-  /// đến từ bước xác nhận chứ không từ câu trả lời cuối: `rating` trong
-  /// response mang `foodId` nhưng **không** mang ngày của bữa, còn
-  /// `confirmation` thì mang cả hai — nên người gọi giữ lại chúng qua bước
-  /// bấm nút xác nhận.
+  /// là ngày của bữa và món của một đánh giá đã ghi — cả hai đều nằm
+  /// trong `rating` của câu trả lời. Chỉ câu trả lời **phát lại** là thiếu
+  /// ngày, và người gọi bù bằng ngày của bước xác nhận nếu có.
   static AssistantDestination? of({
     required String? intent,
     DateTime? planDate,

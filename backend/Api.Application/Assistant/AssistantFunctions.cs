@@ -287,7 +287,8 @@ public sealed class AssistantFunctions(
         {
             return AskIfEaten(uid, requestId, dish, itemId, (int)stars);
         }
-        return await StoreAsync(uid, requestId, dish.FoodId, (int)stars, ct);
+        return await StoreAsync(
+            uid, requestId, dish.FoodId, (int)stars, dish.Date, ct);
     }
 
     /// <summary>
@@ -299,7 +300,7 @@ public sealed class AssistantFunctions(
         int stars)
     {
         var (token, expiresAt) = tokens.Issue(new EatenRatingConfirmation(
-            uid, requestId, itemId, dish.FoodId, stars));
+            uid, requestId, itemId, dish.FoodId, stars, dish.Date));
         return new TextCommandResponse
         {
             RequestId = requestId,
@@ -373,12 +374,19 @@ public sealed class AssistantFunctions(
             new UpdateItemStatusRequest { Status = MealItemStatus.Eaten }, ct);
         if (eaten.Error is { } error) return error;
 
-        return await StoreAsync(uid, what.RequestId, what.FoodId, what.Rating, ct);
+        return await StoreAsync(
+            uid, what.RequestId, what.FoodId, what.Rating, what.Date, ct);
     }
 
+    /// <param name="on">
+    /// The day of the sitting, for the answer to carry back — see
+    /// <see cref="AssistantRatingDto.Date"/>. Not read by the write: which
+    /// day a dish was eaten is the diary's business, and a rating is about
+    /// the dish.
+    /// </param>
     private async Task<UseCaseResult<TextCommandResponse>> StoreAsync(
         string uid, string requestId, string foodId, int stars,
-        CancellationToken ct)
+        DateOnly? on, CancellationToken ct)
     {
         UseCaseResult<FeedbackResponse> result;
         try
@@ -409,6 +417,7 @@ public sealed class AssistantFunctions(
             FoodId = stored.FoodId,
             FoodName = stored.FoodName,
             Rating = stored.Rating,
+            Date = on,
             CreatedAt = stored.CreatedAt,
         });
     }
@@ -426,6 +435,13 @@ public sealed class AssistantFunctions(
             return null;
         }
         var food = await ratings.FoodBriefAsync(stored.FoodId, ct);
+
+        // No `Date`: the stored row says which dish and how many stars,
+        // never which sitting, and this answer is given before the week of
+        // meals is read — reading it here would put a diary query on every
+        // retry to fill in a shortcut button. The client keeps the day from
+        // the confirmation it was shown, which covers the retry that
+        // actually happens: the one right after confirming.
         return Rated(requestId, replayed: true, new AssistantRatingDto
         {
             Id = stored.Id,
