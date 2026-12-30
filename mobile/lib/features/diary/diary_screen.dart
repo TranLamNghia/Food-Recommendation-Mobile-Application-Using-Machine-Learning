@@ -6,7 +6,9 @@ import '../../core/widgets/dish_image.dart';
 
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/focus_flash.dart';
 import '../../data/api/failure.dart';
+import '../../data/models/assistant_destination.dart';
 import '../../data/models/diary_day.dart';
 import '../../data/models/diary_entry.dart';
 import '../../data/models/food.dart';
@@ -55,12 +57,103 @@ class _DiaryScreenState extends State<DiaryScreen> {
 
   bool get _isToday => _same(_day, _today());
 
+  /// The dish the assistant pointed at, while it is still being shown as
+  /// pointed at. `null` the rest of the time.
+  String? _focusFoodId;
+
+  /// Attached to whichever row carries [_focusFoodId], so there is something
+  /// to scroll to. One key for the whole screen: only one row is ever the
+  /// focused one.
+  final _focusKey = GlobalKey();
+
+  AppSession? _session;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final session = SessionScope.of(context);
+    if (!identical(session, _session)) {
+      _session?.removeListener(_onSessionChanged);
+      _session = session..addListener(_onSessionChanged);
+    }
     if (_started) return;
     _started = true;
     _load();
+  }
+
+  @override
+  void dispose() {
+    _session?.removeListener(_onSessionChanged);
+    super.dispose();
+  }
+
+  void _onSessionChanged() {
+    _askAgainIfTheDayChanged();
+    _followAssistant();
+  }
+
+  /// Re-ask §7.7.5 when the day's lines are no longer the ones its answer
+  /// was computed from.
+  ///
+  /// The intake card prefers the server's figure over anything this side can
+  /// add up, and for good reasons — see `_ConsumedCard`. But preferring it
+  /// also means that a figure fetched before breakfast was marked eaten goes
+  /// on being shown after it was: the lines below the card update on their
+  /// own, because they are read straight from the session, while the card
+  /// kept saying **Đã nạp 0 kcal** above two dishes worth 572 of them. The
+  /// refresh button fixed it, which is what gave the bug away: nothing else
+  /// ever asked again.
+  ///
+  /// [_summary] is dropped the moment the lines change rather than held
+  /// until the new answer lands, so the card falls back to the local sum and
+  /// is right immediately instead of a round trip later. Same reasoning as
+  /// [_goTo], and the same reason this screen has a refresh button at all.
+  void _askAgainIfTheDayChanged() {
+    final session = _session;
+    if (session == null || !mounted) return;
+    final lines = _linesOf(session, _day);
+    // Also true while the first request is still in flight, which is what
+    // stops a burst of notifications becoming a burst of requests.
+    if (lines == _summaryAsked) return;
+    setState(() => _summary = null);
+    _loadSummary(_day);
+  }
+
+  /// The day's lines, as a value that changes when any of them does: a line
+  /// added, removed, re-portioned or edited. Enough to decide whether the
+  /// figure held for this day is still about this day.
+  static String _linesOf(AppSession session, DateTime day) => [
+    for (final e in session.entriesOn(day)) '${e.id}:${e.kcal}',
+  ].join('|');
+
+  /// Mục E.2: open the day the assistant was talking about, and point at the
+  /// dish on it.
+  ///
+  /// Taking the destination spends it, so this does nothing on the next
+  /// notification — and the session notifies often.
+  Future<void> _followAssistant() async {
+    final go = _session?.takeAssistantDestination(AssistantScreen.diary);
+    if (go == null) return;
+
+    if (!_same(go.date, _day)) await _goTo(go.date);
+    if (!mounted) return;
+    setState(() => _focusFoodId = go.foodId);
+    if (go.foodId == null) return;
+
+    // After the frame, because the row with [_focusKey] on it does not
+    // exist until the day it belongs to has been drawn.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final target = _focusKey.currentContext;
+      if (target == null || !mounted) return;
+      await Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOut,
+        // Not 0: the week strip and the intake card are pinned above
+        // nothing, so a row brought to the very top sits under the header.
+        alignment: 0.25,
+      );
+    });
   }
 
   /// Reloads the day from the server, bypassing anything already held.
@@ -118,6 +211,12 @@ class _DiaryScreenState extends State<DiaryScreen> {
   /// the whole of the offline mode's answer.
   DaySummary? _summary;
 
+  /// The day's lines as they stood when [_summary] was last asked for —
+  /// set before the request goes out, not after it lands, so a second
+  /// notification arriving mid-flight does not send a second request.
+  /// `null` means nothing has been asked for the day on screen.
+  String? _summaryAsked;
+
   Future<void> _goTo(DateTime day) async {
     final target = DateTime(day.year, day.month, day.day);
     if (target.isAfter(_today())) return;
@@ -126,6 +225,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
       // Dropped at once: keeping the previous day's figures while the new
       // ones arrive would show yesterday's intake under today's heading.
       _summary = null;
+      _summaryAsked = null;
     });
     try {
       await SessionScope.of(context).ensureDiaryCovers(target);
@@ -141,11 +241,19 @@ class _DiaryScreenState extends State<DiaryScreen> {
   /// would suggest otherwise.
   Future<void> _loadSummary(DateTime day) async {
     final session = SessionScope.of(context);
+    // Stamped here, before the await, so the lines this answer will be about
+    // are the ones recorded as asked for.
+    final asked = _linesOf(session, day);
+    _summaryAsked = asked;
     try {
       final loaded = await session.daySummary(date: day);
       if (!mounted || !_isSameDay(day, _day)) return;
       setState(() => _summary = loaded);
     } on ApiFailure {
+      // The stamp stays: a failed ask is still an ask, and retrying it on
+      // every notification would hammer a server that just said no. The card
+      // falls back to the local sum, and the next change to the day asks
+      // again on its own.
       if (mounted) setState(() => _summary = null);
     }
   }
@@ -218,6 +326,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
                     session: session,
                     type: type,
                     entries: entries.where((e) => e.meal == type).toList(),
+                    focusFoodId: _focusFoodId,
+                    focusKey: _focusKey,
                   ),
                 ),
             // Room for the button floating over the last row.
@@ -755,11 +865,20 @@ class _MealGroup extends StatelessWidget {
     required this.session,
     required this.type,
     required this.entries,
+    this.focusFoodId,
+    this.focusKey,
   });
 
   final AppSession session;
   final MealType type;
   final List<DiaryEntry> entries;
+
+  /// The dish the assistant pointed at, if it is in this meal.
+  final String? focusFoodId;
+
+  /// Hung on that dish's row so the screen can scroll to it. The same key
+  /// comes to every meal group — only the group holding the dish uses it.
+  final Key? focusKey;
 
   @override
   Widget build(BuildContext context) {
@@ -773,12 +892,24 @@ class _MealGroup extends StatelessWidget {
           Text(type.label, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
           for (final entry in entries)
-            _DiaryTile(
-              entry: entry,
-              onRate: (stars) => _rate(context, session, entry, stars),
-              onUndo: () => _undo(context, session, entry),
-              onEdit: () => _edit(context, session, entry),
-            ),
+            if (focusFoodId != null && entry.food.id == focusFoodId)
+              FocusFlash(
+                key: focusKey,
+                lit: true,
+                child: _DiaryTile(
+                  entry: entry,
+                  onRate: (stars) => _rate(context, session, entry, stars),
+                  onUndo: () => _undo(context, session, entry),
+                  onEdit: () => _edit(context, session, entry),
+                ),
+              )
+            else
+              _DiaryTile(
+                entry: entry,
+                onRate: (stars) => _rate(context, session, entry, stars),
+                onUndo: () => _undo(context, session, entry),
+                onEdit: () => _edit(context, session, entry),
+              ),
         ],
       ),
     );

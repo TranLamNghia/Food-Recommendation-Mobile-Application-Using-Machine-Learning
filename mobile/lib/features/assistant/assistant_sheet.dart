@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/api/assistant_api.dart';
 import '../../data/api/failure.dart';
+import '../../data/models/assistant_destination.dart';
 import '../../data/session.dart';
 
 /// Sends one recording and shows what came of it.
@@ -48,6 +49,14 @@ class _AssistantSheetState extends State<_AssistantSheet> {
   ApiFailure? _failure;
   bool _started = false;
 
+  /// The confirmation that was on screen before the user pressed the button.
+  ///
+  /// Kept because the answer that comes back after confirming no longer says
+  /// which day the rated dish was eaten — only the confirmation did, and by
+  /// then it has been replaced. Without this, "Mở nhật ký" would know the
+  /// dish but not which day to open.
+  AssistantConfirmation? _asked;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -65,10 +74,32 @@ class _AssistantSheetState extends State<_AssistantSheet> {
     });
     try {
       final reply = await step();
-      if (mounted) setState(() => _reply = reply);
+      if (mounted) {
+        setState(() {
+          _reply = reply;
+          _asked = reply.confirmation ?? _asked;
+        });
+      }
     } on ApiFailure catch (failure) {
       if (mounted) setState(() => _failure = failure);
     }
+  }
+
+  /// Where this answer points, or `null` when it points nowhere.
+  ///
+  /// Only for an answer that is **finished**: while a confirmation is still
+  /// on screen nothing has been written, so there is nothing to go and look
+  /// at yet.
+  AssistantDestination? get _destination {
+    final reply = _reply;
+    if (reply == null || reply.status != AssistantReply.completed) return null;
+    if (reply.confirmation != null) return null;
+    return AssistantDestination.of(
+      intent: reply.intent,
+      planDate: reply.planDate,
+      ratedOn: _asked?.date,
+      ratedFoodId: reply.ratedFoodId ?? _asked?.foodId,
+    );
   }
 
   @override
@@ -145,6 +176,22 @@ class _AssistantSheetState extends State<_AssistantSheet> {
                 child: FilledButton(
                   onPressed: () => _run(_step),
                   child: const Text('Thử lại'),
+                ),
+              ),
+              const SizedBox(height: 6),
+            ] else if (_destination case final go?) ...[
+              // Mục E.2: the answer says what happened, this goes and shows
+              // it. A button and not an automatic jump — the sentence above
+              // is what was *heard*, and a mishearing has to be readable
+              // before the screen changes under the reader.
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () {
+                    SessionScope.of(context).goFromAssistant(go);
+                    Navigator.of(context).pop();
+                  },
+                  child: Text(go.label),
                 ),
               ),
               const SizedBox(height: 6),

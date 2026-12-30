@@ -9,6 +9,21 @@
   <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
+    <!-- Ghim thẳng, dù không dòng mã nào gọi tới nó.
+
+         `JwtBearer 10.0.14` kéo theo `Microsoft.Bcl.Cryptography 10.0.2`,
+         mang lỗ hổng mức cao GHSA-jhxf-6qff-p2jg, nên `dotnet restore`
+         kêu NU1903 mỗi lần chạy. Một phụ thuộc gián tiếp chỉ nâng được
+         bằng cách nêu tên nó ở đây: NuGet lấy bản cao nhất được yêu cầu,
+         nên dòng này thắng bản mà JwtBearer đòi.
+
+         Phải lên tận 11.0.1 mới hết: đã thử 10.0.6, 10.0.7, 10.0.8 và
+         11.0.0 — cả bốn vẫn nằm trong khoảng bị ảnh hưởng. Gói 11.x
+         chạy được trên net10.0; build, 435 test và một lượt chạy thật
+         đều xanh.
+
+         Bỏ dòng này đi khi JwtBearer tự kéo bản đã vá. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.6" />
 
     <!--

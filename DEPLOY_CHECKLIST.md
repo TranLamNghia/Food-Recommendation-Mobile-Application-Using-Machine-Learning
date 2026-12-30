@@ -331,9 +331,23 @@ khác nhau — phải là địa chỉ nội bộ nền tảng cấp, đặt qua
 cd mobile
 flutter build web --release -t lib/main_admin.dart \
   --dart-define=API_BASE_URL=https://<backend>/api/v1
+cd ..
+rm -rf deploy/admin/web && cp -r mobile/build/web deploy/admin/web
+gcloud run deploy datn-admin --source deploy/admin --region asia-southeast1
+python tools/check/check_admin_bundle.py --write
 ```
 
-Thư mục `build/web` đem tải lên bất cứ đâu — Cloudflare Pages hợp ở đây.
+Nó chạy trên **Cloud Run**, không phải một dịch vụ trang tĩnh, và lý do nằm
+trong `deploy/admin/Dockerfile`: mọi bucket Cloud Storage dùng chung một tên
+máy chủ, nên mở CORS cho trang quản trị sẽ là mở cho mọi trang ai đó đặt
+trên Cloud Storage. Một service Cloud Run có tên máy chủ riêng, nên
+`CORS_ORIGINS` kể đúng một origin — xem 4.2 ngay dưới.
+
+Dòng cuối không bỏ được. Trang này nằm ngoài CI/CD (xem `docs/CICD.md`), và
+`check_admin_bundle.py --write` là thứ ghi lại bundle trên Cloud Run được
+dựng từ commit nào. Chạy nó **sau** khi deploy xong; job `admin` trên GitHub
+Actions đọc dấu đó để báo đỏ khi mã của trang quản trị đổi mà bundle chưa
+dựng lại.
 
 ### [x] 4.2 Mở CORS cho địa chỉ thật của trang quản trị
 

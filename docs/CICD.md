@@ -239,8 +239,23 @@ dịch vụ, hai cách đánh địa chỉ, dễ nhầm.
 
 ## Những gì chưa có
 
-- **`datn-admin` không nằm trong đường này.** Nó dựng từ `deploy/admin/` và
-  chưa bao giờ ở trong `cloudbuild.yaml`; deploy nó vẫn là việc tay.
+- **`datn-admin` không nằm trong đường này, có chủ ý.** Nó là Flutter web,
+  phải biên dịch bằng SDK 3.47.2; ảnh Flutter công khai mới nhất là 3.44.0,
+  nên dựng nó trong Cloud Build nghĩa là hoặc chạy SDK lệch bản so với máy
+  lập trình viên, hoặc clone cả SDK mỗi lượt build — thêm 6–10 phút vào mọi
+  lần deploy, cho một trang đổi vài tuần một lần.
+
+  Thay vào đó, deploy nó vẫn là việc tay (các lệnh nằm trong
+  `deploy/admin/Dockerfile`) nhưng việc **quên** thì không còn im lặng. Job
+  `admin` trong `.github/workflows/test.yml` chạy
+  `tools/check/check_admin_bundle.py`, bộ này so commit ghi trong
+  `deploy/admin/BUILT_FROM` với HEAD trên đúng những tệp mà
+  `mobile/lib/main_admin.dart` kéo vào — 55 tệp, tính bằng cách đi theo chuỗi
+  `import`, không phải một danh sách gõ tay sẽ lạc hậu. Tệp nào trong số đó
+  đổi mà bundle chưa dựng lại thì PR đỏ.
+
+  Lý do bộ kiểm này tồn tại: `datn-admin` đã phục vụ bundle dựng ngày 18/12
+  suốt mười ngày, thiếu bản vá thẻ đếm tài khoản, và không gì đỏ lên.
 - **Không có môi trường staging.** Cổng health là thứ duy nhất đứng giữa
   `main` và người dùng.
 - **Không tự quay lui.** Cổng chặn một bản hỏng *trước khi* nó nhận traffic,

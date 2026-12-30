@@ -1,0 +1,13 @@
+# Commit mà bundle đang phục vụ ở https://datn-admin-...run.app được
+# dựng ra từ. Đóng dấu bằng:
+#
+#     python tools/check/check_admin_bundle.py --write
+#
+# Chạy lệnh đó SAU khi `gcloud run deploy datn-admin` thành công, không
+# trước: dấu này nói về thứ đang chạy trên Cloud Run, không phải thứ
+# nằm trong thư mục build.
+
+7a3dff77c1e4329f2f8e8933711f5d06e7beded1
+
+# dựng lúc  2026-12-28 22:01:51 +0700
+# bằng      Flutter 3.47.2 • channel stable • https://github.com/flutter/flutter.git

@@ -23,6 +23,7 @@ import 'package:nutrition_app/features/plan/daily_plan_screen.dart';
 import 'package:nutrition_app/features/plan/widgets/week_strip.dart';
 import 'package:nutrition_app/features/auth/auth_screen.dart';
 import 'package:nutrition_app/features/auth/welcome_screen.dart';
+import 'package:nutrition_app/features/diary/diary_screen.dart';
 import 'package:nutrition_app/features/home/home_shell.dart';
 import 'package:nutrition_app/features/onboarding/onboarding_flow.dart';
 import 'package:nutrition_app/features/survey/survey_intro_screen.dart';
@@ -2379,6 +2380,113 @@ void main() {
       _filled(session.profile);
 
       expect(await session.daySummary(), isNull);
+    });
+
+    /// The bug this guards against was visible on a real screen: the diary
+    /// said **Đã nạp 0 kcal** above two dishes worth 572 of them, and only
+    /// the refresh button put it right.
+    ///
+    /// The card prefers the server's figure over the sum of the lines below
+    /// it, deliberately — but it was asked for once, when the screen opened,
+    /// and never again. So eating something updated the lines, which come
+    /// straight from the session, and left the figure above them untouched.
+    testWidgets('the intake figure is asked for again once the day changes',
+        (tester) async {
+      final today = DateTime.now();
+      String ymd(DateTime d) =>
+          '${d.year}-${d.month.toString().padLeft(2, '0')}'
+          '-${d.day.toString().padLeft(2, '0')}';
+
+      var eaten = false;
+      var asked = 0;
+
+      Map<String, Object?> figures(double consumed) => {
+        'date': ymd(today),
+        'targets': {'caloriesKcal': 2000},
+        'consumed': {'caloriesKcal': consumed},
+        'remaining': {'caloriesKcal': 2000 - consumed},
+        'progressPct': {'calories': consumed / 20},
+        'byMeal': const [],
+        'micronutrients': const [],
+      };
+
+      final session = _online((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/auth/login')) return _json(_tokens);
+        if (path.endsWith('/auth/me')) {
+          return _json({..._user, 'hasHealthProfile': false});
+        }
+        if (path.endsWith('/foods')) return _foodsPage();
+        if (path.endsWith('/food-diary/summary')) {
+          asked++;
+          return _json(figures(eaten ? 420 : 0));
+        }
+        if (path.endsWith('/food-diary')) {
+          return _json({
+            'from': ymd(today),
+            'to': ymd(today),
+            'days': [
+              {
+                'date': ymd(today),
+                'totalCaloriesKcal': eaten ? 420 : 0,
+                'entries': [
+                  if (eaten)
+                    {
+                      'id': 'd1',
+                      'food': {
+                        'id': 'f1',
+                        'name': 'Phở bò',
+                        'imageUrl': null,
+                        'categoryName': 'Món nước',
+                        'dishRole': 'main',
+                        'caloriesKcal': 420,
+                      },
+                      'mealType': 'breakfast',
+                      'servingSizeG': 300,
+                      'actualCaloriesKcal': 420,
+                      'fromMealPlan': true,
+                      'hasFeedback': false,
+                      'editable': true,
+                      'createdAt': '${ymd(today)}T07:10:00+07:00',
+                    },
+                ],
+              },
+            ],
+          });
+        }
+        return _json(const {});
+      });
+      addTearDown(session.dispose);
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+
+      await tester.pumpWidget(
+        SessionScope(
+          session: session,
+          child: MaterialApp(theme: AppTheme.light, home: const DiaryScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('0'), findsWidgets, reason: 'nothing eaten yet');
+      final askedAtFirst = asked;
+
+      // Something gets eaten, by any route — here the diary is simply read
+      // back, which is what marking a dish eaten ends up doing.
+      eaten = true;
+      await session.ensureDiaryCovers(today, force: true);
+      await tester.pumpAndSettle();
+
+      expect(
+        asked,
+        greaterThan(askedAtFirst),
+        reason: 'the lines changed, so the figure above them was re-asked',
+      );
+      expect(find.text('420'), findsWidgets);
+      expect(
+        find.text('0'),
+        findsNothing,
+        reason: 'the stale figure is gone without anyone pressing refresh',
+      );
     });
   });
 

@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:nutrition_app/core/theme/app_theme.dart';
 import 'package:nutrition_app/data/api/api_client.dart';
+import 'package:nutrition_app/data/api/assistant_api.dart';
+import 'package:nutrition_app/data/models/assistant_destination.dart';
 import 'package:nutrition_app/data/session.dart';
 import 'package:nutrition_app/data/voice_recorder.dart';
 import 'package:nutrition_app/features/assistant/assistant_sheet.dart';
@@ -65,6 +67,33 @@ const _asks = {
   'message': 'Bạn đã ăn món này chưa?',
   'transcript': 'Chấm cháo gà năm sao',
   'confirmation': {'token': 'signed', 'date': '2026-12-23', 'rating': 5},
+};
+
+/// A stored rating that says which dish it was — what mục E.2 needs to point
+/// at the right line of the diary.
+const _ratedPho = {
+  'status': 'completed',
+  'message': 'Đã đánh giá Phở bò 4/5 sao.',
+  'intent': 'rate_food',
+  'rating': {'id': 'r', 'foodId': 'f-pho', 'rating': 4},
+};
+
+/// Reading back several days at once. Points nowhere: the diary opens one
+/// day and this answer is about a range.
+const _recent = {
+  'status': 'completed',
+  'message': 'Hôm qua bạn ăn phở bò.',
+  'transcript': 'Mấy hôm nay tôi ăn gì',
+  'intent': 'get_recent_meals',
+  'recentMeals': {'entries': []},
+};
+
+const _plan = {
+  'status': 'completed',
+  'message': 'Thực đơn hôm nay có phở bò, cơm tấm.',
+  'transcript': 'Hôm nay ăn gì',
+  'intent': 'get_recommendations',
+  'recommendations': {'planId': 'p', 'date': '2026-12-28', 'meals': []},
 };
 
 /// The assistant asking a question back, with what it is asking about.
@@ -333,6 +362,165 @@ void main() {
 
     expect(commands(), hasLength(1));
     expect(find.text('Chưa ăn'), findsNothing);
+  });
+
+  // ── Mục E.2: where an answer points ───────────────────────────────────
+
+  testWidgets('a finished rating offers the diary, on the day it was eaten',
+      (tester) async {
+    await pump(
+      tester,
+      (r) => _json(r.url.path.endsWith('voice-command') ? _asks : _ratedPho),
+    );
+    await (await hold(tester)).up();
+    await tester.pumpAndSettle();
+
+    // Nothing to open yet: nothing has been written.
+    expect(find.text('Mở nhật ký'), findsNothing);
+
+    await tester.tap(find.text('Đã ăn, chấm 5 sao'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mở nhật ký'), findsOneWidget);
+
+    await tester.tap(find.text('Mở nhật ký'));
+    await tester.pumpAndSettle();
+
+    final session = SessionScope.of(
+      tester.element(find.byType(VoiceButton)),
+    );
+    expect(session.assistantScreen, AssistantScreen.diary);
+    final go = session.takeAssistantDestination(AssistantScreen.diary)!;
+    // The day came from the confirmation, which is the only thing that ever
+    // carried it; the answer that replaced it does not.
+    expect(go.date, DateTime(2026, 12, 23));
+    expect(go.foodId, 'f-pho');
+    // Asking spent it.
+    expect(session.assistantScreen, isNull);
+  });
+
+  testWidgets('an answer that points nowhere has no button', (tester) async {
+    await pump(tester, (_) => _json(_recent));
+    await (await hold(tester)).up();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hôm qua bạn ăn phở bò.'), findsOneWidget);
+    expect(find.textContaining('Mở '), findsNothing);
+  });
+
+  testWidgets('a plan answer offers the plan, for its own day',
+      (tester) async {
+    await pump(tester, (_) => _json(_plan));
+    await (await hold(tester)).up();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mở thực đơn'));
+    await tester.pumpAndSettle();
+
+    final session = SessionScope.of(
+      tester.element(find.byType(VoiceButton)),
+    );
+    final go = session.takeAssistantDestination(AssistantScreen.plan)!;
+    expect(go.date, DateTime(2026, 12, 28));
+    expect(go.foodId, isNull);
+  });
+
+  test('a destination is only given to the screen it is for', () {
+    final session = AppSession();
+    addTearDown(session.dispose);
+    session.goFromAssistant(
+      AssistantDestination(
+        screen: AssistantScreen.diary,
+        date: DateTime(2026, 12, 23),
+        label: 'Mở nhật ký',
+      ),
+    );
+
+    expect(session.takeAssistantDestination(AssistantScreen.plan), isNull);
+    // Refused, not consumed.
+    expect(session.assistantScreen, AssistantScreen.diary);
+    expect(
+      session.takeAssistantDestination(AssistantScreen.diary),
+      isNotNull,
+    );
+    expect(
+      session.takeAssistantDestination(AssistantScreen.diary),
+      isNull,
+    );
+  });
+
+  group('which screen an intent points at', () {
+    test('a rating points at the diary line it is about', () {
+      final go = AssistantDestination.of(
+        intent: 'rate_food',
+        ratedOn: DateTime(2026, 12, 23, 18, 30),
+        ratedFoodId: 'f-1',
+      )!;
+      expect(go.screen, AssistantScreen.diary);
+      // The time of day is dropped: the diary opens a day, not a moment.
+      expect(go.date, DateTime(2026, 12, 23));
+      expect(go.foodId, 'f-1');
+    });
+
+    test('a rating with no day points nowhere', () {
+      expect(
+        AssistantDestination.of(intent: 'rate_food', ratedFoodId: 'f-1'),
+        isNull,
+      );
+    });
+
+    test('recommendations point at that day of the plan', () {
+      final go = AssistantDestination.of(
+        intent: 'get_recommendations',
+        planDate: DateTime(2026, 12, 28),
+      )!;
+      expect(go.screen, AssistantScreen.plan);
+      expect(go.date, DateTime(2026, 12, 28));
+      expect(go.foodId, isNull);
+    });
+
+    test('recent meals point nowhere, because they span days', () {
+      expect(
+        AssistantDestination.of(
+          intent: 'get_recent_meals',
+          planDate: DateTime(2026, 12, 28),
+        ),
+        isNull,
+      );
+    });
+
+    test('an intent this app has never heard of points nowhere', () {
+      expect(AssistantDestination.of(intent: 'launch_rocket'), isNull);
+      expect(AssistantDestination.of(intent: null), isNull);
+    });
+  });
+
+  test('the answer is read for the intent and what it carries', () {
+    final reply = AssistantReply.fromJson({
+      'status': 'completed',
+      'message': 'Đã đánh giá Phở bò 4/5 sao.',
+      'intent': 'rate_food',
+      'rating': {'id': 'r', 'foodId': 'f-pho', 'rating': 4},
+      'recommendations': {'planId': 'p', 'date': '2026-12-28', 'meals': []},
+    });
+    expect(reply.intent, 'rate_food');
+    expect(reply.ratedFoodId, 'f-pho');
+    expect(reply.planDate, DateTime(2026, 12, 28));
+    expect(reply.wroteRating, isTrue);
+  });
+
+  test('a confirmation carries the dish it is about', () {
+    final reply = AssistantReply.fromJson({
+      'status': 'confirmation_required',
+      'message': 'Bạn đã ăn món này chưa?',
+      'confirmation': {
+        'token': 't',
+        'date': '2026-12-23',
+        'rating': 5,
+        'foodId': 'f-chao',
+      },
+    });
+    expect(reply.confirmation!.foodId, 'f-chao');
+    expect(reply.confirmation!.date, DateTime(2026, 12, 23));
   });
 
   test('the WAV header says what the samples are', () {
