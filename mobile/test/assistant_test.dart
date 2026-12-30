@@ -69,13 +69,44 @@ const _asks = {
   'confirmation': {'token': 'signed', 'date': '2026-12-23', 'rating': 5},
 };
 
-/// A stored rating that says which dish it was — what mục E.2 needs to point
-/// at the right line of the diary.
+/// A stored rating that says which dish it was and which day it was eaten
+/// — the pair mục E.2 needs to point at the right line of the diary.
 const _ratedPho = {
   'status': 'completed',
   'message': 'Đã đánh giá Phở bò 4/5 sao.',
   'intent': 'rate_food',
+  'rating': {
+    'id': 'r',
+    'foodId': 'f-pho',
+    'rating': 4,
+    'date': '2026-12-23',
+  },
+};
+
+/// The same, with no day: what a **replayed** answer looks like. The server
+/// reads that one off the stored rating row, which knows the dish and not
+/// the sitting.
+const _ratedPhoNoDay = {
+  'status': 'completed',
+  'message': 'Đã đánh giá Phở bò 4/5 sao.',
+  'intent': 'rate_food',
   'rating': {'id': 'r', 'foodId': 'f-pho', 'rating': 4},
+};
+
+/// A dish that was **already in the diary**, so it is rated in one step with
+/// no confirmation anywhere. The commonest sentence there is, and the one
+/// mục E.2 used to miss entirely.
+const _ratedInDiary = {
+  'status': 'completed',
+  'message': 'Đã đánh giá Cơm tấm sườn 5/5 sao.',
+  'transcript': 'Tối kia ăn cơm tấm ngon, năm sao',
+  'intent': 'rate_food',
+  'rating': {
+    'id': 'r2',
+    'foodId': 'f-com-tam',
+    'rating': 5,
+    'date': '2026-12-21',
+  },
 };
 
 /// Reading back several days at once. Points nowhere: the diary opens one
@@ -390,12 +421,61 @@ void main() {
     );
     expect(session.assistantScreen, AssistantScreen.diary);
     final go = session.takeAssistantDestination(AssistantScreen.diary)!;
-    // The day came from the confirmation, which is the only thing that ever
-    // carried it; the answer that replaced it does not.
+    // The day comes from the answer itself, which carries the sitting the
+    // confirmation asked about.
     expect(go.date, DateTime(2026, 12, 23));
     expect(go.foodId, 'f-pho');
     // Asking spent it.
     expect(session.assistantScreen, isNull);
+  });
+
+  testWidgets('a dish already in the diary offers the diary straight away',
+      (tester) async {
+    // No confirmation step anywhere: the dish is in the diary, so the stars
+    // are written by the first answer. Before the answer carried its own
+    // day, this — the commonest sentence of the three — offered no button
+    // at all, because the day had only ever arrived with a confirmation.
+    await pump(tester, (_) => _json(_ratedInDiary));
+    await (await hold(tester)).up();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đã ăn, chấm 5 sao'), findsNothing);
+    await tester.tap(find.text('Mở nhật ký'));
+    await tester.pumpAndSettle();
+
+    final session = SessionScope.of(
+      tester.element(find.byType(VoiceButton)),
+    );
+    final go = session.takeAssistantDestination(AssistantScreen.diary)!;
+    expect(go.date, DateTime(2026, 12, 21));
+    expect(go.foodId, 'f-com-tam');
+  });
+
+  testWidgets('a replayed rating still opens the day it was confirmed for',
+      (tester) async {
+    // A retry after a lost reply is answered from the stored rating row,
+    // which knows the dish and not the sitting. The day the user was asked
+    // about is still on screen, so the button keeps working.
+    await pump(
+      tester,
+      (r) => _json(
+        r.url.path.endsWith('voice-command') ? _asks : _ratedPhoNoDay,
+      ),
+    );
+    await (await hold(tester)).up();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đã ăn, chấm 5 sao'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mở nhật ký'));
+    await tester.pumpAndSettle();
+
+    final session = SessionScope.of(
+      tester.element(find.byType(VoiceButton)),
+    );
+    final go = session.takeAssistantDestination(AssistantScreen.diary)!;
+    expect(go.date, DateTime(2026, 12, 23));
+    expect(go.foodId, 'f-pho');
   });
 
   testWidgets('an answer that points nowhere has no button', (tester) async {
@@ -499,13 +579,32 @@ void main() {
       'status': 'completed',
       'message': 'Đã đánh giá Phở bò 4/5 sao.',
       'intent': 'rate_food',
-      'rating': {'id': 'r', 'foodId': 'f-pho', 'rating': 4},
+      'rating': {
+        'id': 'r',
+        'foodId': 'f-pho',
+        'rating': 4,
+        'date': '2026-12-22',
+      },
       'recommendations': {'planId': 'p', 'date': '2026-12-28', 'meals': []},
     });
     expect(reply.intent, 'rate_food');
     expect(reply.ratedFoodId, 'f-pho');
+    // The sitting, read off the rating; the plan's own day is a different
+    // field, and the two must not be read from each other.
+    expect(reply.ratedOn, DateTime(2026, 12, 22));
     expect(reply.planDate, DateTime(2026, 12, 28));
     expect(reply.wroteRating, isTrue);
+  });
+
+  test('a rating with no day of its own is read as having none', () {
+    final reply = AssistantReply.fromJson({
+      'status': 'completed',
+      'message': 'Đã đánh giá Phở bò 4/5 sao.',
+      'intent': 'rate_food',
+      'rating': {'id': 'r', 'foodId': 'f-pho', 'rating': 4},
+    });
+    expect(reply.ratedOn, isNull);
+    expect(reply.ratedFoodId, 'f-pho');
   });
 
   test('a confirmation carries the dish it is about', () {

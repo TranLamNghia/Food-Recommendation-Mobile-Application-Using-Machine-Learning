@@ -51,10 +51,13 @@ class _AssistantSheetState extends State<_AssistantSheet> {
 
   /// The confirmation that was on screen before the user pressed the button.
   ///
-  /// Kept because the answer that comes back after confirming no longer says
-  /// which day the rated dish was eaten — only the confirmation did, and by
-  /// then it has been replaced. Without this, "Mở nhật ký" would know the
-  /// dish but not which day to open.
+  /// A finished rating now carries its own day, so this is the fallback and
+  /// no longer the only source. It still earns its keep: a **replayed**
+  /// answer — the same sentence sent again after a lost reply — comes back
+  /// without a day, because the server reads that one off the stored rating
+  /// row, which knows the dish and not the sitting. The retry that really
+  /// happens is the one right after confirming, and by then this holds the
+  /// day the user was asked about.
   AssistantConfirmation? _asked;
 
   @override
@@ -97,7 +100,7 @@ class _AssistantSheetState extends State<_AssistantSheet> {
     return AssistantDestination.of(
       intent: reply.intent,
       planDate: reply.planDate,
-      ratedOn: _asked?.date,
+      ratedOn: reply.ratedOn ?? _asked?.date,
       ratedFoodId: reply.ratedFoodId ?? _asked?.foodId,
     );
   }

@@ -114,6 +114,26 @@ public sealed class AssistantRatingDto
     public string FoodId { get; init; } = string.Empty;
     public string FoodName { get; init; } = string.Empty;
     public int Rating { get; init; }
+
+    /// <summary>
+    /// The day of the sitting this rating is about — not the day it was
+    /// rated, which is <see cref="CreatedAt"/>. "Tối qua ăn phở ngon, bốn sao"
+    /// is stored today and belongs to yesterday's dinner.
+    ///
+    /// <para>Here because the diary opens one day at a time: without it the
+    /// app knows which dish was rated and not which page it is on, and
+    /// <c>AssistantDestination.of</c> on the client has nowhere to point.
+    /// Before this field the day reached the client only inside a
+    /// <see cref="AssistantConfirmationDto"/> — so a dish already in the
+    /// diary, which is rated without any confirmation at all, pointed
+    /// nowhere.</para>
+    ///
+    /// <para><c>null</c> on a replayed answer: a stored rating row knows its
+    /// dish, not its sitting, and a retry is answered before the week of
+    /// meals has been read.</para>
+    /// </summary>
+    public DateOnly? Date { get; init; }
+
     public DateTime CreatedAt { get; init; }
 }
 

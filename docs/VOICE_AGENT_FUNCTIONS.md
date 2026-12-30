@@ -88,8 +88,9 @@ Nối theo hướng **người dùng tự bấm**, không tự nhảy: sheet hi�
 câu bị nghe sai mà tự nhảy màn thì người dùng bị kéo tới nơi họ không định
 tới, trước cả khi kịp đọc xem nó nghe thành gì.
 
-Backend không đổi một dòng nào: `intent`, `rating.foodId` và
-`recommendations.date` đã có sẵn trong câu trả lời của §7.12.
+Phần lớn đã có sẵn trong câu trả lời của §7.12: `intent`,
+`rating.foodId`, `recommendations.date`. Thiếu đúng một thứ — **ngày của
+bữa** — và phần dưới nói vì sao nó làm hỏng đúng đường hay đi nhất.
 
 | Việc | Đích | Trạng thái |
 |---|---|---|
@@ -99,13 +100,40 @@ Backend không đổi một dòng nào: `intent`, `rating.foodId` và
 | `mark_meal_eaten` | tab Thực đơn, đúng món | chờ function (mục B) |
 | `detail_food` | trang chi tiết món | chờ function (mục C) |
 
-Ngày của bữa vừa đánh giá chỉ tồn tại ở **bước xác nhận**: `rating` trong câu
-trả lời mang `foodId` nhưng không mang ngày, còn `confirmation` mang cả hai —
-nên sheet giữ lại nó qua lúc bấm nút.
+#### Ngày của bữa — chỗ từng hỏng
+
+Nhật ký mở **đúng một ngày một lúc**, nên nút "Mở nhật ký" cần cả món lẫn
+ngày. Ban đầu ngày chỉ tồn tại ở **bước xác nhận**: `rating` mang `foodId`
+nhưng không mang ngày, chỉ `confirmation` mới mang cả hai. Thành ra:
+
+- Món **mới được lên thực đơn** → phải xác nhận "đã ăn chưa" → có ngày →
+  có nút.
+- Món **đã nằm trong nhật ký** → chấm sao xong ngay, không xác nhận gì →
+  không có ngày → **không có nút nào cả**.
+
+Mà đường thứ hai là đường phổ biến hơn: người ta đánh giá món họ đã ăn.
+Test widget cũ chỉ phủ đường có xác nhận nên không ai thấy.
+
+Sửa bằng cách cho chính câu trả lời mang ngày: `rating.date` là **ngày của
+bữa**, không phải ngày chấm sao (`rating.createdAt`) — "tối qua ăn phở ngon,
+bốn sao" ghi hôm nay nhưng thuộc về hôm qua. Backend biết nó từ
+`MealReference.Date`; đường xác nhận dẫn nó qua chính cái token đã ký, vì đó là
+bữa người dùng đồng ý.
+
+Một ngoại lệ còn lại, cố ý: câu trả lời **phát lại** không mang ngày. Nó được
+trả lời từ dòng đánh giá đã lưu — biết món, không biết bữa — và trước cả lúc
+đọc tuần nhật ký; thêm một truy vấn vào mọi lần thử lại chỉ để có nút tắt thì
+không đáng. Sheet bù bằng ngày của bước xác nhận nó vẫn đang giữ, và đó chính
+là lần thử lại thực sự xảy ra: ngay sau khi bấm xác nhận.
 
 Mã: `data/models/assistant_destination.dart` (phép ánh xạ),
 `core/widgets/focus_flash.dart` (làm nổi), cộng chỗ nhận ở `home_shell.dart`,
-`diary_screen.dart`, `daily_plan_screen.dart`. 13 test.
+`diary_screen.dart`, `daily_plan_screen.dart`. Phía backend:
+`AssistantRatingDto.Date` và `EatenRatingConfirmation.Date`.
+
+Test: 15 test widget/đơn vị phía app, 6 test backend — trong đó ba test
+khẳng định `intent` cho từng function, trước đây không test nào canh nó dù
+app chỉ dựa vào mỗi nó để biết đi đâu.
 
 
 ---
