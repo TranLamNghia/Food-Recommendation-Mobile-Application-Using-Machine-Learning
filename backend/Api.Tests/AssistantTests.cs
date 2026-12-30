@@ -195,6 +195,76 @@ public class AssistantTests
         Assert.Single(w.Ratings);
     }
 
+    /// <summary>
+    /// Every answer names the function that produced it. The app reads
+    /// nothing else to work out where an answer points — a rating ends at
+    /// the diary, a plan at the menu — so a missing or wrong name is a
+    /// button to the wrong screen, or no button at all.
+    /// </summary>
+    [Fact]
+    public async Task Each_answer_names_the_function_that_made_it()
+    {
+        var w = new World()
+            .Eaten("pho-bo", "Phở bò")
+            .Planned("com-tam", "Cơm tấm sườn", "item-2");
+
+        var meals = await w.Say(Request, Call("get_recent_meals", "{}"));
+        Assert.Equal(AssistantFunctions.GetRecentMeals, meals.Intent);
+
+        var plan = await w.Say(
+            Guid.NewGuid().ToString(), Call("get_recommendations", "{}"));
+        Assert.Equal(AssistantFunctions.GetRecommendations, plan.Intent);
+
+        // The planned dish, which asks before it writes: the question and
+        // the answer both belong to the same function.
+        var asked = await w.Say(Guid.NewGuid().ToString(), Rate(5, "m2"));
+        Assert.Equal(AssistantStatus.ConfirmationRequired, asked.Status);
+        Assert.Equal(AssistantFunctions.RateFoodName, asked.Intent);
+
+        var done = await w.Confirm(asked.Confirmation!.Token);
+        Assert.Equal(AssistantFunctions.RateFoodName, done.Value!.Intent);
+    }
+
+    /// <summary>
+    /// A question back names its function too. No "Mở…" button is offered
+    /// while one is open — nothing has been written yet — but the name is
+    /// what says this is a half-finished rating and not a lookup.
+    /// </summary>
+    [Fact]
+    public async Task A_question_names_the_function_it_is_about()
+    {
+        var w = new World().Eaten("pho-bo", "Phở bò");
+
+        var got = await w.Say(Request, Call("rate_food", OnlyRef));
+
+        Assert.Equal(AssistantStatus.ClarificationRequired, got.Status);
+        Assert.Equal(AssistantFunctions.RateFoodName, got.Intent);
+    }
+
+    /// <summary>
+    /// And an answer that ran no function names none — which is how the app
+    /// knows there is nowhere to go, instead of guessing a screen from the
+    /// words.
+    /// </summary>
+    [Fact]
+    public async Task An_answer_that_ran_nothing_names_no_function()
+    {
+        var w = new World();
+
+        var unsupported = await w.Say(Request, Call("delete_everything", "{}"));
+        Assert.Equal(AssistantStatus.Unsupported, unsupported.Status);
+        Assert.Null(unsupported.Intent);
+
+        // Two at once is refused before either runs, so there is no one
+        // function for the answer to be about.
+        var both = await w.Say(
+            Guid.NewGuid().ToString(),
+            Call("get_recent_meals", "{}"),
+            Call("get_recommendations", "{}"));
+        Assert.Equal(AssistantStatus.ClarificationRequired, both.Status);
+        Assert.Null(both.Intent);
+    }
+
     // ── Answering the assistant's own question ───────────────────────────
 
     /// <summary>
