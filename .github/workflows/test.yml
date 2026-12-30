@@ -13,6 +13,15 @@
 # đều có thể cố lấy qua workflow của chính nó. Việc đó giao cho Cloud Build
 # trigger, nơi Google tự xác thực với GitHub và không có khoá nào nằm lại
 # trong kho. Xem `cloudbuild.yaml`.
+#
+# Chạy thử năm job này ở máy TRƯỚC KHI đẩy:
+#
+#     python tools/check/preflight.py
+#
+# Nó đọc chính tệp này, nên không có danh sách lệnh thứ hai để lệch. Quan
+# trọng hơn: hai job Python chạy trong một virtualenv trống, như runner, chứ
+# không bằng Python hệ thống vốn đã có sẵn joblib và numpy vì dịch vụ ML cần
+# chúng. Một PR từng đỏ đúng vì khác biệt đó.
 name: test
 
 on:
