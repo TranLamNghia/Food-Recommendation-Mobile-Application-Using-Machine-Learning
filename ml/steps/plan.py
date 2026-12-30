@@ -59,7 +59,16 @@ from ml.steps.menu_builder import (
     PlanItem,
     targets_from_limit_rows,
 )
-from ml.steps.serve import load_preference_profile, recommend
+
+# `ml.steps.serve` is imported inside `build_daily_plan`, not here. It pulls
+# in joblib, numpy and the trained model, and nothing above `build_daily_plan`
+# needs any of that: the variety rule of `docs/PLAN_VARIETY.md` —
+# `servings_needed`, `_floor_for`, `thin_out_recent` — is arithmetic over a
+# list of dish roles. `tools/check/check_plan_variety.py` checks exactly those
+# three, and the CI job that runs it installs no packages, on purpose, so that
+# the rule stays checkable anywhere a Python lives. A module-level import here
+# would make that job depend on the whole scoring stack to test three
+# functions that never touch it.
 
 #: Energy per gram, for turning a macro percentage into grams. Protein and
 #: carbohydrate 4 kcal/g, fat 9 — the Atwater factors the whole project uses.
@@ -381,6 +390,10 @@ def build_daily_plan(
     ±10 % commitment and every `per_day` threshold are measured over, so
     there has to be a day to measure. Without one, `MEAL_PLAN_REQUIRED`.
     """
+    # Step 3's scorer, imported here rather than at the top of the module —
+    # see the note beside the import block.
+    from ml.steps.serve import load_preference_profile, recommend
+
     targets = load_targets(cn, user_id)
 
     # Step 3, over the whole F1-safe catalogue. `limit=None` so nothing is
