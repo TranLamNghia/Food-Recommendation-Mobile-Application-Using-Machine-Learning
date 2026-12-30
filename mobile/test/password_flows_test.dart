@@ -161,7 +161,7 @@ void main() {
       );
     });
 
-    test('changing ends this session, keeping the data', () async {
+    test('changing the password ends this session and clears it', () async {
       final seen = <_Seen>[];
       final session = _online(seen, (_) => _json(_done));
       await session.logIn(email: 'nghia@example.com', password: 'MatKhau123');
@@ -181,7 +181,10 @@ void main() {
         'newPassword': 'MatKhau456',
       });
       expect(session.isSignedIn, isFalse);
-      expect(session.displayName, 'Nghĩa');
+      // §7.1.7 revoked every refresh token, so this session is already dead
+      // on the server; nothing of the user is kept on this side either, and
+      // logging back in reads it all from the server again.
+      expect(session.displayName, isNull);
 
       // The tokens went with it: the next call carries none.
       await session.requestPasswordReset('nghia@example.com');

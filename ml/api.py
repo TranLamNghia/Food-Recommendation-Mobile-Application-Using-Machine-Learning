@@ -313,7 +313,22 @@ class PlanRequest(BaseModel):
 
     #: Foods not to use: what the user has already eaten today, so the plan
     #: does not repeat a dish.
+    #:
+    #: **Hard.** Honoured whatever it costs, down to leaving a serving out.
     excludeFoodIds: list[str] = Field(default_factory=list)
+
+    #: Dishes the last few days already offered, **most recently served
+    #: first** — the variety rule of `docs/PLAN_VARIETY.md`.
+    #:
+    #: **Soft**, and that is why it is a field of its own rather than more
+    #: entries in `excludeFoodIds`. Where honouring it would leave a dish
+    #: role with too few choices, the dishes served longest ago — the tail
+    #: of this list — are put back until the role has enough again. So the
+    #: rotation closes instead of the meal losing a serving.
+    #:
+    #: Omitted means no variety rule, which is how this service behaved
+    #: before the field existed.
+    recentFoodIds: list[str] = Field(default_factory=list)
 
     #: The 70-30 mechanism's target share. `chk_expl_ratio` caps it at 0.5
     #: in the database and `MenuBuilder` caps it again, because more than
@@ -1042,6 +1057,7 @@ def plan(request: PlanRequest) -> PlanResponse:
                 request.userId,
                 plan_date=day,
                 exclude_food_ids=request.excludeFoodIds,
+                recent_food_ids=request.recentFoodIds,
                 exploration_ratio=request.explorationRatio,
                 seed=request.seed,
                 meal_types=request.mealTypes,

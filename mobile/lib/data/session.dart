@@ -22,6 +22,7 @@ import 'mock/mock_rules.dart';
 import 'models/diary_day.dart';
 import 'models/diary_entry.dart';
 import 'models/food.dart';
+import 'models/assistant_destination.dart';
 import 'models/candidate_count.dart';
 import 'models/food_adapters.dart';
 import 'models/food_brief.dart';
@@ -148,6 +149,39 @@ class AppSession extends ChangeNotifier {
     if (plan == null) await loadPlan();
   }
 
+  // ── Where the assistant's answer points ────────────────────────────────
+
+  /// Set when the user presses "Mở …" on an assistant answer, and cleared by
+  /// whichever screen acts on it.
+  ///
+  /// It lives here rather than in the sheet because by the time anybody acts
+  /// on it the sheet is gone: the button closes it, the shell switches tab,
+  /// and the screen that has to scroll is built after both. A value handed
+  /// across that gap needs somewhere to sit, and this is the object every
+  /// screen can already see.
+  ///
+  /// **Read once.** [takeAssistantDestination] returns it and clears it in
+  /// the same breath, so a tab switched back to a minute later does not jump
+  /// again to a dish nobody asked about any more.
+  AssistantDestination? _assistantDestination;
+
+  /// Which screen is being pointed at, for the shell to switch tab. Reading
+  /// this does **not** consume it.
+  AssistantScreen? get assistantScreen => _assistantDestination?.screen;
+
+  void goFromAssistant(AssistantDestination destination) {
+    _assistantDestination = destination;
+    notifyListeners();
+  }
+
+  /// The destination, if it is for [screen] — and it is spent by asking.
+  AssistantDestination? takeAssistantDestination(AssistantScreen screen) {
+    final waiting = _assistantDestination;
+    if (waiting == null || waiting.screen != screen) return null;
+    _assistantDestination = null;
+    return waiting;
+  }
+
   // ONLINE: GET /meal-plans?date=… — §7.6.1, with `autoGenerate` left on, so
   // a day that has no plan gets one built server-side.
   //
@@ -259,18 +293,37 @@ class AppSession extends ChangeNotifier {
   DailyPlan? _buildIfAbsent(DateTime day) =>
       _plans[_dayKey(day)] ?? _build(day);
 
+  /// How many days back a dish counts as recently served.
+  ///
+  /// Seven, matching `MealPlanUseCases.VarietyWindowDays` on the server,
+  /// so the two modes of the same app do not disagree about what "lately"
+  /// means. The plan settles into a cycle of window + 1 days — measured in
+  /// `docs/PLAN_VARIETY.md` — so seven is what keeps a week from repeating.
+  static const varietyWindowDays = 7;
+
+  /// Dishes the days before [day] already offered, **most recently served
+  /// first** — the order `thinOutRecent` needs to release the oldest first.
+  ///
+  /// Plans not built yet are simply absent, which is the right answer: a
+  /// day nobody has looked at has offered nothing.
+  List<String> _recentlyServed(DateTime day) {
+    final seen = <String>[];
+    for (var back = 1; back <= varietyWindowDays; back++) {
+      final earlier = planOn(day.subtract(Duration(days: back)));
+      if (earlier == null) continue;
+      for (final item in earlier.allItems) {
+        if (!seen.contains(item.food.id)) seen.add(item.food.id);
+      }
+    }
+    return seen;
+  }
+
   DailyPlan? _build(DateTime day) {
     final energy = profile.energyTarget;
     final macro = profile.macroTarget;
     if (energy == null || macro == null) return null;
 
-    // Keep yesterday's dishes out so consecutive days differ. Without this
-    // the builder, fed the same profile and targets, returns the same
-    // top-scoring menu for every day of the week.
-    final previous = planOn(day.subtract(const Duration(days: 1)));
-    final avoid = {...?previous?.allItems.map((i) => i.food.id)};
-
-    return _plans[_dayKey(day)] = _builder(avoid: avoid).build(
+    return _plans[_dayKey(day)] = _builder(avoid: _recentlyServed(day)).build(
       date: day,
       targetKcal: energy,
       targetProtein: macro.protein,
@@ -640,12 +693,27 @@ class AppSession extends ChangeNotifier {
     );
   }
 
-  /// Leaves the account but keeps the profile, the plans and the diary: they
-  /// belong to the account, and logging back in finds them again.
+  /// Leaves the account and forgets everything about the person who was
+  /// signed in.
+  ///
+  /// It used to keep the profile, the plans and the diary, reasoning that
+  /// they belong to the account and logging back in would find them again.
+  /// That holds for the same person returning — and fails for anybody else.
+  /// Signing in as a second account showed the FIRST account's plan, ticks
+  /// against the dishes they had eaten and all, until the app was reloaded:
+  /// the new session's own plan only arrived later, and the screen drew what
+  /// was still in memory meanwhile.
+  ///
+  /// Keeping it bought little even in the good case. Online, [_enter] reads
+  /// the profile back from the server on the way in and the plan screen
+  /// fetches the day it shows, so the kept copy was replaced within a
+  /// second. Offline it is a demo with no accounts to tell apart.
   void signOut() {
     _isAdmin = false;
     _accountEmail = null;
+    _displayName = null;
     _onboardingCompletedAt = null;
+    _forgetTheUser();
     // The tokens go with the account, or the next request would still be
     // authenticated as the user who just signed out.
     _auth?.logOut();
@@ -708,8 +776,9 @@ class AppSession extends ChangeNotifier {
     final auth = _auth;
     if (auth == null) return false;
     await auth.changePassword(currentPassword: current, newPassword: next);
-    // Signed out locally too, keeping the data — it belongs to the account,
-    // and logging back in finds it, exactly as after [signOut].
+    // Signed out locally too: §7.1.7 revoked every refresh token, so this
+    // session is already dead on the server. [signOut] clears what was held
+    // about the user, and logging back in reads it from the server again.
     signOut();
     return true;
   }
@@ -851,6 +920,16 @@ class AppSession extends ChangeNotifier {
   /// Wipes the health profile and everything learned or recorded since, so
   /// the user can answer the questions again. The account itself stays.
   void reset() {
+    _forgetTheUser();
+    notifyListeners();
+  }
+
+  /// Drops everything in this object that belongs to one person.
+  ///
+  /// Shared by [reset] and [signOut], and that sharing is the point: the
+  /// list below is long, it grows whenever the app learns to remember one
+  /// more thing, and a second copy of it would fall behind the first.
+  void _forgetTheUser() {
     profile
       ..gender = null
       ..birthday = null
@@ -871,7 +950,7 @@ class AppSession extends ChangeNotifier {
     lovedIds.clear();
     neverAgainIds.clear();
     _markedDishes.clear();
-    notifyListeners();
+    _surveyDeck = null;
   }
 
   // ── Cold start ───────────────────────────────────────────────────
@@ -1033,8 +1112,16 @@ class AppSession extends ChangeNotifier {
     final energy = profile.energyTarget;
     final macro = profile.macroTarget;
     if (energy == null || macro == null || slot == null) return;
-    final fresh = _builder(avoid: {for (final i in current.allItems) i.food.id})
-        .build(
+    // Today's own dishes come first, then the days before it: asking for a
+    // fresh lunch should avoid what is already on the plate today most of
+    // all, and what the week has already offered after that.
+    final fresh = _builder(
+      avoid: [
+        for (final i in current.allItems) i.food.id,
+        for (final id in _recentlyServed(day))
+          if (!current.allItems.any((i) => i.food.id == id)) id,
+      ],
+    ).build(
           date: day,
           targetKcal: energy,
           targetProtein: macro.protein,
@@ -1062,9 +1149,10 @@ class AppSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// [avoid] is a soft exclusion for variety: it is dropped when honouring
-  /// it would leave too few dishes to fill a day.
-  MenuBuilder _builder({Set<String> avoid = const {}}) {
+  /// [avoid] is a soft exclusion for variety, **most recently served
+  /// first**: see `thinOutRecent`, which drops as many as it can per dish
+  /// role and puts the oldest back rather than let a role run short.
+  MenuBuilder _builder({List<String> avoid = const []}) {
     // The F1 filter, which `MenuBuilder` requires of its caller in so many
     // words: "it has to run **first** and pass in an already-safe dish set".
     // Nothing used to do that. The declared conditions reached the
@@ -1088,15 +1176,13 @@ class AppSession extends ChangeNotifier {
       for (final f in safe)
         if (!neverAgainIds.contains(f.id)) f,
     ];
-    final varied = [
-      for (final f in allowed)
-        if (!avoid.contains(f.id)) f,
-    ];
-
-    return _builderFor(varied.length >= _minPoolForVariety ? varied : allowed);
+    // The whole-pool fallback this replaced was all-or-nothing: fewer than
+    // sixteen dishes left and the variety rule was dropped for the entire
+    // day, every role at once. `thinOutRecent` gives it up one role at a
+    // time, and only as far as that role actually needs — a thin drinks
+    // list no longer costs the main dishes their variety.
+    return _builderFor(thinOutRecent(allowed, avoid));
   }
-
-  static const _minPoolForVariety = 16;
 
   MenuBuilder _builderFor(List<Food> pool) => MenuBuilder(
     candidates: pool,

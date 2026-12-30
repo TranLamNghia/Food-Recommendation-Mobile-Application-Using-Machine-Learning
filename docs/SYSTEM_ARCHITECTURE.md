@@ -557,6 +557,12 @@ Mô hình không hề **sai** — nó chỉ không bao giờ **biết thêm**. N
 
 **Hệ thống này dễ dính bong bóng lọc hơn bình thường.** Với 300–500 món trong kho nhưng chỉ 4–6 suất mỗi ngày, vùng điểm cao có thể chỉ gồm 30–50 món — tức khoảng **10% kho món**. Ba trăm món còn lại không bao giờ được hiển thị, nên không bao giờ có tín hiệu, nên không bao giờ vào tập huấn luyện.
 
+> **Chuyện này đã xảy ra thật, và tệ hơn con số ước lượng ở trên.** Đo trên cơ sở dữ liệu production ngày 29/12/2026: người dùng có nhiều ngày thực đơn nhất đã được đề xuất **52 món khác nhau sau 39 ngày**, trên kho 771 món — **6,8%**, không phải 10%. Bữa phụ là *Bánh cống* cả 39/39 ngày.
+>
+> Cơ chế thăm dò không hỏng; nó chạy đúng tỉ lệ 0,30. Nguyên nhân là 70% suất còn lại **tất định**: `_greedy_pick` là argmax, nên cùng hồ sơ và cùng kho thì ra cùng một món mọi ngày, và không có gì nhớ hôm qua.
+>
+> Cách chữa và số đo sau khi chữa nằm trong `docs/PLAN_VARIETY.md`. Phép đo đề xuất ở bảng cuối mục này — *số món khác nhau đã xuất hiện sau N ngày* — chính là thứ đã phát hiện ra nó.
+
 Quan trọng hơn: vì cơ chế vuốt chỉ chạy một lần lúc tạo tài khoản, **nguồn dữ liệu mới duy nhất là thực đơn**. Không có kênh nào khác để hệ thống hỏi thêm. Thực đơn hẹp thì dữ liệu hẹp, vĩnh viễn. Ở ứng dụng cho vuốt liên tục, người dùng còn tự khám phá được; ở đây thì hệ thống **phải tự thăm dò**.
 
 Nếu luôn chọn món có điểm cao nhất theo vector sở thích, vector `p_u` càng bị củng cố về hướng cũ, và vòng lặp phản hồi tự bóp nghẹt chính nó.

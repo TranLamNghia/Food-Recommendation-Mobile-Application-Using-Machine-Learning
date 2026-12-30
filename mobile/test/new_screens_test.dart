@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrition_app/data/models/food_adapters.dart';
 import 'package:nutrition_app/core/theme/app_theme.dart';
+import 'package:nutrition_app/core/widgets/focus_flash.dart';
+import 'package:nutrition_app/data/models/assistant_destination.dart';
 import 'package:nutrition_app/data/mock/mock_foods.dart';
 import 'package:nutrition_app/data/mock/mock_ingredients.dart';
 import 'package:nutrition_app/data/models/health_profile.dart';
@@ -100,15 +102,24 @@ void main() {
       expect(session.displayName, 'Nghĩa');
     });
 
-    test('signing out keeps what the account holds', () {
+    /// Signing out used to keep the profile, the plans and the diary, on
+    /// the grounds that they belong to the account. They do — but the
+    /// object holding them is shared with whoever signs in next, and that
+    /// person saw the previous account's plan, complete with ticks against
+    /// the dishes they had eaten, until the app was reloaded.
+    test('signing out forgets the person who was signed in', () {
       final session = _readySession();
-      session.signOut();
-      expect(session.isSignedIn, isFalse);
       expect(session.todayPlan, isNotNull);
+      expect(session.profile.weightKg, isNotNull);
 
-      // Logging in sends no name; the one on the account is kept.
-      session.signIn(email: 'nghia@example.com');
-      expect(session.displayName, 'Nghĩa');
+      session.signOut();
+
+      expect(session.isSignedIn, isFalse);
+      expect(session.todayPlan, isNull, reason: 'the plan went with them');
+      expect(session.profile.weightKg, isNull);
+      expect(session.profile.goal, isNull);
+      expect(session.diary, isEmpty);
+      expect(session.displayName, isNull);
     });
 
     test('a never-again dish stays out of every later plan', () {
@@ -435,6 +446,76 @@ void main() {
       expect(session.diary, hasLength(1));
     });
 
+    // Mục E.2 of docs/VOICE_AGENT_FUNCTIONS.md, the half that happens after
+    // the sheet has closed: the shell brings the right tab forward and the
+    // screen finds the row.
+    testWidgets('an assistant destination opens the tab and marks the row',
+        (tester) async {
+      _tall(tester);
+      final session = _readySession();
+      await tester.pumpWidget(_app(session, const HomeShell()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Đánh dấu đã ăn').first);
+      await tester.pumpAndSettle();
+      final eaten = session.diary.single.food;
+
+      // Still on the plan, and nothing lit.
+      expect(find.byType(FocusFlash), findsNothing);
+
+      final today = DateTime.now();
+      session.goFromAssistant(
+        AssistantDestination(
+          screen: AssistantScreen.diary,
+          date: DateTime(today.year, today.month, today.day),
+          foodId: eaten.id,
+          label: 'Mở nhật ký',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // The shell switched tab on its own — nobody tapped "Nhật ký".
+      expect(find.text('Chưa ghi món nào hôm nay'), findsNothing);
+      expect(find.byTooltip('Hoàn tác, trả về thực đơn'), findsOneWidget);
+
+      // And the row that was pointed at is the lit one.
+      final flash = tester.widget<FocusFlash>(find.byType(FocusFlash));
+      expect(flash.lit, isTrue);
+      expect(
+        find.descendant(
+          of: find.byType(FocusFlash),
+          matching: find.text(eaten.name),
+        ),
+        findsOneWidget,
+      );
+
+      // Spent: the screen took it, so a later rebuild does not jump again.
+      expect(session.assistantScreen, isNull);
+    });
+
+    testWidgets('a destination for the plan only changes the day',
+        (tester) async {
+      _tall(tester);
+      final session = _readySession();
+      await tester.pumpWidget(_app(session, const HomeShell()));
+      await tester.pumpAndSettle();
+
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      session.goFromAssistant(
+        AssistantDestination(
+          screen: AssistantScreen.plan,
+          date: DateTime(tomorrow.year, tomorrow.month, tomorrow.day),
+          label: 'Mở thực đơn',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(session.viewingToday, isFalse);
+      expect(session.selectedDay.day, tomorrow.day);
+      expect(find.byType(FocusFlash), findsNothing);
+      expect(session.assistantScreen, isNull);
+    });
+
     testWidgets('account settings rename and sign out', (tester) async {
       _tall(tester);
       final session = _readySession();
@@ -469,8 +550,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(WelcomeScreen), findsOneWidget);
       expect(session.isSignedIn, isFalse);
-      // The profile stays with the account.
-      expect(session.todayPlan, isNotNull);
+      // And nothing of theirs is left for the next person to see.
+      expect(session.todayPlan, isNull);
+      expect(session.displayName, isNull);
     });
 
     testWidgets('account tab edits one answer and rebuilds the plan', (

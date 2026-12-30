@@ -4,7 +4,7 @@
 # người viết. Một PR làm hỏng test vẫn trộn được — không có gì chặn, vì
 # không có gì chạy.
 #
-# Ba việc tách rời nhau thành ba job, chạy song song: hỏng phần nào thì
+# Năm việc tách rời nhau thành năm job, chạy song song: hỏng phần nào thì
 # nhìn tên job là biết, không phải đọc log tìm. Chúng không dùng chung thứ
 # gì nên không cần xếp hàng.
 #
@@ -13,6 +13,15 @@
 # đều có thể cố lấy qua workflow của chính nó. Việc đó giao cho Cloud Build
 # trigger, nơi Google tự xác thực với GitHub và không có khoá nào nằm lại
 # trong kho. Xem `cloudbuild.yaml`.
+#
+# Chạy thử năm job này ở máy TRƯỚC KHI đẩy:
+#
+#     python tools/check/preflight.py
+#
+# Nó đọc chính tệp này, nên không có danh sách lệnh thứ hai để lệch. Quan
+# trọng hơn: hai job Python chạy trong một virtualenv trống, như runner, chứ
+# không bằng Python hệ thống vốn đã có sẵn joblib và numpy vì dịch vụ ML cần
+# chúng. Một PR từng đỏ đúng vì khác biệt đó.
 name: test
 
 on:
@@ -70,6 +79,50 @@ jobs:
 
       - run: flutter test
         working-directory: mobile
+
+  # Quy tắc tránh lặp thực đơn — `docs/PLAN_VARIETY.md`.
+  #
+  # Job riêng vì nó không cần gì cả: không cơ sở dữ liệu, không SDK, chỉ
+  # Python và vài món giả. Vế dễ sai của quy tắc — nhả món phục vụ lâu nhất
+  # khi một vai món sắp cạn — chỉ bật với người dị ứng nhiều tới mức kho an
+  # toàn còn vài món, nên nó sẽ không bao giờ tự lộ ra trong lúc thử tay.
+  rules:
+    name: rules · plan variety
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - run: python tools/check/check_plan_variety.py
+
+  # Trang quản trị là thứ duy nhất nằm ngoài đường ống deploy: nó là Flutter
+  # web, phải biên dịch bằng SDK 3.47.2, mà ảnh Flutter công khai mới nhất là
+  # 3.44.0 — dựng nó trong Cloud Build nghĩa là hoặc lệch bản SDK, hoặc clone
+  # cả SDK mỗi lượt build.
+  #
+  # Cái giá của việc nằm ngoài đã trả một lần: `datn-admin` phục vụ bundle
+  # dựng ngày 18/12 suốt mười ngày, thiếu bản vá thẻ đếm tài khoản, và không
+  # gì đỏ lên. Job này làm cho lần sau đỏ lên.
+  #
+  # Nó không dựng gì: chỉ so commit ghi trong `deploy/admin/BUILT_FROM` với
+  # HEAD, trên đúng những tệp mà `main_admin.dart` kéo vào. `fetch-depth: 0`
+  # là bắt buộc — bản sao nông không có commit đã đóng dấu để so.
+  admin:
+    name: admin · deployed bundle is current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - run: python tools/check/check_admin_bundle.py
 
   # Lược đồ được mô tả ở năm nơi, và chúng rời nhau rất dễ: `db/schema.sql`,
   # hai tài liệu thiết kế, sơ đồ ERD, và đặc tả API. `check_docs_sync` so cả

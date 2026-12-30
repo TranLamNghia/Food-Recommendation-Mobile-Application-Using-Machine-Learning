@@ -51,6 +51,7 @@ from typing import Mapping, Sequence
 from ml.steps.f1_filter import conditions_for_user, daily_limit_rules, soft_rules
 from ml.core.features import FEATURE_VERSION, FeatureSpace, Food, load_foods
 from ml.steps.menu_builder import (
+    MEAL_STRUCTURE,
     MEAL_TYPES,
     DailyPlan,
     MenuBuilder,
@@ -58,7 +59,16 @@ from ml.steps.menu_builder import (
     PlanItem,
     targets_from_limit_rows,
 )
-from ml.steps.serve import load_preference_profile, recommend
+
+# `ml.steps.serve` is imported inside `build_daily_plan`, not here. It pulls
+# in joblib, numpy and the trained model, and nothing above `build_daily_plan`
+# needs any of that: the variety rule of `docs/PLAN_VARIETY.md` —
+# `servings_needed`, `_floor_for`, `thin_out_recent` — is arithmetic over a
+# list of dish roles. `tools/check/check_plan_variety.py` checks exactly those
+# three, and the CI job that runs it installs no packages, on purpose, so that
+# the rule stays checkable anywhere a Python lives. A module-level import here
+# would make that job depend on the whole scoring stack to test three
+# functions that never touch it.
 
 #: Energy per gram, for turning a macro percentage into grams. Protein and
 #: carbohydrate 4 kcal/g, fat 9 — the Atwater factors the whole project uses.
@@ -249,12 +259,107 @@ class PlanResult:
     warnings: tuple[str, ...]
 
 
+def servings_needed(role: str) -> int:
+    """How many servings of `role` a full day can ask for.
+
+    Required and optional both counted: the optional ones are what phase 2
+    tops the day up with, and a role whose pool was thinned to the bare
+    required count would leave that phase nothing to reach for.
+    """
+    return sum(
+        shape.required.count(role) + shape.optional.count(role)
+        for shape in MEAL_STRUCTURE.values()
+    )
+
+
+def _floor_for(role: str) -> int:
+    """How many dishes of a role must stay available, whatever the rule says.
+
+    Exactly what a full day can ask for — the point at which the role has
+    **run out**, not the point at which it gets thin. That is the rule as it
+    was asked for: a dish may come back only once there is nothing else
+    left.
+
+    An earlier draft kept twice this many, reasoning that phase 3's local
+    search needs spares to swap with. It cost more than it bought. With two
+    `Món rau` dishes in the offline catalogue and one needed a day, a floor
+    of two meant neither could ever be held back, so the same vegetable
+    appeared every single day — the exact complaint this change exists to
+    answer. At this floor they alternate.
+
+    The trade is real but small: where the valve bites, the user's safe
+    catalogue was already too thin to be choosy, and a day that repeats a
+    dish is better than a day missing a serving.
+    """
+    return max(1, servings_needed(role))
+
+
+def thin_out_recent(
+    candidates: Sequence[Food],
+    recent_food_ids: Sequence[str],
+) -> tuple[list[Food], list[str]]:
+    """Drop recently served dishes, but never to the point of starving a role.
+
+    The variety rule of `docs/PLAN_VARIETY.md`. Measured before it existed,
+    one real account had been shown 52 different dishes over 39 days out of
+    a catalogue of 771: every day was built from the same profile against
+    the same catalogue, `_greedy_pick` is an argmax, and nothing remembered
+    yesterday. So the same breakfast came back six days in seven.
+
+    `recent_food_ids` arrives **most recently served first**, and that order
+    is the whole mechanism. Per role, as many as possible are dropped from
+    the front; once the role is down to `_floor_for` dishes the rest — the
+    ones served longest ago — are put back. The rotation therefore closes on
+    itself rather than a meal losing a serving, which is what the person who
+    asked for this called "một vòng loop".
+
+    Per **role**, not over the catalogue as a whole: 300 spare main dishes
+    cannot fill a drinks slot, and a single global count would let a role
+    with four safe dishes be emptied while the total still looked healthy.
+
+    Returns the candidates to build from, and a warning per role that had to
+    put something back — those are worth seeing in the log, because they say
+    this user's safe catalogue is close to too small for the rule.
+    """
+    if not recent_food_ids:
+        return list(candidates), []
+
+    # Position in the recency order. Dishes not in it sort last and are
+    # never dropped.
+    rank = {food_id: i for i, food_id in enumerate(recent_food_ids)}
+
+    by_role: dict[str, list[Food]] = {}
+    for food in candidates:
+        by_role.setdefault(food.dish_role, []).append(food)
+
+    drop: set[str] = set()
+    warnings: list[str] = []
+    for role, pool in by_role.items():
+        recent_here = sorted(
+            (f.id for f in pool if f.id in rank), key=lambda i: rank[i]
+        )
+        if not recent_here:
+            continue
+        room = max(0, len(pool) - _floor_for(role))
+        drop.update(recent_here[:room])
+        if room < len(recent_here):
+            warnings.append(
+                f"variety: role {role} has {len(pool)} safe dishes and "
+                f"{len(recent_here)} of them were served in the window, so "
+                f"{len(recent_here) - room} of the oldest were offered again "
+                f"to keep {_floor_for(role)} to choose from."
+            )
+
+    return [f for f in candidates if f.id not in drop], warnings
+
+
 def build_daily_plan(
     cn,
     user_id: str,
     *,
     plan_date: date,
     exclude_food_ids: Sequence[str] = (),
+    recent_food_ids: Sequence[str] = (),
     exploration_ratio: float = 0.3,
     seed: int | None = None,
     meal_types: Sequence[str] | None = None,
@@ -266,6 +371,14 @@ def build_daily_plan(
     backend because the request is the backend's: this service could read
     `food_diary` itself, and `ml/steps/daily_limits.py` does, but then two callers
     would disagree about what "today" means for a user in another time zone.
+    **Hard**: honoured whatever it costs.
+
+    `recent_food_ids` are the dishes the last few days already offered, most
+    recently served first — the variety rule of `docs/PLAN_VARIETY.md`.
+    **Soft**: see `thin_out_recent`, which puts the oldest back when a role
+    would be left with too few. It comes from the backend for the same
+    reason as the list above — the window is measured in days, and days are
+    the backend's clock.
 
     `seed` makes the exploration group reproducible. `None` is a fresh plan
     each time, which is what a user wants; a fixed seed is for the checkers,
@@ -277,6 +390,10 @@ def build_daily_plan(
     ±10 % commitment and every `per_day` threshold are measured over, so
     there has to be a day to measure. Without one, `MEAL_PLAN_REQUIRED`.
     """
+    # Step 3's scorer, imported here rather than at the top of the module —
+    # see the note beside the import block.
+    from ml.steps.serve import load_preference_profile, recommend
+
     targets = load_targets(cn, user_id)
 
     # Step 3, over the whole F1-safe catalogue. `limit=None` so nothing is
@@ -330,8 +447,19 @@ def build_daily_plan(
     # cannot slip through, but filtering here keeps the intent visible.
     per_meal = [r for r in soft_rules(cn, conditions) if r.scope == "per_meal"]
 
+    # The variety rule, applied to the candidate list and NOT inside
+    # `MenuBuilder`. That is deliberate: Step 4 has a second implementation
+    # in `mobile/lib/data/recommender/menu_builder.dart` and
+    # `tools/check/check_step4_parity.py` compares the two number by number,
+    # so a change inside the builder is a change to both plus a rebuilt
+    # fixture. Thinning the pool beforehand leaves every one of those
+    # numbers where it was.
+    pool, variety_warnings = thin_out_recent(
+        [c.food for c in scored.candidates], recent_food_ids
+    )
+
     builder = MenuBuilder(
-        candidates=[c.food for c in scored.candidates],
+        candidates=pool,
         space=space,
         profile=profile,
         exploration_ratio=exploration_ratio,
@@ -354,7 +482,12 @@ def build_daily_plan(
         kept=kept or None,
     )
 
-    warnings = list(scored.warnings) + list(plan.warnings) + kept_warnings
+    warnings = (
+        list(scored.warnings)
+        + list(plan.warnings)
+        + kept_warnings
+        + variety_warnings
+    )
     if profile_warning:
         warnings.append(profile_warning)
     pct_sum = sum(targets.macro_pct)

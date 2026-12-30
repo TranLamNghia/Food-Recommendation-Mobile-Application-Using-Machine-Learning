@@ -15,19 +15,30 @@ class AssistantReply {
     this.wroteRating = false,
     this.confirmation,
     this.contextToken,
+    this.intent,
+    this.ratedFoodId,
+    this.planDate,
   });
 
   factory AssistantReply.fromJson(Map<String, dynamic> json) {
     final confirmation = json['confirmation'] as Map<String, dynamic>?;
+    final rating = json['rating'] as Map<String, dynamic>?;
+    final plan = json['recommendations'] as Map<String, dynamic>?;
     return AssistantReply(
       status: json['status'] as String,
       message: json['message'] as String,
       transcript: json['transcript'] as String?,
-      wroteRating: json['rating'] != null,
+      wroteRating: rating != null,
       confirmation: confirmation == null
           ? null
           : AssistantConfirmation.fromJson(confirmation),
       contextToken: json['contextToken'] as String?,
+      intent: json['intent'] as String?,
+      ratedFoodId: rating?['foodId'] as String?,
+      planDate: switch (plan?['date']) {
+        final String d => DateTime.parse(d),
+        _ => null,
+      },
     );
   }
 
@@ -56,6 +67,20 @@ class AssistantReply {
   ///
   /// Carries no authority: it says what the question was, nothing more.
   final String? contextToken;
+
+  /// The function the server chose, or `null` when it chose none.
+  ///
+  /// Read for one reason: working out where in the app this answer points —
+  /// see `AssistantDestination.of`. Never used to decide what was written;
+  /// that is what [message] and [wroteRating] are for, and they are written
+  /// by the server from what it really did.
+  final String? intent;
+
+  /// The dish a stored rating is about. `null` unless one was stored.
+  final String? ratedFoodId;
+
+  /// The day a returned plan is for. `null` unless one was returned.
+  final DateTime? planDate;
 }
 
 class AssistantConfirmation {
@@ -63,6 +88,7 @@ class AssistantConfirmation {
     required this.token,
     required this.date,
     required this.rating,
+    this.foodId,
   });
 
   factory AssistantConfirmation.fromJson(Map<String, dynamic> json) =>
@@ -70,12 +96,22 @@ class AssistantConfirmation {
         token: json['token'] as String,
         date: DateTime.parse(json['date'] as String),
         rating: (json['rating'] as num).toInt(),
+        foodId: json['foodId'] as String?,
       );
 
   /// Signed by the server and opaque here. Sending it twice is harmless.
   final String token;
   final DateTime date;
   final int rating;
+
+  /// The dish about to be rated.
+  ///
+  /// Kept because the answer that comes back after confirming says which
+  /// dish was rated but **not which day it was eaten**, and the diary opens
+  /// one day at a time. So the pair needed to point at the rated line —
+  /// [date] and [foodId] — only ever exists here, before the button is
+  /// pressed.
+  final String? foodId;
 }
 
 class AssistantApi {
