@@ -99,6 +99,35 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
     }
   }
 
+  /// Moves the screen to [day], reporting what happens on the way.
+  ///
+  /// The week strip used to call `session.selectDay` straight — an `async`
+  /// method, with nobody awaiting it and nobody catching it. When the day
+  /// had no plan yet, `selectDay` fetched one; and §7.6.1 with
+  /// `autoGenerate` on never answers "no plan", it answers with a plan or
+  /// it **throws**. A service that was busy, a timeout, a `503` — the
+  /// exception went nowhere, the screen was left with no plan, no spinner
+  /// and no error, and drew "chưa có thực đơn cho ngày này". A refusal
+  /// reported as an absence, which sent the reader looking for a button to
+  /// create something instead of telling them to try again.
+  Future<void> _goTo(DateTime day) async {
+    final session = SessionScope.of(context);
+    setState(() {
+      // Only when there is nothing to show meanwhile. Moving to a day
+      // already in the cache is instant, and a spinner for it would be a
+      // flash of nothing.
+      _loading = session.planOn(day) == null;
+      _error = null;
+    });
+    try {
+      await session.selectDay(day);
+    } on ApiFailure catch (failure) {
+      if (mounted) setState(() => _error = failure);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
@@ -113,15 +142,67 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
             session: session,
             plan: p,
             summary: _summary,
+            onSelectDay: _goTo,
           ),
-          (_, true, _) => const _BuildingPlan(),
-          // A refusal is shown as itself. `_NoPlan` says "there is no plan
-          // yet", which for a user whose conditions leave no feasible day
-          // would be the wrong story entirely.
-          (_, _, final ApiFailure f) => _PlanFailed(failure: f, onRetry: _load),
-          _ => _NoPlan(complete: session.profile.isComplete),
+          // Every other state keeps the date and the week strip above it.
+          // Without them the screen was a trap: a day with no plan drew a
+          // full-screen message over the only control that could move off
+          // that day, and the way out was to kill the app.
+          _ => _NoPlanBody(
+            session: session,
+            onSelectDay: _goTo,
+            child: switch ((_loading, _error)) {
+              (true, _) => const _BuildingPlan(),
+              // A refusal is shown as itself. `_NoPlan` says "there is no
+              // plan yet", which for a user whose conditions leave no
+              // feasible day would be the wrong story entirely.
+              (_, final ApiFailure f) => _PlanFailed(
+                failure: f,
+                onRetry: () => _goTo(session.selectedDay),
+              ),
+              _ => _NoPlan(complete: session.profile.isComplete),
+            },
+          ),
         },
       ),
+    );
+  }
+}
+
+/// The screen on a day with no plan to draw: the date, the week strip, and
+/// whatever there is to say instead of a plan.
+///
+/// The strip is the point. It is the only way to another day, so it has to
+/// outlive the plan.
+class _NoPlanBody extends StatelessWidget {
+  const _NoPlanBody({
+    required this.session,
+    required this.onSelectDay,
+    required this.child,
+  });
+
+  final AppSession session;
+  final ValueChanged<DateTime> onSelectDay;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: _Header(date: session.selectedDay, session: session),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: WeekStrip(
+            selected: session.selectedDay,
+            onSelected: onSelectDay,
+            hasPlan: (day) => session.planOn(day) != null,
+          ),
+        ),
+        Expanded(child: child),
+      ],
     );
   }
 }
@@ -230,10 +311,19 @@ class _PlanFailed extends StatelessWidget {
 }
 
 class _PlanBody extends StatelessWidget {
-  const _PlanBody({required this.session, required this.plan, this.summary});
+  const _PlanBody({
+    required this.session,
+    required this.plan,
+    required this.onSelectDay,
+    this.summary,
+  });
 
   final AppSession session;
   final DailyPlan plan;
+
+  /// Moving day goes through the screen, not straight to the session: the
+  /// fetch it starts can fail, and only the screen can say so.
+  final ValueChanged<DateTime> onSelectDay;
 
   /// §7.7.5 for the day on screen, when there is a server to ask.
   final DaySummary? summary;
@@ -257,7 +347,7 @@ class _PlanBody extends StatelessWidget {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: _Header(plan: plan, session: session),
+            child: _Header(date: plan.date, session: session),
           ),
         ),
         SliverToBoxAdapter(
@@ -265,7 +355,7 @@ class _PlanBody extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: WeekStrip(
               selected: session.selectedDay,
-              onSelected: session.selectDay,
+              onSelected: onSelectDay,
               hasPlan: (day) => session.planOn(day) != null,
             ),
           ),
@@ -398,9 +488,13 @@ Future<void> _regenerate(BuildContext context) async {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.plan, required this.session});
+  const _Header({required this.date, required this.session});
 
-  final DailyPlan plan;
+  /// The day on screen, which is not the same as the plan's: there may be
+  /// no plan, and the header still has to say which day is being looked at
+  /// — otherwise the empty state is a screen with no date on it.
+  final DateTime date;
+
   final AppSession session;
 
   static const _weekdays = [
@@ -415,7 +509,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = plan.date;
+    final d = date;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

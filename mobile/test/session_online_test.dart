@@ -20,6 +20,7 @@ import 'package:nutrition_app/data/models/health_profile.dart';
 import 'package:nutrition_app/data/models/swipe_action.dart';
 import 'package:nutrition_app/data/session.dart';
 import 'package:nutrition_app/features/plan/daily_plan_screen.dart';
+import 'package:nutrition_app/features/plan/widgets/week_strip.dart';
 import 'package:nutrition_app/features/auth/auth_screen.dart';
 import 'package:nutrition_app/features/auth/welcome_screen.dart';
 import 'package:nutrition_app/features/home/home_shell.dart';
@@ -168,6 +169,99 @@ void _buildingPlanTests() {
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.text('Đang dựng thực đơn cho bạn'), findsNothing);
+  });
+
+  /// Every dayless state used to replace the whole screen, week strip
+  /// included — and the strip is the only way to another day. The user was
+  /// left on a dead end whose only exit was to kill the app.
+  testWidgets('a day the server refuses still offers the way back', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final session = _online((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/auth/login')) return _json(_tokens);
+      if (path.endsWith('/auth/me')) {
+        return _json({..._user, 'hasHealthProfile': true});
+      }
+      if (path.endsWith('/meal-plans')) {
+        return _envelope(404, 'NOT_FOUND', 'Chưa có thực đơn');
+      }
+      return _json(const {});
+    });
+    addTearDown(session.dispose);
+    await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+    _filled(session.profile);
+
+    await tester.pumpWidget(_app(session, const DailyPlanScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chưa có thực đơn'), findsOneWidget);
+    expect(
+      find.byType(WeekStrip),
+      findsOneWidget,
+      reason: 'without the strip there is no way off this day',
+    );
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    expect(
+      find.bySemanticsLabel('Ngày ${tomorrow.day} tháng ${tomorrow.month}'),
+      findsOneWidget,
+    );
+  });
+
+  /// §7.6.1 with `autoGenerate` on answers with a plan or it throws; it
+  /// never answers "no plan". So a refusal must read as a refusal.
+  ///
+  /// The strip used to call `session.selectDay` directly — `async`, with
+  /// nobody awaiting it and nobody catching it. The exception went nowhere
+  /// and the screen drew "chưa có thực đơn cho ngày này": a server that
+  /// said no, reported to the user as a day that simply had nothing on it.
+  testWidgets('a server that refuses a day says so, and offers a retry', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    var attempts = 0;
+    final session = _online((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/auth/login')) return _json(_tokens);
+      if (path.endsWith('/auth/me')) {
+        return _json({..._user, 'hasHealthProfile': true});
+      }
+      if (path.endsWith('/meal-plans')) {
+        attempts++;
+        return _envelope(503, 'ML_UNAVAILABLE', 'Dịch vụ gợi ý đang bận');
+      }
+      return _json(const {});
+    });
+    addTearDown(session.dispose);
+    await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+    _filled(session.profile);
+
+    await tester.pumpWidget(_app(session, const DailyPlanScreen()));
+    await tester.pumpAndSettle();
+    final onOpening = attempts;
+
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    await tester.tap(
+      find.bySemanticsLabel('Ngày ${tomorrow.day} tháng ${tomorrow.month}'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Chưa có thực đơn cho ngày này'),
+      findsNothing,
+      reason: 'a refusal is not an absence',
+    );
+    expect(find.text('Dịch vụ gợi ý đang bận'), findsOneWidget);
+    expect(attempts, greaterThan(onOpening), reason: 'the day was asked for');
+    // And still not a dead end.
+    expect(find.byType(WeekStrip), findsOneWidget);
   });
 }
 
