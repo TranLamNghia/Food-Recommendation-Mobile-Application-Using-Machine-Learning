@@ -27,6 +27,13 @@ public sealed class ConfirmationTokens(JwtOptions jwt, TimeProvider time)
     private const string Action = "mark_eaten_and_rate";
 
     /// <summary>
+    /// Marking a whole meal eaten, or taking that back. A separate action
+    /// from <see cref="Action"/> so a token for one can never be replayed
+    /// as the other: they write different tables.
+    /// </summary>
+    private const string MarkAction = "mark_meal";
+
+    /// <summary>
     /// A clarification carries no authority at all — it only says what was
     /// being asked. It is a separate action so a half-finished question can
     /// never be replayed as an agreement to write something.
@@ -51,6 +58,9 @@ public sealed class ConfirmationTokens(JwtOptions jwt, TimeProvider time)
 
     private sealed record ContextPayload(
         string Action, long Exp, PendingClarification What);
+
+    private sealed record MarkPayload(
+        string Action, long Exp, MealMarkConfirmation What);
 
     public (string Token, DateTimeOffset ExpiresAt) Issue(
         EatenRatingConfirmation what)
@@ -121,6 +131,43 @@ public sealed class ConfirmationTokens(JwtOptions jwt, TimeProvider time)
                    || time.GetUtcNow().ToUnixTimeSeconds() >= payload.Exp
                 ? null
                 : what;
+        }
+        catch (Exception e) when (e is FormatException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    public (string Token, DateTimeOffset ExpiresAt) IssueMark(
+        MealMarkConfirmation what)
+    {
+        var expiresAt = DateTimeOffset.FromUnixTimeSeconds(
+            (time.GetUtcNow() + Lifetime).ToUnixTimeSeconds());
+        var payload = Base64UrlEncoder.Encode(JsonSerializer.SerializeToUtf8Bytes(
+            new MarkPayload(MarkAction, expiresAt.ToUnixTimeSeconds(), what)));
+        return ($"{payload}.{Base64UrlEncoder.Encode(Sign(payload))}", expiresAt);
+    }
+
+    public (MealMarkConfirmation What, bool Expired)? ReadMark(string token)
+    {
+        var parts = token.Split('.');
+        if (parts.Length != 2)
+        {
+            return null;
+        }
+        try
+        {
+            // Signature first: nothing unsigned is ever parsed as JSON.
+            if (!CryptographicOperations.FixedTimeEquals(
+                    Base64UrlEncoder.DecodeBytes(parts[1]), Sign(parts[0])))
+            {
+                return null;
+            }
+            var payload = JsonSerializer.Deserialize<MarkPayload>(
+                Base64UrlEncoder.DecodeBytes(parts[0]));
+            return payload is not { Action: MarkAction, What: { } what }
+                ? null
+                : (what, time.GetUtcNow().ToUnixTimeSeconds() >= payload.Exp);
         }
         catch (Exception e) when (e is FormatException or JsonException)
         {

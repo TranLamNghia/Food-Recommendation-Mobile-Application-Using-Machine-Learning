@@ -15,7 +15,12 @@
         },
         "meal_type": {
           "type": "STRING",
-          "enum": ["breakfast", "lunch", "dinner", "snack"],
+          "enum": [
+            "breakfast",
+            "lunch",
+            "dinner",
+            "snack"
+          ],
           "description": "Chỉ điền khi người dùng nói rõ bữa."
         }
       }
@@ -29,7 +34,9 @@
       "properties": {
         "meal_refs": {
           "type": "ARRAY",
-          "items": { "type": "STRING" },
+          "items": {
+            "type": "STRING"
+          },
           "description": "Mọi `ref` trong danh sách món khớp với món người dùng nhắc tới. Khớp nhiều món thì đưa hết, không tự chọn. Không có món nào khớp thì để mảng rỗng."
         },
         "food_name": {
@@ -41,7 +48,9 @@
           "description": "Số sao người dùng nói ra, giữ nguyên kể cả khi ngoài khoảng 1 đến 5. Bỏ trống nếu họ không nói con số; không suy ra từ lời khen chê."
         }
       },
-      "required": ["meal_refs"]
+      "required": [
+        "meal_refs"
+      ]
     }
   },
   {
@@ -56,10 +65,73 @@
         },
         "meal_type": {
           "type": "STRING",
-          "enum": ["breakfast", "lunch", "dinner", "snack"],
+          "enum": [
+            "breakfast",
+            "lunch",
+            "dinner",
+            "snack"
+          ],
           "description": "Chỉ điền khi người dùng nói rõ bữa, ví dụ \"tối nay\" là dinner."
         }
       }
+    }
+  },
+  {
+    "name": "mark_meal_eaten",
+    "description": "Đánh dấu các món trong thực đơn là ĐÃ ĂN. Dùng khi người dùng nói họ đã ăn xong một hay nhiều bữa, ví dụ \"sáng nay ăn xong rồi\" hay \"đánh dấu sáng và trưa đã ăn\". Không dùng khi họ chấm sao hay kể lại đã ăn gì.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "meal_types": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "description": "Mọi bữa người dùng nhắc tới trong câu. \"Sáng và trưa\" thì đưa cả hai. Không nói bữa nào thì để mảng rỗng."
+        },
+        "date": {
+          "type": "STRING",
+          "description": "Ngày, YYYY-MM-DD. Bỏ trống nếu là hôm nay. Chỉ điền khi người dùng nói rõ một ngày khác."
+        }
+      },
+      "required": [
+        "meal_types"
+      ]
+    }
+  },
+  {
+    "name": "unmark_meal",
+    "description": "Bỏ đánh dấu đã ăn cho một hay nhiều bữa, trả các món đó về lại thực đơn và xoá khỏi nhật ký. Dùng khi người dùng nói nhầm, ví dụ \"bỏ đánh dấu bữa sáng\" hay \"tôi chưa ăn trưa\".",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "meal_types": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "description": "Mọi bữa người dùng nhắc tới trong câu. \"Sáng và trưa\" thì đưa cả hai. Không nói bữa nào thì để mảng rỗng."
+        },
+        "date": {
+          "type": "STRING",
+          "description": "Ngày, YYYY-MM-DD. Bỏ trống nếu là hôm nay. Chỉ điền khi người dùng nói rõ một ngày khác."
+        }
+      },
+      "required": [
+        "meal_types"
+      ]
     }
   }
 ]

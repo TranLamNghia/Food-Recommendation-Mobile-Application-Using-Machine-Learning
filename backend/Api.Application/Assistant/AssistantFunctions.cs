@@ -30,6 +30,7 @@ public sealed class AssistantFunctions(
     GetPlanByDate planByDate,
     RateFood rateFood,
     SetPlanItemStatus setStatus,
+    DeleteDiaryEntry deleteDiary,
     IMealPlanRepository plans,
     IFeedbackReader ratings,
     IConfirmationTokens tokens,
@@ -40,6 +41,8 @@ public sealed class AssistantFunctions(
     public const string GetRecentMeals = "get_recent_meals";
     public const string RateFoodName = "rate_food";
     public const string GetRecommendations = "get_recommendations";
+    public const string MarkMealEaten = "mark_meal_eaten";
+    public const string UnmarkMeal = "unmark_meal";
 
     /// <summary>How far back "gần đây" reaches when no date is given.</summary>
     public const int RecentDays = 3;
@@ -53,6 +56,10 @@ public sealed class AssistantFunctions(
             RateFoodName => RateAsync(
                 uid, requestId, sentence, call.Args, meals, ct),
             GetRecommendations => RecommendAsync(uid, requestId, call.Args, ct),
+            MarkMealEaten => MarkAsync(
+                uid, requestId, call.Args, unmark: false, ct),
+            UnmarkMeal => MarkAsync(
+                uid, requestId, call.Args, unmark: true, ct),
             _ => Task.FromResult(Unknown(requestId, call.Name)),
         };
 
@@ -329,6 +336,13 @@ public sealed class AssistantFunctions(
     public async Task<UseCaseResult<TextCommandResponse>> ConfirmAsync(
         string uid, string token, CancellationToken ct)
     {
+        // A meal-mark token carries its own action, so it cannot be read as
+        // a rating and vice versa. Tried first because it writes elsewhere.
+        if (tokens.ReadMark(token) is var (mark, markExpired) && mark is not null)
+        {
+            return await ConfirmMarkAsync(uid, mark, markExpired, ct);
+        }
+
         if (tokens.Read(token) is not var (what, expired) || what.UserId != uid)
         {
             log.LogWarning(
@@ -463,6 +477,223 @@ public sealed class AssistantFunctions(
             Replayed = replayed,
             Rating = rating,
         };
+
+    // ── mark_meal_eaten / unmark_meal ───────────────────────────
+
+    /// <summary>
+    /// "Sáng nay ăn xong rồi" — and its undo. One sentence can name several
+    /// meals; every dish in them is read out before anything is written.
+    /// </summary>
+    ///
+    /// <remarks>
+    /// <para><b>Today only.</b> A day the user names out loud is the model's
+    /// reading of a sentence, and "đã ăn" written onto the wrong day is a
+    /// preference signal (§4.6) that nobody will think to go and check. The
+    /// plan screen can still mark any day, one dish at a time, where the
+    /// date is on screen while the finger moves.</para>
+    ///
+    /// <para>Only dishes still <c>suggested</c> are marked, and only dishes
+    /// the plan says are <c>eaten</c> are unmarked — so saying the same
+    /// sentence twice is not an error, it simply finds nothing left to
+    /// do.</para>
+    /// </remarks>
+    private async Task<UseCaseResult<TextCommandResponse>> MarkAsync(
+        string uid, string requestId, JsonElement args, bool unmark,
+        CancellationToken ct)
+    {
+        var intent = unmark ? UnmarkMeal : MarkMealEaten;
+        var viec = unmark ? "bỏ đánh dấu" : "đánh dấu đã ăn";
+
+        var named = FunctionArguments.TextList(args, "meal_types")
+            .Where(Enums.MealType.Contains)
+            .Distinct()
+            .ToList();
+        var meals = Enums.MealType.Where(named.Contains).ToList();   // thứ tự bữa
+        if (meals.Count == 0)
+        {
+            return Clarify(uid, requestId, intent,
+                $"Bạn muốn {viec} bữa nào: sáng, trưa, tối hay bữa phụ?");
+        }
+
+        var today = Clock.Today;
+        if (!FunctionArguments.TryDate(args, "date", out var date))
+        {
+            return Clarify(uid, requestId, intent,
+                "Mình chưa rõ bạn nói ngày nào. Bạn nói lại giúp nhé.");
+        }
+        if (date is { } wanted && wanted != today)
+        {
+            return new TextCommandResponse
+            {
+                RequestId = requestId,
+                Status = AssistantStatus.Unsupported,
+                Intent = intent,
+                Message = $"Mình chỉ {viec} cho hôm nay thôi. {Day(wanted)} thì bạn "
+                    + "mở thực đơn ngày đó rồi đánh dấu từng món nhé.",
+            };
+        }
+
+        var plan = await planByDate.HandleAsync(uid, today, false, ct);
+        if (plan.Error is not null)
+        {
+            // No plan today is not a failure of this command — there is
+            // simply nothing to mark.
+            return Xong(requestId, intent,
+                $"Thực đơn hôm nay chưa có món nào để {viec}.", null);
+        }
+
+        var trong = plan.Value!.Meals.Where(m => meals.Contains(m.MealType));
+        List<(string Id, string FoodId, string Name, string Meal)> dishes;
+
+        if (!unmark)
+        {
+            dishes = trong
+                .SelectMany(m => m.Items
+                    .Where(i => i.Status == MealItemStatus.Suggested)
+                    .Select(i => (i.Id, i.Food.Id, i.Food.Name, m.MealType)))
+                .ToList();
+        }
+        else
+        {
+            // Undo goes through the diary row, not the status column:
+            // `MealItemStatus.ClientSettable` refuses `suggested`, and
+            // deleting the diary line is what puts the dish back.
+            var an = trong
+                .SelectMany(m => m.Items
+                    .Where(i => i.Status == MealItemStatus.Eaten)
+                    .Select(i => (Food: i.Food.Id, Meal: m.MealType)))
+                .ToHashSet();
+            var ngay = await diary.HandleAsync(uid, today, today, null, ct);
+            if (ngay.Error is { } loi) return loi;
+            dishes = (ngay.Value!.Days.SelectMany(d => d.Entries)
+                .Where(e => an.Contains((e.Food.Id, e.MealType)))
+                .Select(e => (e.Id, e.Food.Id, e.Food.Name, e.MealType)))
+                .ToList();
+        }
+
+        if (dishes.Count == 0)
+        {
+            var ten = Names(meals.Select(MealLabels.Name));
+            return Xong(requestId, intent,
+                unmark
+                    ? $"{Hoa(ten)} hôm nay không có món nào đang đánh dấu đã ăn."
+                    : $"{Hoa(ten)} hôm nay không có món nào để đánh dấu.",
+                null);
+        }
+
+        // §B of docs/VOICE_AGENT_FUNCTIONS.md: the question READS OUT every
+        // dish. "Đánh dấu bữa sáng nhé?" hides what is about to be written.
+        var (token, expiresAt) = tokens.IssueMark(new MealMarkConfirmation(
+            uid, requestId,
+            dishes.Select(d => d.Id).ToList(),
+            dishes.Select(d => d.Name).ToList(),
+            today, unmark));
+        return new TextCommandResponse
+        {
+            RequestId = requestId,
+            Status = AssistantStatus.ConfirmationRequired,
+            Intent = intent,
+            Message = $"{Hoa(viec)} {Names(meals.Select(MealLabels.Name))} hôm nay, "
+                + $"gồm {dishes.Count} món: {Names(dishes.Select(d => d.Name))}. Đúng chưa?",
+            Confirmation = new AssistantConfirmationDto
+            {
+                Token = token,
+                ExpiresAt = expiresAt,
+                Date = today,
+                MealType = meals[0],
+            },
+        };
+    }
+
+    /// <summary>The user pressed confirm on a meal mark. No model involved.</summary>
+    private async Task<UseCaseResult<TextCommandResponse>> ConfirmMarkAsync(
+        string uid, MealMarkConfirmation what, bool expired,
+        CancellationToken ct)
+    {
+        var intent = what.Unmark ? UnmarkMeal : MarkMealEaten;
+        if (what.UserId != uid)
+        {
+            log.LogWarning(
+                "Assistant: {User} sent a meal-mark confirmation that is not "
+                + "theirs.", uid);
+            return Refused("Mã xác nhận không hợp lệ");
+        }
+        if (expired)
+        {
+            return Refused("Yêu cầu xác nhận đã hết hạn, hãy nói lại câu lệnh");
+        }
+        if (what.Date != Clock.Today)
+        {
+            // Midnight passed between the question and the answer.
+            return Refused("Đã sang ngày mới, hãy nói lại câu lệnh");
+        }
+
+        await using var held = await locks.TryAcquireAsync(
+            AssistantIds.Rating(uid, what.RequestId), ct);
+        if (held is null)
+        {
+            return new UseCaseError(
+                409, ErrorCode.RequestInProgress,
+                "Yêu cầu này đang được xử lý, hãy thử lại sau giây lát");
+        }
+
+        // Each row is checked again on the way through: the plan may have
+        // changed since the question, and a repeated confirmation must find
+        // the work already done rather than do it twice.
+        var done = new List<string>();
+        var foods = new List<string>();
+        var meals = new List<string>();
+        for (var i = 0; i < what.ItemIds.Count; i++)
+        {
+            var id = what.ItemIds[i];
+            if (what.Unmark)
+            {
+                var gone = await deleteDiary.HandleAsync(uid, id, ct);
+                if (gone.Error is null) done.Add(what.Names[i]);
+                continue;
+            }
+            var item = await plans.FindItemAsync(id, ct);
+            if (item is null || item.Status != MealItemStatus.Suggested) continue;
+            var ok = await setStatus.HandleAsync(
+                uid, id, new UpdateItemStatusRequest
+                {
+                    Status = MealItemStatus.Eaten,
+                }, ct);
+            if (ok.Error is { } error) return error;
+            done.Add(what.Names[i]);
+            foods.Add(item.FoodId);
+            if (!meals.Contains(item.MealType)) meals.Add(item.MealType);
+        }
+
+        var viec = what.Unmark ? "trả về thực đơn" : "đánh dấu đã ăn";
+        return Xong(
+            what.RequestId, intent,
+            done.Count == 0
+                ? $"Không còn món nào để {viec} — có lẽ bạn đã làm rồi."
+                : $"Đã {viec} {done.Count} món: {Names(done)}.",
+            new AssistantMarkDto
+            {
+                Date = what.Date,
+                Unmarked = what.Unmark,
+                MealTypes = meals,
+                FoodIds = foods,
+                FoodNames = done,
+            });
+    }
+
+    private static TextCommandResponse Xong(
+        string requestId, string intent, string message, AssistantMarkDto? marked)
+        => new()
+        {
+            RequestId = requestId,
+            Status = AssistantStatus.Completed,
+            Intent = intent,
+            Message = message,
+            Marked = marked,
+        };
+
+    private static string Hoa(string s)
+        => s.Length == 0 ? s : char.ToUpper(s[0]) + s[1..];
 
     // ── Shared ───────────────────────────────────────────────────────────
 

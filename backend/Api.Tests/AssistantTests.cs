@@ -11,6 +11,7 @@ using Api.Feedback;
 using Api.Http;
 using Api.Ml;
 using Api.Planning;
+using Api.Profile;
 using Api.Time;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -263,6 +264,194 @@ public class AssistantTests
             Call("get_recommendations", "{}"));
         Assert.Equal(AssistantStatus.ClarificationRequired, both.Status);
         Assert.Null(both.Intent);
+    }
+
+    // ── Đánh dấu cả bữa đã ăn ────────────────────────────────────────────
+
+    private static AssistantCall Mark(params string[] meals)
+        => Call("mark_meal_eaten", JsonSerializer.Serialize(
+            new { meal_types = meals }));
+
+    private static AssistantCall Unmark(params string[] meals)
+        => Call("unmark_meal", JsonSerializer.Serialize(
+            new { meal_types = meals }));
+
+    /// <summary>
+    /// §B of docs/VOICE_AGENT_FUNCTIONS.md: the question READS OUT every dish
+    /// it is about to write. "Đánh dấu bữa sáng nhé?" would hide which dishes
+    /// are being claimed as eaten, and a wrong one becomes a preference
+    /// signal nobody thinks to check.
+    /// </summary>
+    [Fact]
+    public async Task Marking_a_meal_names_every_dish_before_writing()
+    {
+        var w = new World()
+            .Planned("pho-bo", "Phở bò", "i1", "breakfast")
+            .Planned("trung", "Trứng ốp la", "i2", "breakfast");
+
+        var asked = await w.Say(Request, Mark("breakfast"));
+
+        Assert.Equal(AssistantStatus.ConfirmationRequired, asked.Status);
+        Assert.Equal(AssistantFunctions.MarkMealEaten, asked.Intent);
+        Assert.Contains("Phở bò", asked.Message);
+        Assert.Contains("Trứng ốp la", asked.Message);
+        // Nothing written yet.
+        Assert.Empty(w.Diary);
+        Assert.All(w.Items, i => Assert.Equal(MealItemStatus.Suggested, i.Status));
+    }
+
+    /// <summary>
+    /// Confirming writes both halves: the plan row turns `eaten` and §7.6.6
+    /// puts the line in the diary, so the user does not enter it twice.
+    /// </summary>
+    [Fact]
+    public async Task Confirming_marks_the_dishes_and_fills_the_diary()
+    {
+        var w = new World()
+            .Planned("pho-bo", "Phở bò", "i1", "breakfast")
+            .Planned("trung", "Trứng ốp la", "i2", "breakfast");
+        var asked = await w.Say(Request, Mark("breakfast"));
+
+        var done = await w.Confirm(asked.Confirmation!.Token);
+
+        Assert.Equal(AssistantStatus.Completed, done.Value!.Status);
+        Assert.Equal(2, w.Diary.Count);
+        Assert.All(w.Items, i => Assert.Equal(MealItemStatus.Eaten, i.Status));
+        Assert.Equal(Today, done.Value!.Marked!.Date);
+        Assert.Equal(["pho-bo", "trung"], done.Value!.Marked!.FoodIds);
+    }
+
+    /// <summary>One sentence, several meals — one question, one answer.</summary>
+    [Fact]
+    public async Task Several_meals_in_one_sentence()
+    {
+        var w = new World()
+            .Planned("pho-bo", "Phở bò", "i1", "breakfast")
+            .Planned("com-tam", "Cơm tấm", "i2", "lunch")
+            .Planned("ca-kho", "Cá kho", "i3", "dinner");
+
+        var asked = await w.Say(Request, Mark("breakfast", "lunch"));
+        var done = await w.Confirm(asked.Confirmation!.Token);
+
+        Assert.Contains("Phở bò", asked.Message);
+        Assert.Contains("Cơm tấm", asked.Message);
+        Assert.DoesNotContain("Cá kho", asked.Message);
+        Assert.Equal(2, w.Diary.Count);
+        // Dinner was never named, so it is untouched.
+        Assert.Equal(MealItemStatus.Suggested,
+                     w.Items.Single(i => i.Id == "i3").Status);
+        Assert.Equal(["breakfast", "lunch"], done.Value!.Marked!.MealTypes);
+    }
+
+    /// <summary>
+    /// A meal with nothing left to mark is answered, not refused — §B says
+    /// to say so plainly. Nothing is written and no confirmation is asked.
+    /// </summary>
+    [Fact]
+    public async Task A_meal_with_nothing_to_mark_says_so()
+    {
+        var w = new World().Planned("com-tam", "Cơm tấm", "i1", "lunch");
+
+        var got = await w.Say(Request, Mark("dinner"));
+
+        Assert.Equal(AssistantStatus.Completed, got.Status);
+        Assert.Null(got.Confirmation);
+        Assert.Contains("Bữa tối", got.Message);
+        Assert.Empty(w.Diary);
+    }
+
+    /// <summary>
+    /// §B: only today. A day the model read out of a sentence, written as
+    /// "đã ăn", is a preference signal on the wrong day — and the plan screen
+    /// can still mark any day with the date on screen.
+    /// </summary>
+    [Fact]
+    public async Task Only_today_can_be_marked()
+    {
+        var w = new World().Planned("pho-bo", "Phở bò", "i1", "breakfast");
+        var horn = Today.AddDays(-1).ToString("yyyy-MM-dd");
+
+        var got = await w.Say(Request, Call(
+            "mark_meal_eaten",
+            JsonSerializer.Serialize(
+                new { meal_types = new[] { "breakfast" }, date = horn })));
+
+        Assert.Equal(AssistantStatus.Unsupported, got.Status);
+        Assert.Equal(AssistantFunctions.MarkMealEaten, got.Intent);
+        Assert.Empty(w.Diary);
+        Assert.Equal(MealItemStatus.Suggested, w.Items.Single().Status);
+    }
+
+    /// <summary>
+    /// Undo does NOT go through the status column: `ClientSettable` refuses
+    /// `suggested`. Deleting the diary line is what hands the dish back, and
+    /// `DeleteDiaryEntry` does that itself.
+    /// </summary>
+    [Fact]
+    public async Task Unmarking_returns_the_dishes_to_the_plan()
+    {
+        var w = new World()
+            .Planned("pho-bo", "Phở bò", "i1", "breakfast");
+        var asked = await w.Say(Request, Mark("breakfast"));
+        await w.Confirm(asked.Confirmation!.Token);
+        Assert.Single(w.Diary);
+
+        var back = await w.Say(Guid.NewGuid().ToString(), Unmark("breakfast"));
+        Assert.Equal(AssistantStatus.ConfirmationRequired, back.Status);
+        Assert.Equal(AssistantFunctions.UnmarkMeal, back.Intent);
+        Assert.Contains("Phở bò", back.Message);
+
+        var done = await w.Confirm(back.Confirmation!.Token);
+
+        Assert.Equal(AssistantStatus.Completed, done.Value!.Status);
+        Assert.Empty(w.Diary);
+        Assert.Equal(MealItemStatus.Suggested, w.Items.Single().Status);
+        Assert.True(done.Value!.Marked!.Unmarked);
+    }
+
+    /// <summary>
+    /// Saying it twice is not an error. The second confirmation finds every
+    /// row already `eaten` and writes nothing — which is what makes a lost
+    /// reply safe to retry.
+    /// </summary>
+    [Fact]
+    public async Task Confirming_the_same_mark_twice_writes_once()
+    {
+        var w = new World().Planned("pho-bo", "Phở bò", "i1", "breakfast");
+        var asked = await w.Say(Request, Mark("breakfast"));
+
+        var first = await w.Confirm(asked.Confirmation!.Token);
+        var again = await w.Confirm(asked.Confirmation!.Token);
+
+        Assert.Equal(AssistantStatus.Completed, first.Value!.Status);
+        Assert.Equal(AssistantStatus.Completed, again.Value!.Status);
+        Assert.Single(w.Diary);
+        Assert.Empty(again.Value!.Marked!.FoodNames);
+    }
+
+    /// <summary>A mark token is not a rating token, and cannot act as one.</summary>
+    [Fact]
+    public async Task A_mark_token_cannot_be_replayed_as_a_rating()
+    {
+        var w = new World().Planned("pho-bo", "Phở bò", "i1", "breakfast");
+        var asked = await w.Say(Request, Mark("breakfast"));
+
+        await w.Confirm(asked.Confirmation!.Token);
+
+        Assert.Empty(w.Ratings);
+    }
+
+    /// <summary>No meal named at all is a question back, not a guess.</summary>
+    [Fact]
+    public async Task No_meal_named_is_asked_about()
+    {
+        var w = new World().Planned("pho-bo", "Phở bò", "i1", "breakfast");
+
+        var got = await w.Say(Request, Mark());
+
+        Assert.Equal(AssistantStatus.ClarificationRequired, got.Status);
+        Assert.Equal(AssistantFunctions.MarkMealEaten, got.Intent);
+        Assert.Empty(w.Diary);
     }
 
     // ── Answering the assistant's own question ───────────────────────────
@@ -690,7 +879,8 @@ public class AssistantTests
         using var doc = JsonDocument.Parse(AssistantPrompt.Functions);
         Assert.Equal(
             [AssistantFunctions.GetRecentMeals, AssistantFunctions.RateFoodName,
-             AssistantFunctions.GetRecommendations],
+             AssistantFunctions.GetRecommendations,
+             AssistantFunctions.MarkMealEaten, AssistantFunctions.UnmarkMeal],
             doc.RootElement.EnumerateArray()
                 .Select(f => f.GetProperty("name").GetString()!));
         Assert.NotEmpty(AssistantPrompt.Instructions);
@@ -824,13 +1014,14 @@ public class AssistantTests
             return this;
         }
 
-        public World Planned(string id, string name, string itemId)
+        public World Planned(string id, string name, string itemId,
+                             string meal = "lunch")
         {
             _names[id] = name;
             Items.Add(new MealPlanItems
             {
                 Id = itemId, MealPlanId = _plan.Id, FoodId = id,
-                MealType = "lunch", Status = MealItemStatus.Suggested,
+                MealType = meal, Status = MealItemStatus.Suggested,
                 PortionMultiplier = 1m,
             });
             return this;
@@ -908,6 +1099,9 @@ public class AssistantTests
                         NullLogger<RateFood>.Instance),
                     new SetPlanItemStatus(plans, this,
                         NullLogger<SetPlanItemStatus>.Instance),
+                    new DeleteDiaryEntry(
+                        Stub.Of<IDiaryRepository>(Nhat), this,
+                        NullLogger<DeleteDiaryEntry>.Instance),
                     plans, reader,
                     signer, this, this,
                     NullLogger<AssistantFunctions>.Instance);
@@ -934,23 +1128,27 @@ public class AssistantTests
                 Diary.FirstOrDefault(d => d.FoodId == (string)a[1]!)),
             nameof(IMealPlanRepository.AddDiaryLine)
                 => Added((FoodDiary)a[0]!),
+            // Grouped by meal, like the real builder: a test that marks
+            // breakfast and lunch in one sentence cannot tell them apart if
+            // every dish is returned under one heading.
             nameof(IMealPlanRepository.BuildAsync) => Task.FromResult(
                 new MealPlanResponse
                 {
                     Id = _plan.Id,
                     PlanDate = Today,
-                    Meals =
-                    [
-                        new MealDto
+                    Meals = Items
+                        .GroupBy(i => i.MealType)
+                        .OrderBy(g => Array.IndexOf(Enums.MealType, g.Key))
+                        .Select(g => new MealDto
                         {
-                            MealType = "lunch",
-                            Items = Items.Select(i => new MealItemDto
+                            MealType = g.Key,
+                            Items = g.Select(i => new MealItemDto
                             {
                                 Id = i.Id, Food = Brief(i.FoodId),
                                 Status = i.Status,
                             }).ToList(),
-                        },
-                    ],
+                        })
+                        .ToList(),
                 }),
             _ => throw new NotSupportedException(method),
         };
@@ -958,6 +1156,33 @@ public class AssistantTests
         private object? Added(FoodDiary line)
         {
             Diary.Add(line);
+            return null;
+        }
+
+        /// <summary>
+        /// The diary behind `DeleteDiaryEntry`: undoing a mark deletes the
+        /// line, and the use case itself hands the planned dish back.
+        /// </summary>
+        private object? Nhat(string method, object?[] a) => method switch
+        {
+            nameof(IDiaryRepository.FindAsync) => Task.FromResult(
+                Diary.FirstOrDefault(d => d.Id == (string)a[0]!)),
+            // Nothing is rated after the fact in these tests, so no line is
+            // ever locked against deletion.
+            nameof(IDiaryRepository.RatedAtOrAfterAsync)
+                => Task.FromResult<DateTime?>(null),
+            nameof(IDiaryRepository.PlannedEatenAsync) => Task.FromResult(
+                Items.Where(i => i.FoodId == (string)a[3]!
+                                 && i.MealType == (string)a[2]!
+                                 && i.Status == MealItemStatus.Eaten)
+                     .ToList()),
+            nameof(IDiaryRepository.Remove) => Bo((FoodDiary)a[0]!),
+            _ => throw new NotSupportedException(method),
+        };
+
+        private object? Bo(FoodDiary line)
+        {
+            Diary.Remove(line);
             return null;
         }
 
