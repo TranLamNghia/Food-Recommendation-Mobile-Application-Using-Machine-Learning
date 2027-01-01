@@ -47,7 +47,11 @@ class SavedDishesScreen extends StatelessWidget {
           style: Theme.of(context).textTheme.titleLarge,
         ),
       ),
-      body: foods.isEmpty
+      // Not loaded is not the same as none, and saying "Chưa có món nào"
+      // when the list simply failed to arrive is a lie the user acts on.
+      body: foods.isEmpty && session.marksUnknown
+          ? _Unknown(onRetry: session.refreshMarks)
+          : foods.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(40),
@@ -187,6 +191,46 @@ class _SavedTile extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The bookmark lists could not be read — see `AppSession.marksUnknown`.
+class _Unknown extends StatelessWidget {
+  const _Unknown({required this.onRetry});
+
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.cloud_off_rounded,
+              size: 44,
+              color: AppColors.textTertiary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Chưa tải được danh sách',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Danh sách này chưa đọc được từ máy chủ, nên đây không phải là '
+              'rỗng — chỉ là chưa biết.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 18),
+            FilledButton(onPressed: onRetry, child: const Text('Thử lại')),
+          ],
         ),
       ),
     );

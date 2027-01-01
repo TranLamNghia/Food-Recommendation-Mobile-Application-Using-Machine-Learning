@@ -248,6 +248,9 @@ AppSession _signedIn(
   /// §7.11.10/11 share ONE lock on the ML service, so the second job
   /// started before the first finishes really does answer 409.
   bool mlBusy = false,
+  /// §7.5.1 answers `503 ML_UNAVAILABLE` whenever the ML service is
+  /// down — and the session reads it at sign-in, for the bookmark lists.
+  bool foodsDown = false,
 }) => AppSession(
   api: ApiClient(
     baseUrl: 'http://localhost:5055/api/v1',
@@ -374,6 +377,15 @@ AppSession _signedIn(
       // the list element it was opened from carries no figures at all.
       if (path.contains('/foods/')) return _json(_foodDetail);
       if (path.endsWith('/foods')) {
+        if (foodsDown) {
+          return _json(const {
+            'error': {
+              'code': 'ML_UNAVAILABLE',
+              'message': 'Hệ thống gợi ý đang tạm thời không khả dụng. Vui '
+                  'lòng thử lại sau ít phút.',
+            },
+          }, 503);
+        }
         return _json({
           'items': <dynamic>[],
           'page': 1,
@@ -960,6 +972,46 @@ void main() {
         expect(find.text(label), findsOneWidget, reason: label);
       }
     });
+  });
+
+  /// The administration console never uses the recommender — and before
+  /// this, a sleeping ML service kept an administrator out of it entirely.
+  ///
+  /// Signing in reads the bookmark lists (§7.5.1), that endpoint asks the
+  /// ML service for a safety verdict on every dish even when nothing is
+  /// filtered by it, and the `503` came back out of `logIn` onto the
+  /// sign-in card with no way past. The one moment somebody needs to get
+  /// in and read the figures is the moment the ML service is down.
+  testWidgets('a dead ML service does not keep an administrator out', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(2400, 1600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    final session = _signedIn('admin', foodsDown: true);
+    await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+
+    expect(session.isSignedIn, isTrue);
+    expect(session.isAdmin, isTrue);
+    // The lists are not empty — they are unknown, and the session says so.
+    expect(session.marksUnknown, isTrue);
+
+    await tester.pumpWidget(_app(session, const AdminShell()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Số liệu'), findsWidgets);
+    expect(find.textContaining('không khả dụng'), findsNothing);
+  });
+
+  /// And when it is up, nothing is marked unknown.
+  testWidgets('a healthy ML service leaves the bookmark lists known', (
+    tester,
+  ) async {
+    final session = _signedIn('admin');
+    await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+
+    expect(session.marksUnknown, isFalse);
   });
 
   /// §7.11.10 and §7.11.11. Both endpoints existed on the backend with

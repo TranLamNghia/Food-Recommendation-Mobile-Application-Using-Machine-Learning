@@ -817,6 +817,21 @@ class AppSession extends ChangeNotifier {
   /// which promised the system was learning from it.
   final Set<String> lovedIds = {};
 
+  /// Whether the bookmark lists could not be read.
+  ///
+  /// `true` means the sets below say nothing — not that they are empty.
+  /// See [_pullMarks]; the difference matters on the screen that lists
+  /// them.
+  bool get marksUnknown => _marksUnknown;
+  bool _marksUnknown = false;
+
+  /// Try the bookmark lists again, for a screen that found
+  /// [marksUnknown] true.
+  Future<void> refreshMarks() async {
+    await _pullMarks();
+    notifyListeners();
+  }
+
   /// Dishes the user never wants suggested again. Removed from the candidate
   /// pool before a plan is built, so no score can bring them back.
   final Set<String> neverAgainIds = {};
@@ -896,11 +911,37 @@ class AppSession extends ChangeNotifier {
   // Twice because `?mark=` takes one value. The alternative — one unfiltered
   // page carrying each row's `mark` — would be four pages of 100 over a
   // 771-dish catalogue, to find what is usually a handful of dishes.
+  /// The dishes this account has bookmarked or blocked.
+  ///
+  /// **A failure here must not fail signing in.** These two lists read
+  /// §7.5.1, and that endpoint asks the ML service for each dish's safety
+  /// verdict even when nothing is being filtered by it — `marked()` passes
+  /// `excludeUnsafe: false`. So a sleeping or broken ML service turned a
+  /// perfectly good `POST /auth/login` into
+  /// "Hệ thống gợi ý đang tạm thời không khả dụng" on the sign-in card,
+  /// and there was no way past it. That hurt the administration console
+  /// worst: it never uses the recommender, and the one moment somebody
+  /// needs to get in and look at the figures is the moment the ML service
+  /// is down.
+  ///
+  /// A convenience list is not worth an account. On failure the previous
+  /// lists are left untouched and [marksUnknown] is raised, so a screen
+  /// showing them can say "not loaded" rather than the lie "you have
+  /// none".
   Future<void> _pullMarks() async {
     final api = _foods;
     if (api == null) return;
-    final loved = await api.marked(FoodMark.loved);
-    final blocked = await api.marked(FoodMark.blocked);
+
+    final List<FoodBrief> loved;
+    final List<FoodBrief> blocked;
+    try {
+      loved = await api.marked(FoodMark.loved);
+      blocked = await api.marked(FoodMark.blocked);
+    } on ApiFailure {
+      _marksUnknown = true;
+      return;
+    }
+    _marksUnknown = false;
 
     lovedIds
       ..clear()
