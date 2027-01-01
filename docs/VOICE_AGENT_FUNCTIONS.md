@@ -8,7 +8,7 @@ Quy ước cột **Ghi**: `—` chỉ đọc · `✔` có ghi vào CSDL · `✔�
 
 ---
 
-## A · Đang có (3)
+## A · Đang có trước lần này (3)
 
 | Function | Tham số | Endpoint dựa vào | Ghi |
 |---|---|---|---|
@@ -18,11 +18,20 @@ Quy ước cột **Ghi**: `—` chỉ đọc · `✔` có ghi vào CSDL · `✔�
 
 ---
 
-## B · Thêm lần này (1)
+## B · Thêm lần này (2) — ĐÃ LÀM
+
+Xong ngày 01/01/2027. `meal_type` thành **`meal_types`** (mảng) vì một câu
+đánh dấu được nhiều bữa. Hoàn tác tách thành function RIÊNG chứ không phải
+một cờ: hai việc ghi vào hai chỗ khác nhau — đánh dấu đi qua
+`SetPlanItemStatus`, còn hoàn tác **không thể**, vì
+`MealItemStatus.ClientSettable` là `[kept, eaten, skipped]` và từ chối
+`suggested`. Trả món về thực đơn là việc của `DeleteDiaryEntry`: xoá dòng
+nhật ký rồi tự đặt lại trạng thái.
 
 | Function | Tham số | Endpoint dựa vào | Ghi |
 |---|---|---|---|
-| `mark_meal_eaten` | `meal_type`\* `date` | `PATCH /meal-plan-items/{id}/status` | ✔✔ |
+| `mark_meal_eaten` | `meal_types`\* `date` | `PATCH /meal-plan-items/{id}/status` | ✔✔ |
+| `unmark_meal` | `meal_types`\* `date` | `DELETE /food-diary/{id}` | ✔✔ |
 
 **Hướng rộng:** một câu đánh dấu **cả bữa**. `"đánh dấu sáng và trưa đã ăn"`
 → một lần hỏi, liệt kê đủ món, một lần xác nhận.
@@ -74,12 +83,18 @@ Liệt kê để bạn gạch bỏ hoặc kéo lên mục B.
 1. Đổi nút bấm ghi âm thành bong bóng chat cho phép kéo thả, nằm ngay ngắn ở 2 bên trái phải màn hình, không được nằm trên - dưới hay giữa màn hình. Response trả lời như tin nhắn zalo hay message, nằm ở bên cạnh bong bóng chat.
 2. Nếu có thể tôi muốn tính năng nâng cao cho phép chuyển sang giao diện tương ứng đã làm, chẳng hạn đánh giá sẽ qua đúng giao diện đánh giá đã thực hiện; đánh dấu đã ăn thì ở đúng mục thực đơn ngay món đã ăn; xem hạn mức ngày thì nhảy ngay tới thực đơn của họ; chi tiết món ăn thì mở ngay tới trang chi tiết
 
-### E.1 — tạm dừng
+### E.1 — BỎ HẲN
 
-Thiết kế bong bóng kéo thả **chưa chốt**. Cử chỉ kéo đụng độ với giữ-để-nói:
-cùng một ngón tay đè xuống rồi di chuyển hiện đang mang nghĩa "kéo lên để
-hủy", nên bong bóng kéo thả được sẽ làm một cử chỉ mang hai nghĩa. Nút ghi âm
-vẫn nằm giữa thanh điều hướng cho tới khi có thiết kế thay thế.
+Người dùng chốt bỏ ngày 01/01/2027. Nút ghi âm ở GIỮA THANH ĐIỀU HƯỚNG là
+thiết kế cuối cùng, không còn là phương án tạm.
+
+Lý do: cử chỉ kéo đụng độ với giữ-để-nói. Cùng một ngón tay đè xuống rồi di
+chuyển đang mang nghĩa "kéo lên để hủy", nên bong bóng kéo thả được sẽ làm
+một cử chỉ mang hai nghĩa — mà đoán sai nghĩa ở đây là mất câu vừa nói.
+
+Không viết mã cho mục này. Nếu sau này làm lại thì phải tách hai cử chỉ ra
+trước — kéo bằng một thanh cầm riêng, hoặc đổi giữ-để-nói sang chạm-để-bắt-đầu
+— chứ không phải vẽ lại bong bóng.
 
 ### E.2 — đã làm
 
@@ -97,7 +112,8 @@ bữa** — và phần dưới nói vì sao nó làm hỏng đúng đường hay
 | `rate_food` | tab Nhật ký, đúng ngày, **cuộn tới và làm nổi** đúng dòng món | ✔ |
 | `get_recommendations` | tab Thực đơn, đúng ngày (thẻ hạn mức ngày nằm trên màn đó) | ✔ |
 | `get_recent_meals` | — | cố ý không nối: nó trả về một **khoảng** ngày, mà nhật ký mở đúng một ngày; chọn bừa một ngày trong khoảng là đoán hộ người dùng |
-| `mark_meal_eaten` | tab Thực đơn, đúng món | chờ function (mục B) |
+| `mark_meal_eaten` | tab Thực đơn, đúng ngày; **cuộn tới và làm nổi** đúng món khi câu lệnh đổi đúng MỘT món | ✔ |
+| `unmark_meal` | như trên | ✔ |
 | `detail_food` | trang chi tiết món | chờ function (mục C) |
 
 #### Ngày của bữa — chỗ từng hỏng
