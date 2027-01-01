@@ -14,6 +14,7 @@ import 'package:nutrition_app/features/admin/admin_shell.dart';
 import 'package:nutrition_app/features/admin/admin_foods_screen.dart';
 import 'package:nutrition_app/features/admin/admin_rules_screen.dart';
 import 'package:nutrition_app/features/admin/admin_users_screen.dart';
+import 'package:nutrition_app/features/admin/admin_models_screen.dart';
 import 'package:nutrition_app/features/admin/admin_stats_screen.dart';
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
@@ -230,10 +231,23 @@ const _foodDetail = <String, dynamic>{
   'warnings': <dynamic>[],
 };
 
+/// What the ML service answers while the other job still holds the lock.
+const _mlBusy = {
+  'error': {
+    'code': 'ML_BUSY',
+    'message': 'Dịch vụ ML đang bận',
+  },
+};
+
 AppSession _signedIn(
   String role, {
   void Function(Map<String, dynamic> body)? onPutFood,
   void Function(Map<String, dynamic> body)? onPostFood,
+  void Function(Map<String, dynamic> body)? onBuildDataset,
+  void Function(Map<String, dynamic> body)? onTrain,
+  /// §7.11.10/11 share ONE lock on the ML service, so the second job
+  /// started before the first finishes really does answer 409.
+  bool mlBusy = false,
 }) => AppSession(
   api: ApiClient(
     baseUrl: 'http://localhost:5055/api/v1',
@@ -271,6 +285,27 @@ AppSession _signedIn(
           return _json({..._usersPage, 'totalItems': 50});
         }
         return _json(_usersPage);
+      }
+      if (path.endsWith('/admin/models/dataset')) {
+        onBuildDataset?.call(
+          jsonDecode(request.body) as Map<String, dynamic>,
+        );
+        if (mlBusy) return _json(_mlBusy, 409);
+        return _json({
+          'jobId': 'dataset-20270101-091500',
+          'status': 'queued',
+          'startedAt': '2027-01-01T09:15:00+07:00',
+          'datasetVersion': 'ds-2701010915',
+        }, 202);
+      }
+      if (path.endsWith('/admin/models/train')) {
+        onTrain?.call(jsonDecode(request.body) as Map<String, dynamic>);
+        if (mlBusy) return _json(_mlBusy, 409);
+        return _json({
+          'jobId': 'train-20270101-092000',
+          'status': 'queued',
+          'startedAt': '2027-01-01T09:20:00+07:00',
+        }, 202);
       }
       if (path.endsWith('/admin/conditions')) return _json(_conditions);
       if (path.contains('/admin/condition-rules/')) {
@@ -926,4 +961,136 @@ void main() {
       }
     });
   });
+
+  /// §7.11.10 and §7.11.11. Both endpoints existed on the backend with
+  /// nothing in the console able to call them — the only way to retrain was
+  /// `curl` with an admin token.
+  group('the models screen', () {
+    Future<void> open(WidgetTester tester, AppSession session) async {
+      // Tall, and at 1:1 so it stays tall in logical pixels: both cards
+      // have to be built for the second to be reachable at all.
+      tester.view.physicalSize = const Size(1500, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, const AdminModelsView()));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the rail reaches it', (tester) async {
+      tester.view.physicalSize = const Size(2400, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      final session = _signedIn('admin');
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, const AdminShell()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mô hình').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AdminModelsView), findsOneWidget);
+    });
+
+    /// The build answers with the version it chose, and that version is
+    /// what the next step has to be given. Copying it by hand is how the
+    /// wrong dataset gets trained.
+    testWidgets('building fills in the version the next step needs', (
+      tester,
+    ) async {
+      Map<String, dynamic>? sent;
+      final session = _signedIn('admin', onBuildDataset: (b) => sent = b);
+      await open(tester, session);
+
+      await tester.tap(find.text('Dựng lại tập huấn luyện'));
+      await tester.pumpAndSettle();
+
+      expect(sent!['negativePool'], 'catalogue');
+      expect(sent!['folds'], 5);
+      // Left blank, so it is NOT sent: the ML service names it, which is
+      // the documented way to run this.
+      expect(sent!.containsKey('version'), isFalse);
+      expect(find.textContaining('dataset-20270101-091500'), findsOneWidget);
+      expect(find.text('dataset_version: ds-2701010915'), findsOneWidget);
+
+      // Step 2 is now filled in from the answer.
+      final box = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Phiên bản tập huấn luyện'),
+      );
+      expect(box.controller!.text, 'ds-2701010915');
+    });
+
+    /// `datasetVersion` has no default on purpose, so the button cannot be
+    /// pressed without one.
+    testWidgets('training is refused until a dataset version is known', (
+      tester,
+    ) async {
+      final session = _signedIn('admin');
+      await open(tester, session);
+
+      final before = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Huấn luyện mô hình'),
+      );
+      expect(before.onPressed, isNull);
+
+      await tester.tap(find.text('Dựng lại tập huấn luyện'));
+      await tester.pumpAndSettle();
+
+      final after = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Huấn luyện mô hình'),
+      );
+      expect(after.onPressed, isNotNull);
+    });
+
+    testWidgets('training sends the version, algorithm and activate flag', (
+      tester,
+    ) async {
+      Map<String, dynamic>? sent;
+      final session = _signedIn('admin', onTrain: (b) => sent = b);
+      await open(tester, session);
+
+      await tester.tap(find.text('Dựng lại tập huấn luyện'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Random forest'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Huấn luyện mô hình'));
+      await tester.pumpAndSettle();
+
+      expect(sent!['datasetVersion'], 'ds-2701010915');
+      expect(sent!['algorithm'], 'random_forest');
+      expect(sent!['activate'], isTrue);
+      expect(find.textContaining('train-20270101-092000'), findsOneWidget);
+    });
+
+    /// The two jobs share one lock, so a 409 is not a generic failure — it
+    /// is the only way this screen can learn that work is still running.
+    testWidgets('a busy ML service is explained, not dumped', (tester) async {
+      final session = _signedIn('admin', mlBusy: true);
+      await open(tester, session);
+
+      await tester.tap(find.text('Dựng lại tập huấn luyện'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Đợi nó xong rồi thử lại'), findsOneWidget);
+    });
+
+    /// There is no endpoint to ask how a job is getting on, so the screen
+    /// must not imply it is watching one.
+    testWidgets('it says the finish is not visible from here', (tester) async {
+      final session = _signedIn('admin');
+      await open(tester, session);
+
+      expect(
+        find.textContaining('không hiện tiến độ được'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Dựng lại tập huấn luyện'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+  });
+
 }

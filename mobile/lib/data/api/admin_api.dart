@@ -456,6 +456,37 @@ Map<String, int> _counts(Object? raw) => switch (raw) {
 /// Every call here answers `403 ADMIN_REQUIRED` for an account without the
 /// role, which is the check that matters: the token's own claim decides, not
 /// anything this app believes about itself.
+/// A background job §7.11.10 or §7.11.11 just started.
+///
+/// Both endpoints answer `202` and return: the work is queued on the ML
+/// service, not done. **There is no endpoint to ask how it is getting on**
+/// — the only honest thing the screen can show is that it was accepted,
+/// and what it was given.
+class MlJob {
+  const MlJob({
+    required this.jobId,
+    required this.status,
+    required this.startedAt,
+    this.datasetVersion,
+  });
+
+  factory MlJob.fromJson(Map<String, dynamic> json) => MlJob(
+    jobId: json['jobId'] as String? ?? '',
+    status: json['status'] as String? ?? '',
+    startedAt: json['startedAt'] as String? ?? '',
+    datasetVersion: json['datasetVersion'] as String?,
+  );
+
+  final String jobId;
+  final String status;
+  final String startedAt;
+
+  /// Only a dataset build returns this. Echoed by the server because the
+  /// caller may have left the name to it — and it is exactly what the next
+  /// train call has to be given.
+  final String? datasetVersion;
+}
+
 class AdminApi {
   const AdminApi(this._client);
 
@@ -705,6 +736,53 @@ class AdminApi {
     totalItems: (json['totalItems'] as num?)?.toInt() ?? 0,
     totalPages: (json['totalPages'] as num?)?.toInt() ?? 0,
   );
+
+  /// §7.11.10 — rebuild `ml_training_samples` from every signal now stored.
+  ///
+  /// Every field is optional. Leaving [version] out is the documented way:
+  /// the ML service names it for the minute, so each run gets a fresh
+  /// version and nobody has to invent a name. At most 15 characters when
+  /// given — the model name grown from it has to fit a column of 20.
+  Future<MlJob> buildDataset({
+    String? version,
+    double? negativeRatio,
+    String? negativePool,
+    int? folds,
+    int? seed,
+  }) async {
+    final json = await _client.post(
+      '/admin/models/dataset',
+      body: {
+        'version': ?version,
+        'negativeRatio': ?negativeRatio,
+        'negativePool': ?negativePool,
+        'folds': ?folds,
+        'seed': ?seed,
+      },
+    );
+    return parsed(() => MlJob.fromJson(json));
+  }
+
+  /// §7.11.11 — fit a model to a dataset version that already exists.
+  ///
+  /// [datasetVersion] is required and has no default, here as on the
+  /// server: "the newest" would refit yesterday's rows whenever a build
+  /// failed, and report success.
+  Future<MlJob> trainModel({
+    required String datasetVersion,
+    String? algorithm,
+    bool activate = false,
+  }) async {
+    final json = await _client.post(
+      '/admin/models/train',
+      body: {
+        'datasetVersion': datasetVersion,
+        'algorithm': ?algorithm,
+        'activate': activate,
+      },
+    );
+    return parsed(() => MlJob.fromJson(json));
+  }
 
   /// `yyyy-MM-dd` in the local calendar — see `DiaryApi._day`.
   static String? _day(DateTime? date) => date == null

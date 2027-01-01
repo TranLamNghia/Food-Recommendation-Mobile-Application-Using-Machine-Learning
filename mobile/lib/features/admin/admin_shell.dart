@@ -19,6 +19,7 @@ import '../../core/theme/app_colors.dart';
 import '../../data/api/failure.dart';
 import '../../data/session.dart';
 import 'admin_foods_screen.dart';
+import 'admin_models_screen.dart';
 import 'admin_rules_screen.dart';
 import 'admin_stats_screen.dart';
 import 'admin_users_screen.dart';
@@ -42,13 +43,15 @@ class _AdminShellState extends State<AdminShell> {
     (icon: Icons.restaurant_menu_outlined, label: 'Danh mục món'),
     (icon: Icons.group_outlined, label: 'Tài khoản'),
     (icon: Icons.medical_information_outlined, label: 'Bệnh lý'),
+    (icon: Icons.model_training_outlined, label: 'Mô hình'),
   ];
 
   Widget _view(int index) => switch (index) {
     0 => const AdminStatsView(),
     1 => const AdminFoodsView(),
     2 => const AdminUsersView(),
-    _ => const AdminRulesView(),
+    3 => const AdminRulesView(),
+    _ => const AdminModelsView(),
   };
 
   @override
