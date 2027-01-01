@@ -109,6 +109,21 @@ const _ratedInDiary = {
   },
 };
 
+/// One dish marked eaten, finished. Points at that line in the plan.
+const _markedOne = {
+  'status': 'completed',
+  'message': 'Đã đánh dấu đã ăn 1 món: Phở bò.',
+  'transcript': 'Sáng nay ăn xong rồi',
+  'intent': 'mark_meal_eaten',
+  'marked': {
+    'date': '2026-12-31',
+    'unmarked': false,
+    'mealTypes': ['breakfast'],
+    'foodIds': ['f-pho'],
+    'foodNames': ['Phở bò'],
+  },
+};
+
 /// Reading back several days at once. Points nowhere: the diary opens one
 /// day and this answer is about a range.
 const _recent = {
@@ -478,6 +493,24 @@ void main() {
     expect(go.foodId, 'f-pho');
   });
 
+  testWidgets('a finished mark offers the plan, on the dish it changed',
+      (tester) async {
+    await pump(tester, (_) => _json(_markedOne));
+    await (await hold(tester)).up();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mở thực đơn'));
+    await tester.pumpAndSettle();
+
+    final session = SessionScope.of(
+      tester.element(find.byType(VoiceButton)),
+    );
+    expect(session.assistantScreen, AssistantScreen.plan);
+    final go = session.takeAssistantDestination(AssistantScreen.plan)!;
+    expect(go.date, DateTime(2026, 12, 31));
+    expect(go.foodId, 'f-pho');
+  });
+
   testWidgets('an answer that points nowhere has no button', (tester) async {
     await pump(tester, (_) => _json(_recent));
     await (await hold(tester)).up();
@@ -548,6 +581,53 @@ void main() {
       );
     });
 
+    test('marking one dish points at it in the plan', () {
+      final go = AssistantDestination.of(
+        intent: 'mark_meal_eaten',
+        markedOn: DateTime(2026, 12, 31, 8, 5),
+        markedFoodIds: ['f-pho'],
+      )!;
+      expect(go.screen, AssistantScreen.plan);
+      expect(go.date, DateTime(2026, 12, 31));
+      expect(go.foodId, 'f-pho');
+      expect(go.label, 'Mở thực đơn');
+    });
+
+    test('marking a whole meal points at the day, not at a dish', () {
+      // Several lines changed at once; picking one to scroll to would be
+      // guessing which one the user meant.
+      final go = AssistantDestination.of(
+        intent: 'mark_meal_eaten',
+        markedOn: DateTime(2026, 12, 31),
+        markedFoodIds: ['f-pho', 'f-trung'],
+      )!;
+      expect(go.screen, AssistantScreen.plan);
+      expect(go.foodId, isNull);
+    });
+
+    test('unmarking points at the plan too', () {
+      final go = AssistantDestination.of(
+        intent: 'unmark_meal',
+        markedOn: DateTime(2026, 12, 31),
+        markedFoodIds: ['f-pho'],
+      )!;
+      expect(go.screen, AssistantScreen.plan);
+      expect(go.foodId, 'f-pho');
+    });
+
+    test('a mark that changed nothing points nowhere', () {
+      // Saying it twice writes once, and the second answer has nothing to
+      // go and look at.
+      expect(
+        AssistantDestination.of(
+          intent: 'mark_meal_eaten',
+          markedOn: DateTime(2026, 12, 31),
+          markedFoodIds: const [],
+        ),
+        isNull,
+      );
+    });
+
     test('recommendations point at that day of the plan', () {
       final go = AssistantDestination.of(
         intent: 'get_recommendations',
@@ -594,6 +674,37 @@ void main() {
     expect(reply.ratedOn, DateTime(2026, 12, 22));
     expect(reply.planDate, DateTime(2026, 12, 28));
     expect(reply.wroteRating, isTrue);
+  });
+
+  test('a finished mark is read for its day and its dishes', () {
+    final reply = AssistantReply.fromJson({
+      'status': 'completed',
+      'message': 'Đã đánh dấu đã ăn 2 món: Phở bò, Trứng ốp la.',
+      'intent': 'mark_meal_eaten',
+      'marked': {
+        'date': '2026-12-31',
+        'unmarked': false,
+        'mealTypes': ['breakfast'],
+        'foodIds': ['f-pho', 'f-trung'],
+        'foodNames': ['Phở bò', 'Trứng ốp la'],
+      },
+    });
+    expect(reply.intent, 'mark_meal_eaten');
+    expect(reply.markedOn, DateTime(2026, 12, 31));
+    expect(reply.markedFoodIds, ['f-pho', 'f-trung']);
+    // Not a rating, so the rating fields stay empty.
+    expect(reply.ratedOn, isNull);
+    expect(reply.wroteRating, isFalse);
+  });
+
+  test('an answer with no mark block carries no dishes', () {
+    final reply = AssistantReply.fromJson({
+      'status': 'completed',
+      'message': 'Hôm qua bạn ăn phở bò.',
+      'intent': 'get_recent_meals',
+    });
+    expect(reply.markedOn, isNull);
+    expect(reply.markedFoodIds, isEmpty);
   });
 
   test('a rating with no day of its own is read as having none', () {

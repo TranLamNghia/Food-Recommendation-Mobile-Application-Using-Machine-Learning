@@ -61,6 +61,8 @@ class AssistantDestination {
     DateTime? planDate,
     DateTime? ratedOn,
     String? ratedFoodId,
+    DateTime? markedOn,
+    List<String> markedFoodIds = const [],
   }) {
     switch (intent) {
       // Đánh giá xong thì dòng món nằm trong nhật ký, và nhật ký chính là
@@ -82,6 +84,24 @@ class AssistantDestination {
         return AssistantDestination(
           screen: AssistantScreen.plan,
           date: _dateOnly(planDate),
+          label: 'Mở thực đơn',
+        );
+
+      // Đánh dấu cả bữa đã ăn, hoặc bỏ đánh dấu — cả hai đều đổi thực đơn
+      // của hôm nay, nên đích đến là tab Thực đơn.
+      case 'mark_meal_eaten':
+      case 'unmark_meal':
+        if (markedOn == null) return null;
+        // Không có món nào đổi thì không có gì để đi xem — câu trả lời đã
+        // nói rồi là việc đó làm xong từ trước.
+        if (markedFoodIds.isEmpty) return null;
+        return AssistantDestination(
+          screen: AssistantScreen.plan,
+          date: _dateOnly(markedOn),
+          // Chỉ nhắm món khi câu lệnh đổi đúng MỘT món. Đánh dấu cả bữa
+          // đổi nhiều dòng cùng lúc, chọn bừa một dòng để cuộn tới là đoán hộ
+          // người dùng — cùng lý do `get_recent_meals` không trỏ đâu cả.
+          foodId: markedFoodIds.length == 1 ? markedFoodIds.single : null,
           label: 'Mở thực đơn',
         );
 
