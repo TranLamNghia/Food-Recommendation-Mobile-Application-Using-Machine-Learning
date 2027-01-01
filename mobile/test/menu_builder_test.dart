@@ -10,11 +10,27 @@ import 'package:nutrition_app/data/recommender/food_vector.dart';
 import 'package:nutrition_app/data/recommender/menu_builder.dart';
 import 'package:nutrition_app/data/recommender/preference_profile.dart';
 
+/// A birthday exactly [years] years and a day ago, so the age it yields is
+/// [years] on every day of the year.
+///
+/// `DateTime(now.year - 24, 6, 15)` looks like "24 years old" and is not:
+/// from 1 January until 15 June the birthday has not come round yet and the
+/// profile is 23. The BMR test asserts to within 1 kcal and a year of age
+/// moves it by 5, so that fixture failed for five and a half months a year
+/// and passed for the rest — it went red on 01/01/2027 having been written
+/// in the half of the year where it works.
+DateTime _agedYears(int years) {
+  final now = DateTime.now();
+  // Day 0 of a month is the last day of the one before, so this stays a
+  // real date on the 1st, and in February, and in a leap year.
+  return DateTime(now.year - years, now.month, now.day - 1);
+}
+
 /// The sample profile: male, 24, 172 cm, 68 kg, moderate activity,
 /// maintaining weight.
 HealthProfile _sampleProfile() => HealthProfile()
   ..gender = Gender.male
-  ..birthday = DateTime(DateTime.now().year - 24, 6, 15)
+  ..birthday = _agedYears(24)
   ..heightCm = 172
   ..weightKg = 68
   ..goal = HealthGoal.maintain
@@ -193,7 +209,7 @@ void main() {
       // without the guard.
       final p = HealthProfile()
         ..gender = Gender.female
-        ..birthday = DateTime(DateTime.now().year - 30, 1, 1)
+        ..birthday = _agedYears(30)
         ..heightCm = 150
         ..weightKg = 45
         ..goal = HealthGoal.loseWeight
