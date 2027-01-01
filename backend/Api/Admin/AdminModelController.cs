@@ -66,7 +66,7 @@ public sealed class AdminModelController(
 
         if (!result.Ok)
         {
-            return result.Failure!.ToActionResult(HttpContext.TraceIdentifier);
+            return Explain(result.Failure!);
         }
 
         // Logged at Information, with the version. This is the thread a
@@ -108,7 +108,7 @@ public sealed class AdminModelController(
 
         if (!result.Ok)
         {
-            return result.Failure!.ToActionResult(HttpContext.TraceIdentifier);
+            return Explain(result.Failure!);
         }
 
         log.LogInformation(
@@ -120,4 +120,35 @@ public sealed class AdminModelController(
 
         return Accepted(result.Value);
     }
+
+    /// <summary>
+    /// The two answers this path owns; everything else handed on.
+    ///
+    /// <para><c>MlFailure.ToUseCaseError</c> deliberately does NOT map these
+    /// two — its own comment says they "belong to the admin retrain path,
+    /// which has to handle them itself". Until this method existed, nothing
+    /// did: both arrived as the generic <c>500 Lỗi máy chủ</c>, so an
+    /// administrator who pressed the second button a moment too early was
+    /// told the server was broken rather than that the first job was still
+    /// running. Found by driving the console against a live ML service.
+    /// §7.11.10 and §7.11.11 both list <c>409</c>; training also lists
+    /// <c>404</c>.</para>
+    /// </summary>
+    private ObjectResult Explain(MlFailure failure) => failure.Kind switch
+    {
+        // One lock across both jobs.
+        MlFailureKind.TrainingInProgress => ApiProblem.Make(
+            409, ErrorCode.RequestInProgress,
+            "Dịch vụ ML đang chạy một việc khác. Đợi nó xong rồi thử lại — "
+            + "dựng tập huấn luyện và huấn luyện dùng chung một khóa.",
+            HttpContext.TraceIdentifier),
+
+        MlFailureKind.DatasetNotFound => ApiProblem.Make(
+            404, ErrorCode.NotFound,
+            "Không có tập huấn luyện nào mang phiên bản đó. Dựng lại tập "
+            + "huấn luyện trước, đợi xong, rồi huấn luyện trên phiên bản nó trả về.",
+            HttpContext.TraceIdentifier),
+
+        _ => failure.ToActionResult(HttpContext.TraceIdentifier),
+    };
 }
