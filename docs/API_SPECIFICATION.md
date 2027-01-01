@@ -381,7 +381,7 @@ lần nữa mà không ai biết.
 |---|---|---|---|---|
 | 35 | Ghi cân nặng | `POST` | `/body-logs` | 🔒 |
 
-### Quản trị — 9
+### Quản trị — 11
 
 Toàn bộ nhóm này đòi `role = "admin"`; thiếu thì trả `403 ADMIN_REQUIRED`.
 
@@ -3156,6 +3156,7 @@ Bảng này giúp Frontend biết thứ tự gọi, và giúp Backend biết end
 | 🛡️ **Quản trị — tài khoản** | `GET /admin/users` → `PATCH /admin/users/{id}` |
 | 🛡️ **Quản trị — số liệu** | `GET /admin/stats/users` · `GET /admin/stats/foods` |
 | 🛡️ **Quản trị — bệnh lý** | `GET /admin/conditions` → `PUT /admin/condition-rules/{id}` *(đọc `impact` trước khi xác nhận)* |
+| 🛡️ **Quản trị — mô hình** | `POST /admin/models/dataset` → **đợi job xong** → `POST /admin/models/train` *(chung một khóa, gọi liền tay là `409`)* |
 
 ---
 

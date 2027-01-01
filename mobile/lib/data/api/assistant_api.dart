@@ -19,12 +19,15 @@ class AssistantReply {
     this.ratedFoodId,
     this.ratedOn,
     this.planDate,
+    this.markedOn,
+    this.markedFoodIds = const [],
   });
 
   factory AssistantReply.fromJson(Map<String, dynamic> json) {
     final confirmation = json['confirmation'] as Map<String, dynamic>?;
     final rating = json['rating'] as Map<String, dynamic>?;
     final plan = json['recommendations'] as Map<String, dynamic>?;
+    final marked = json['marked'] as Map<String, dynamic>?;
     return AssistantReply(
       status: json['status'] as String,
       message: json['message'] as String,
@@ -43,6 +46,14 @@ class AssistantReply {
       planDate: switch (plan?['date']) {
         final String d => DateTime.parse(d),
         _ => null,
+      },
+      markedOn: switch (marked?['date']) {
+        final String d => DateTime.parse(d),
+        _ => null,
+      },
+      markedFoodIds: switch (marked?['foodIds']) {
+        final List<dynamic> ids => ids.cast<String>(),
+        _ => const [],
       },
     );
   }
@@ -96,6 +107,18 @@ class AssistantReply {
 
   /// The day a returned plan is for. `null` unless one was returned.
   final DateTime? planDate;
+
+  /// The day a finished `mark_meal_eaten` or `unmark_meal` wrote on.
+  ///
+  /// Always today: the server refuses any other day, and that refusal is
+  /// what makes the value safe to point a button at. `null` unless one of
+  /// those two ran.
+  final DateTime? markedOn;
+
+  /// The dishes it acted on. Empty when nothing was left to do — saying
+  /// "đánh dấu bữa sáng" twice writes once — in which case there is no
+  /// line to go and look at.
+  final List<String> markedFoodIds;
 }
 
 class AssistantConfirmation {

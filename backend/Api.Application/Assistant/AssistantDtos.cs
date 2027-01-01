@@ -81,6 +81,9 @@ public sealed class TextCommandResponse
     public bool Replayed { get; init; }
 
     public AssistantRatingDto? Rating { get; init; }
+
+    /// <summary>What a finished mark_meal_eaten / unmark_meal wrote.</summary>
+    public AssistantMarkDto? Marked { get; init; }
     public FoodDiaryResponse? RecentMeals { get; init; }
     public AssistantPlanDto? Recommendations { get; init; }
 
@@ -135,6 +138,27 @@ public sealed class AssistantRatingDto
     public DateOnly? Date { get; init; }
 
     public DateTime CreatedAt { get; init; }
+}
+
+/// <summary>
+/// The dishes a finished <c>mark_meal_eaten</c> or <c>unmark_meal</c> acted
+/// on — enough for the app to offer "Mở thực đơn" and point at the right
+/// line.
+/// </summary>
+public sealed class AssistantMarkDto
+{
+    /// <summary>
+    /// Always today. The assistant refuses any other day, and that refusal
+    /// is what makes this safe to rely on.
+    /// </summary>
+    public DateOnly Date { get; init; }
+
+    /// <summary><c>true</c> when the dishes went back to the plan.</summary>
+    public bool Unmarked { get; init; }
+
+    public List<string> MealTypes { get; init; } = [];
+    public List<string> FoodIds { get; init; } = [];
+    public List<string> FoodNames { get; init; } = [];
 }
 
 /// <summary>The plan's meals, without the dishes swapped out of it.</summary>

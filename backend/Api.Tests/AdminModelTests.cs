@@ -1,6 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using Api.Admin;
+using Api.Http;
 using Api.Ml;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Api.Tests;
 
@@ -167,5 +171,95 @@ public class AdminModelTests
         Assert.False(new AdminTrainRequest { DatasetVersion = "v1" }
             .Activate ?? false);
         Assert.False(new MlTrainRequest { DatasetVersion = "v1" }.Activate);
+    }
+
+    // ── What the administrator is told when the ML service says no ──
+
+    /// <summary>
+    /// A controller whose ML service answers nothing but <paramref
+    /// name="kind"/>.
+    /// </summary>
+    private static AdminModelController Refusing(MlFailureKind kind)
+        => new(
+            AssistantTests.Stub.Of<IMlClient>((m, _) => m switch
+            {
+                nameof(IMlClient.BuildDatasetAsync) => Task.FromResult(
+                    MlResult<MlBuildDatasetResponse>.Fail(kind, null, null, "x")),
+                nameof(IMlClient.TrainAsync) => Task.FromResult(
+                    MlResult<MlTrainResponse>.Fail(kind, null, null, "x")),
+                _ => throw new NotSupportedException(m),
+            }),
+            NullLogger<AdminModelController>.Instance)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext(),
+            },
+        };
+
+    private static (int Status, string Message) Read(IActionResult got)
+    {
+        var result = Assert.IsAssignableFrom<ObjectResult>(got);
+        var problem = Assert.IsType<ApiError>(result.Value);
+        return (result.StatusCode ?? 0, problem.Error.Message);
+    }
+
+    /// <summary>
+    /// Both jobs share one lock on the ML service, so starting the second
+    /// too early is an ordinary, expected answer — §7.11.10 and §7.11.11
+    /// both list <c>409</c>.
+    ///
+    /// <para>It used to arrive as <c>500 Lỗi máy chủ, vui lòng thử lại</c>:
+    /// <c>MlFailure.ToUseCaseError</c> does not map this kind, on purpose,
+    /// and nothing in this controller mapped it either. An administrator
+    /// who pressed the second button a moment too early was told the server
+    /// was broken. Found by driving the console against a live ML
+    /// service.</para>
+    /// </summary>
+    [Fact]
+    public async Task A_job_already_running_is_reported_as_a_conflict()
+    {
+        foreach (var got in new IActionResult[]
+                 {
+                     await Refusing(MlFailureKind.TrainingInProgress)
+                         .BuildDataset(new AdminBuildDatasetRequest()),
+                     await Refusing(MlFailureKind.TrainingInProgress)
+                         .Train(new AdminTrainRequest { DatasetVersion = "v1" }),
+                 })
+        {
+            var (status, message) = Read(got);
+            Assert.Equal(409, status);
+            Assert.Contains("đợi nó xong", message, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Lỗi máy chủ", message);
+        }
+    }
+
+    /// <summary>
+    /// Training names a version that has to exist. §7.11.11 lists
+    /// <c>404</c>, and the answer says which button to press first.
+    /// </summary>
+    [Fact]
+    public async Task An_unknown_dataset_version_is_a_404_that_says_what_to_do()
+    {
+        var (status, message) = Read(
+            await Refusing(MlFailureKind.DatasetNotFound)
+                .Train(new AdminTrainRequest { DatasetVersion = "không-có" }));
+
+        Assert.Equal(404, status);
+        Assert.Contains("Dựng lại tập huấn luyện trước", message);
+    }
+
+    /// <summary>
+    /// Everything else still goes through the shared mapping — this method
+    /// owns two answers, not all of them.
+    /// </summary>
+    [Fact]
+    public async Task An_unreachable_service_is_still_the_shared_503()
+    {
+        var (status, _) = Read(
+            await Refusing(MlFailureKind.Unreachable)
+                .BuildDataset(new AdminBuildDatasetRequest()));
+
+        Assert.Equal(503, status);
     }
 }

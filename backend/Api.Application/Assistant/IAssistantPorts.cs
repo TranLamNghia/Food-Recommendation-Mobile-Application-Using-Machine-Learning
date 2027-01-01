@@ -59,6 +59,33 @@ public sealed record EatenRatingConfirmation(
     DateOnly? Date = null);
 
 /// <summary>
+/// "Yes, mark those dishes eaten" — or, with <see cref="Unmark"/>, "no, I
+/// had not eaten them after all".
+/// </summary>
+/// <param name="ItemIds">
+/// When marking: the plan rows to set to <c>eaten</c>. When unmarking: the
+/// diary rows to delete — deleting one is what returns the planned dish to
+/// <c>suggested</c>, because the status endpoint refuses to set that value
+/// directly (<c>MealItemStatus.ClientSettable</c>).
+///
+/// <para>The ids are fixed when the question is asked, not when it is
+/// answered. The plan can change in between, so each one is checked again
+/// on the way through.</para>
+/// </param>
+/// <param name="Names">
+/// The dish names the question read out, in order. Carried so the answer
+/// can name exactly what it wrote even after the rows are gone — which,
+/// when unmarking, they are.
+/// </param>
+public sealed record MealMarkConfirmation(
+    string UserId,
+    string RequestId,
+    IReadOnlyList<string> ItemIds,
+    IReadOnlyList<string> Names,
+    DateOnly Date,
+    bool Unmark);
+
+/// <summary>
 /// What the assistant was in the middle of asking about.
 ///
 /// <para>Issued with every clarification, sent back with the next sentence,
@@ -97,6 +124,13 @@ public interface IConfirmationTokens
     /// passed; <c>null</c> for anything not issued here.
     /// </summary>
     (EatenRatingConfirmation What, bool Expired)? Read(string token);
+
+    /// <summary>Signs a pending "mark this meal eaten" question.</summary>
+    (string Token, DateTimeOffset ExpiresAt) IssueMark(MealMarkConfirmation what);
+
+    /// <summary>The contents if the signature holds, with whether it is past
+    /// its time; <c>null</c> for anything not issued here.</summary>
+    (MealMarkConfirmation What, bool Expired)? ReadMark(string token);
 
     /// <summary>The question the assistant just asked, signed.</summary>
     (string Token, DateTimeOffset ExpiresAt) IssueContext(

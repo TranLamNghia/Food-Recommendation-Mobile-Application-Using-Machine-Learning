@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/focus_flash.dart';
 import '../../data/api/failure.dart';
 import '../../data/models/assistant_destination.dart';
 import '../../data/models/diary_day.dart';
@@ -112,16 +113,42 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
       '${item.id}:${item.status.code}',
   ].join('|');
 
+  /// The dish to light up, when the answer was about exactly one.
+  String? _focusFoodId;
+
+  /// Attached to whichever tile carries [_focusFoodId], so there is
+  /// something for [Scrollable.ensureVisible] to aim at.
+  final _focusKey = GlobalKey();
+
   /// Mục E.2: the assistant answered about a day's plan, and the user asked
   /// to see it.
   ///
-  /// Only the day is acted on. A destination here carries no dish — the one
-  /// function that would name one, `mark_meal_eaten`, is not written yet —
-  /// and a scroll target nothing can set would be code with no way to run.
+  /// `get_recommendations` names a day and no dish, so it only moves the
+  /// date. `mark_meal_eaten` and `unmark_meal` name a dish when the sentence
+  /// changed exactly one — marking a whole meal changes several at once, and
+  /// picking one of them to scroll to would be guessing.
   void _followAssistant() {
     final go = _session?.takeAssistantDestination(AssistantScreen.plan);
     if (go == null) return;
     _session!.selectDay(go.date);
+    if (!mounted) return;
+    setState(() => _focusFoodId = go.foodId);
+    if (go.foodId == null) return;
+
+    // After the frame: the tile holding [_focusKey] does not exist until
+    // the day it belongs to has been drawn.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final target = _focusKey.currentContext;
+      if (target == null || !mounted) return;
+      await Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOut,
+        // Not 0: the week strip and the budget card sit above, so a tile
+        // brought right to the top lands under them.
+        alignment: 0.25,
+      );
+    });
   }
 
   /// §7.7.5's `conditionLimits`, which is where the day's per-condition
@@ -231,6 +258,8 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
             plan: p,
             summary: _summary,
             onSelectDay: _goTo,
+            focusFoodId: _focusFoodId,
+            focusKey: _focusKey,
           ),
           // Every other state keeps the date and the week strip above it.
           // Without them the screen was a trap: a day with no plan drew a
@@ -404,7 +433,13 @@ class _PlanBody extends StatelessWidget {
     required this.plan,
     required this.onSelectDay,
     this.summary,
+    this.focusFoodId,
+    this.focusKey,
   });
+
+  /// Mục E.2: the dish an assistant answer pointed at, if it named one.
+  final String? focusFoodId;
+  final GlobalKey? focusKey;
 
   final AppSession session;
   final DailyPlan plan;
@@ -477,7 +512,12 @@ class _PlanBody extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
-              child: _MealSection(slot: slot, session: session),
+              child: _MealSection(
+                slot: slot,
+                session: session,
+                focusFoodId: focusFoodId,
+                focusKey: focusKey,
+              ),
             ),
           ),
         SliverToBoxAdapter(
@@ -695,10 +735,28 @@ Future<void> _regenerateMeal(BuildContext context, MealType meal) async {
 
 /// One meal of the day, with its own target and its list of servings.
 class _MealSection extends StatelessWidget {
-  const _MealSection({required this.slot, required this.session});
+  const _MealSection({
+    required this.slot,
+    required this.session,
+    this.focusFoodId,
+    this.focusKey,
+  });
 
   final MealSlot slot;
   final AppSession session;
+  final String? focusFoodId;
+  final GlobalKey? focusKey;
+
+  Widget _tile(BuildContext context, MealPlanItem item) => PlanItemTile(
+    item: item,
+    onOpen: () => FoodDetailScreen.open(context, item.food),
+    onReplace: () => _replace(context, item),
+    // Only today can be eaten: logging a meal stamps it with the current
+    // time, so "eating" tomorrow's dinner would land in today's diary.
+    onEat: session.viewingToday ? () => _eat(context, item) : null,
+    onSkip: () => _skip(context, item, true),
+    onRestore: () => _skip(context, item, false),
+  );
 
   Future<void> _replace(BuildContext context, MealPlanItem item) async {
     final offlineDish = item.dish;
@@ -859,17 +917,14 @@ class _MealSection extends StatelessWidget {
         const _EmptySlot()
       else
         for (final item in slot.items) ...[
-          PlanItemTile(
-            item: item,
-            onOpen: () => FoodDetailScreen.open(context, item.food),
-            onReplace: () => _replace(context, item),
-            // Only today can be eaten: logging a meal stamps it with the
-            // current time, so "eating" tomorrow's dinner would land in
-            // today's diary.
-            onEat: session.viewingToday ? () => _eat(context, item) : null,
-            onSkip: () => _skip(context, item, true),
-            onRestore: () => _skip(context, item, false),
-          ),
+          if (focusFoodId != null && item.food.id == focusFoodId)
+            FocusFlash(
+              key: focusKey,
+              lit: true,
+              child: _tile(context, item),
+            )
+          else
+            _tile(context, item),
           _WhyRow(item: item, session: session),
         ],
     ];

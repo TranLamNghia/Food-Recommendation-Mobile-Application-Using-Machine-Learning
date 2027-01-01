@@ -102,6 +102,8 @@ class _AssistantSheetState extends State<_AssistantSheet> {
       planDate: reply.planDate,
       ratedOn: reply.ratedOn ?? _asked?.date,
       ratedFoodId: reply.ratedFoodId ?? _asked?.foodId,
+      markedOn: reply.markedOn,
+      markedFoodIds: reply.markedFoodIds,
     );
   }
 
