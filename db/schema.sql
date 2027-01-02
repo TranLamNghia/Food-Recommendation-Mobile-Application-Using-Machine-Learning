@@ -52,7 +52,7 @@ CREATE TABLE users (
     is_active               TINYINT(1)   NOT NULL DEFAULT 1,
     password_hash           VARCHAR(255) NOT NULL,
     -- Mã `sub` của Google, không đổi kể cả khi người đó đổi email.
-    -- NULL = tài khoản đăng ký bằng mật khẩu.
+    -- NULL = chưa liên kết với Google.
     google_sub              VARCHAR(255) NULL,
     display_name            VARCHAR(100) NOT NULL,
     avatar_url              VARCHAR(500) NULL,

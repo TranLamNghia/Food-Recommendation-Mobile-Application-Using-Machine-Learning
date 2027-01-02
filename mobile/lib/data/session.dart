@@ -466,6 +466,16 @@ class AppSession extends ChangeNotifier {
     await _enter(await auth.logInWithGoogle(idToken));
   }
 
+  // ONLINE: POST /auth/google/link — specification §7.1.9.
+  Future<void> linkGoogle({
+    required String idToken,
+    required String password,
+  }) async {
+    final auth = _auth;
+    if (auth == null) return;
+    await _enter(await auth.linkGoogle(idToken: idToken, password: password));
+  }
+
   /// Picks up a session left behind by a previous run — §7.1.3.
   ///
   /// Returns whether there is one. `false` covers every way of not having

@@ -116,12 +116,28 @@ class AuthApi {
   }
 
   /// §7.1.8. Creates the account the first time. `409 EMAIL_ALREADY_EXISTS`
-  /// when the address already belongs to a password account.
+  /// when the address already belongs to a password account, which
+  /// [linkGoogle] is the way out of.
   Future<AuthSession> logInWithGoogle(String idToken) async {
     final json = await _client.post(
       '/auth/google',
       authenticated: false,
       body: {'idToken': idToken},
+    );
+    return _store(parsed(() => AuthSession.fromJson(json)));
+  }
+
+  /// §7.1.9. Attaches the Google account to the password account with the
+  /// same address, and logs in. `401 INVALID_CREDENTIALS` for a wrong
+  /// password.
+  Future<AuthSession> linkGoogle({
+    required String idToken,
+    required String password,
+  }) async {
+    final json = await _client.post(
+      '/auth/google/link',
+      authenticated: false,
+      body: {'idToken': idToken, 'password': password},
     );
     return _store(parsed(() => AuthSession.fromJson(json)));
   }

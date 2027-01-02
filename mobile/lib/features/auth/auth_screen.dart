@@ -5,6 +5,7 @@ import '../../data/api/failure.dart';
 import '../../data/google_account.dart';
 import '../../data/session.dart';
 import 'forgot_password_screen.dart';
+import 'link_google_sheet.dart';
 
 enum AuthMode { login, register }
 
@@ -121,6 +122,12 @@ class _AuthScreenState extends State<AuthScreen> {
         // as it is. The two codes below are the ones worth a word of our
         // own, because the user can act on them.
         _problem = switch (failure.code) {
+          // An account made with Google has no password its owner knows, so
+          // "log in" alone would send them to a form that refuses them. Said
+          // for every address: it must not tell which kind of account it is.
+          ApiFailure.emailAlreadyExists when widget.google.isAvailable =>
+            'Email này đã có tài khoản. Hãy đăng nhập, hoặc bấm "Tiếp tục '
+                'với Google" nếu trước đây bạn dùng Google.',
           ApiFailure.emailAlreadyExists =>
             'Email này đã có tài khoản. Hãy đăng nhập thay vì đăng ký.',
           ApiFailure.invalidCredentials =>
@@ -144,15 +151,24 @@ class _AuthScreenState extends State<AuthScreen> {
     });
 
     final session = SessionScope.of(context);
+    GooglePick? picked;
     try {
-      final token = await widget.google.pick();
-      if (token == null) {
+      picked = await widget.google.pick();
+      if (picked == null) {
         if (mounted) setState(() => _busy = false);
         return;
       }
-      await session.logInWithGoogle(token);
+      await session.logInWithGoogle(picked.idToken);
     } on ApiFailure catch (failure) {
       if (!mounted) return;
+      // The address has a password account. Its password is what is missing,
+      // so ask for it here rather than send the user back to the form.
+      if (picked != null && failure.code == ApiFailure.emailAlreadyExists) {
+        setState(() => _busy = false);
+        final linked = await LinkGoogleSheet.open(context, picked);
+        if (linked && mounted) Navigator.of(context).pop(true);
+        return;
+      }
       setState(() {
         _busy = false;
         _problem = failure.message;

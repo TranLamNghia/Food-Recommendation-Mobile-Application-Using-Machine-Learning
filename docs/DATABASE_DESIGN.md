@@ -132,7 +132,7 @@ CREATE TABLE users (
 |---|---|
 | `role` | `user` — người dùng ứng dụng Android · `admin` — tài khoản trang quản trị web |
 | `is_active` | Khóa tài khoản mà không xóa dữ liệu |
-| `google_sub` | Mã Google cấp cho người dùng, không đổi khi họ đổi email. `NULL` nghĩa là tài khoản đăng ký bằng mật khẩu |
+| `google_sub` | Mã Google cấp cho người dùng, không đổi khi họ đổi email. `NULL` nghĩa là chưa liên kết với Google |
 | `onboarding_completed_at` | Mốc hoàn tất phiên vuốt thăm dò. `NULL` nghĩa là người dùng còn ở **Giai đoạn 0**. Tài khoản `admin` luôn để `NULL` vì không đi qua luồng này |
 
 > `onboarding_completed_at` là cột đánh dấu ranh giới Giai đoạn 0 → Giai đoạn 1. Backend dựa vào cột này để quyết định có cần đẩy người dùng vào màn hình vuốt thăm dò hay không.
