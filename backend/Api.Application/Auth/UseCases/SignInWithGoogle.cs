@@ -10,11 +10,12 @@ namespace Api.Auth;
 /// Log in with Google, creating the account the first time — specification
 /// §7.1.8.
 ///
-/// <para><b>The two kinds of account are never joined.</b> Registering with a
-/// password does not prove the address is yours, so attaching a Google
-/// sign-in to whatever account already carries that address would let
-/// somebody register a stranger's Gmail in advance and share the account with
-/// them from then on.</para>
+/// <para><b>A password account is never joined on the address alone.</b>
+/// Registering with a password does not prove the address is yours, so
+/// attaching a Google sign-in to whatever account already carries that
+/// address would let somebody register a stranger's Gmail in advance and
+/// share the account with them from then on. <see cref="LinkAsync"/> joins
+/// the two once the caller has also proved they know the password.</para>
 /// </summary>
 public sealed class SignInWithGoogle(
     IGoogleIdentity google,
@@ -26,21 +27,12 @@ public sealed class SignInWithGoogle(
     public async Task<UseCaseResult<AuthResponse>> HandleAsync(
         GoogleSignInRequest req, CancellationToken ct)
     {
-        var (outcome, who) = await google.VerifyAsync(req.IdToken, ct);
-        if (outcome == GoogleOutcome.Unavailable)
+        var (outcome, account) = await google.VerifyAsync(req.IdToken, ct);
+        if (Unproven(outcome, account) is { } refused)
         {
-            return new UseCaseError(
-                503, ErrorCode.GoogleUnavailable,
-                "Chưa đăng nhập được bằng Google, vui lòng thử lại sau");
+            return refused;
         }
-
-        // An unverified address is one Google itself does not vouch for.
-        if (outcome != GoogleOutcome.Valid || who is not { EmailVerified: true })
-        {
-            return new UseCaseError(
-                401, ErrorCode.TokenInvalid,
-                "Không xác minh được tài khoản Google, vui lòng thử lại");
-        }
+        var who = account!;
 
         // By `sub`, not by address: the address of a Google account can
         // change, its `sub` cannot.
@@ -102,6 +94,75 @@ public sealed class SignInWithGoogle(
 
         return await EnterAsync(user);
     }
+
+    /// <summary>
+    /// Attaches this Google account to the password account with the same
+    /// address, then logs in — specification §7.1.9.
+    ///
+    /// <para>Both halves are needed. The token proves the address, the
+    /// password proves the account: whoever registered a stranger's Gmail
+    /// has only the second, and its real owner has only the first until
+    /// "Forgot password" gives them a password of their own.</para>
+    /// </summary>
+    public async Task<UseCaseResult<AuthResponse>> LinkAsync(
+        LinkGoogleRequest req, CancellationToken ct)
+    {
+        var (outcome, account) = await google.VerifyAsync(req.IdToken, ct);
+        if (Unproven(outcome, account) is { } refused)
+        {
+            return refused;
+        }
+        var who = account!;
+
+        // Already attached: a retry after a lost answer. The token alone
+        // opens this account through `HandleAsync`, so nothing is given away.
+        if (await users.FindByGoogleAsync(who.Subject, ct) is { } known)
+        {
+            return await EnterAsync(known);
+        }
+
+        // The address comes from the token, never from the request body.
+        var user = await users.FindByEmailAsync(
+            who.Email.Trim().ToLowerInvariant(), ct);
+        if (user is null || !passwords.Verify(req.Password, user.PasswordHash))
+        {
+            return new UseCaseError(
+                401, ErrorCode.InvalidCredentials, "Mật khẩu không đúng");
+        }
+
+        if (user.IsActive)
+        {
+            // A `sub` already there is another Google account that once had
+            // this address. Replacing it would lock that one out.
+            if (user.GoogleSub is not null)
+            {
+                return new UseCaseError(
+                    409, ErrorCode.EmailAlreadyExists,
+                    "Tài khoản này đã liên kết với một tài khoản Google "
+                    + "khác. Hãy đăng nhập bằng mật khẩu.");
+            }
+
+            user.GoogleSub = who.Subject;
+            user.UpdatedAt = Clock.Now;
+            await uow.SaveChangesAsync(ct);
+        }
+
+        return await EnterAsync(user);
+    }
+
+    /// <summary>Why a token is not accepted, or <c>null</c> when it is.</summary>
+    private static UseCaseError? Unproven(
+        GoogleOutcome outcome, GoogleAccount? who)
+        => outcome == GoogleOutcome.Unavailable
+            ? new UseCaseError(
+                503, ErrorCode.GoogleUnavailable,
+                "Chưa đăng nhập được bằng Google, vui lòng thử lại sau")
+            // An unverified address is one Google itself does not vouch for.
+            : outcome != GoogleOutcome.Valid || who is not { EmailVerified: true }
+                ? new UseCaseError(
+                    401, ErrorCode.TokenInvalid,
+                    "Không xác minh được tài khoản Google, vui lòng thử lại")
+                : null;
 
     /// <summary>
     /// The Google name, held to the bounds registration sets, or the part of

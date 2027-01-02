@@ -270,7 +270,7 @@ Hệ số nhân TDEE tương ứng `activityLevel`: `1.200` · `1.375` · `1.550
 
 ## 6. Bảng tổng hợp toàn bộ endpoint
 
-**49 endpoint công khai + 11 endpoint nội bộ.**
+**50 endpoint công khai + 11 endpoint nội bộ.**
 
 Con số trên đếm những đường dẫn dưới `/api/v1`. Ba đường nằm **ngoài** phiên
 bản, vì chúng nói về chính máy chủ chứ không về dữ liệu, nên không có gì để
@@ -295,7 +295,7 @@ món riêng và bốn màn quản trị — không có đường dẫn nào.
 `tools/check_flowchart.py` soát lại hai chiều, nên khoảng hở này không mở ra
 lần nữa mà không ai biết.
 
-### Xác thực — 8
+### Xác thực — 9
 
 | # | Tên | Method | Đường dẫn | Quyền |
 |---|---|---|---|---|
@@ -307,6 +307,7 @@ lần nữa mà không ai biết.
 | 32 | Đặt lại mật khẩu | `POST` | `/auth/reset-password` | 🌐 |
 | 33 | Đổi mật khẩu | `PUT` | `/auth/password` | 🔒 |
 | 47 | Đăng nhập bằng Google | `POST` | `/auth/google` | 🌐 |
+| 50 | Liên kết Google với tài khoản mật khẩu | `POST` | `/auth/google/link` | 🌐 |
 
 ### Hồ sơ sức khỏe — 5
 
@@ -781,18 +782,60 @@ Authorization: Bearer <accessToken>
 | `400` | `VALIDATION_FAILED` | Thiếu `idToken` |
 | `401` | `TOKEN_INVALID` | Token giả, hết hạn, cấp cho app khác, hoặc email chưa được Google xác minh |
 | `403` | `ACCOUNT_DISABLED` | Tài khoản đã bị khóa |
-| `409` | `EMAIL_ALREADY_EXISTS` | Email này đã đăng ký bằng mật khẩu |
+| `409` | `EMAIL_ALREADY_EXISTS` | Email này đã đăng ký bằng mật khẩu. App hỏi mật khẩu rồi gọi 7.1.9 |
 | `503` | `GOOGLE_UNAVAILABLE` | Máy chủ chưa cấu hình client ID, hoặc không lấy được khóa công khai của Google |
 
 > **Không tự liên kết với tài khoản mật khẩu trùng email.** Đăng ký ở 7.1.1
 > không xác minh email, nên ai cũng có thể đăng ký trước bằng Gmail của người
 > khác. Tự gộp sẽ cho người đó vào chung tài khoản với chủ thật của Gmail.
+> Muốn gộp thì phải chứng minh biết cả mật khẩu — xem 7.1.9.
 
 > **Nhận người dùng theo `sub`, không theo email.** `sub` lưu ở
 > `users.google_sub` và không đổi, còn email của tài khoản Google thì đổi được.
 
 > Tài khoản tạo bằng Google chưa có mật khẩu mà ai biết. Muốn đăng nhập thêm
 > bằng mật khẩu thì chủ tài khoản đi qua "Quên mật khẩu" (7.1.5).
+
+---
+
+### 7.1.9 Liên kết Google với tài khoản mật khẩu
+
+| | |
+|---|---|
+| **Tên** | Gắn tài khoản Google vào tài khoản mật khẩu trùng email, rồi đăng nhập |
+| **Loại** | 🌐 Public |
+| **Method** | `POST /auth/google/link` |
+
+Gọi sau khi 7.1.8 trả `409`. Liên kết một lần; từ đó đăng nhập bằng cách nào
+cũng vào cùng một tài khoản, mật khẩu cũ giữ nguyên.
+
+**Body**
+
+| Trường | Kiểu | Bắt buộc | Ràng buộc |
+|---|---|---|---|
+| `idToken` | string | ✔ | Chính token vừa gửi cho 7.1.8, tối đa 8192 ký tự |
+| `password` | string | ✔ | Mật khẩu của tài khoản đang có |
+
+**Response `200 OK`** — cấu trúc giống hệt đăng nhập.
+
+**Status codes**
+
+| Mã | `code` | Khi nào |
+|---|---|---|
+| `200` | — | Vừa liên kết, hoặc tài khoản Google này đã liên kết từ trước |
+| `400` | `VALIDATION_FAILED` | Thiếu `idToken` hoặc `password` |
+| `401` | `INVALID_CREDENTIALS` | Sai mật khẩu |
+| `401` | `TOKEN_INVALID` | Như 7.1.8 |
+| `403` | `ACCOUNT_DISABLED` | Tài khoản đã bị khóa |
+| `409` | `EMAIL_ALREADY_EXISTS` | Tài khoản đã liên kết với một tài khoản Google khác |
+| `503` | `GOOGLE_UNAVAILABLE` | Như 7.1.8 |
+
+> **Không nhận `email` trong body.** Email lấy từ `idToken`, nên không ai chỉ
+> định được tài khoản của người khác.
+
+> **Cần cả hai bằng chứng.** Người đăng ký trước bằng Gmail của người khác chỉ
+> có mật khẩu, không có token. Chủ thật của Gmail có token; nếu không biết mật
+> khẩu thì đi qua "Quên mật khẩu" (7.1.5) rồi liên kết.
 
 ---
 
@@ -3137,7 +3180,7 @@ Bảng này giúp Frontend biết thứ tự gọi, và giúp Backend biết end
 | **Khởi động app** | `GET /auth/me` → điều hướng theo `hasHealthProfile` và `onboardingCompletedAt` |
 | **Đăng ký** | `POST /auth/register` → màn hình khai báo hồ sơ |
 | **Đăng nhập** | `POST /auth/login` → `GET /auth/me` |
-| **Đăng nhập bằng Google** | Cửa sổ chọn tài khoản của Google → `POST /auth/google` → `GET /auth/me` |
+| **Đăng nhập bằng Google** | Cửa sổ chọn tài khoản của Google → `POST /auth/google` → `GET /auth/me`. Gặp `409` thì hỏi mật khẩu → `POST /auth/google/link` → `GET /auth/me` |
 | **Quên mật khẩu** | `POST /auth/forgot-password` → *(người dùng mở liên kết trong email)* → `POST /auth/reset-password` → màn hình đăng nhập |
 | **Đổi mật khẩu** | `PUT /auth/password` → xóa token trong máy → màn hình đăng nhập |
 | **Khai báo hồ sơ** | `GET /conditions` (tải danh mục) → `PUT /profile` → `PUT /profile/conditions` → màn hình vuốt |

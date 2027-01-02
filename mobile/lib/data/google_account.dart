@@ -5,6 +5,9 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import 'api/failure.dart';
 
+/// Who was picked: the token for the server, and the address to show.
+typedef GooglePick = ({String idToken, String email});
+
 /// Asks Google who is signing in. A class so a test can stand in for it.
 class GoogleAccountPicker {
   const GoogleAccountPicker();
@@ -20,9 +23,8 @@ class GoogleAccountPicker {
   bool get isAvailable =>
       _clientId.isNotEmpty && GoogleSignIn.instance.supportsAuthenticate();
 
-  /// Opens the account window and returns an ID token for the server, or
-  /// `null` when the user closed it.
-  Future<String?> pick() async {
+  /// Opens the account window. `null` when the user closed it.
+  Future<GooglePick?> pick() async {
     try {
       await (_ready ??= GoogleSignIn.instance.initialize(
         serverClientId: _clientId,
@@ -30,7 +32,7 @@ class GoogleAccountPicker {
       final account = await GoogleSignIn.instance.authenticate();
       final token = account.authentication.idToken;
       if (token == null) throw _failed;
-      return token;
+      return (idToken: token, email: account.email);
     } on GoogleSignInException catch (e) {
       // Android also reports a wrong SHA-1 or client id as `canceled`, so
       // the reason goes to the log or it would look like nothing happened.

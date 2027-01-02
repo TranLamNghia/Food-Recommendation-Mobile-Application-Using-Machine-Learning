@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Api.Tests;
 
-/// <summary>§7.1.8, with Google and the database replaced.</summary>
+/// <summary>§7.1.8 and §7.1.9, with Google and the database replaced.</summary>
 public class GoogleSignInTests
 {
     private static readonly GoogleAccount Nghia = new(
@@ -30,6 +30,8 @@ public class GoogleSignInTests
         /// <summary>Written by "someone else" just before the save.</summary>
         public Users? Rival;
 
+        public int Saves;
+
         public Task<Users?> FindByEmailAsync(string email, CancellationToken ct)
             => Task.FromResult(Rows.Find(u => u.Email == email));
         public Task<Users?> FindAsync(string id, CancellationToken ct)
@@ -50,6 +52,7 @@ public class GoogleSignInTests
                 Rows.Add(rival);
                 throw new WriteConflictException(new Exception("duplicate"));
             }
+            Saves++;
             Rows.AddRange(_pending);
             _pending.Clear();
             return Task.FromResult(1);
@@ -141,6 +144,118 @@ public class GoogleSignInTests
 
         Refused(await SignIn(Nghia), 409, ErrorCode.EmailAlreadyExists);
         Assert.Null(Assert.Single(_store.Rows).GoogleSub);
+    }
+
+    // ── §7.1.9 ───────────────────────────────────────────────────────────
+
+    private const string Password = "matkhau123";
+
+    private Task<UseCaseResult<AuthResponse>> Link(
+        GoogleAccount? who, string password = Password,
+        GoogleOutcome outcome = GoogleOutcome.Valid)
+        => new SignInWithGoogle(
+                new Google(outcome, who), _store, _store,
+                new BcryptPasswordHasher(), _tokens)
+            .LinkAsync(
+                new LinkGoogleRequest { IdToken = "t", Password = password },
+                default);
+
+    private Users Registered(string? sub = null)
+    {
+        var row = Row("p", "nghia@gmail.com", sub);
+        row.PasswordHash = new BcryptPasswordHasher().Hash(Password);
+        _store.Rows.Add(row);
+        return row;
+    }
+
+    [Fact]
+    public async Task The_right_password_links_and_both_ways_then_open_it()
+    {
+        var row = Registered();
+        var hash = row.PasswordHash;
+
+        Assert.Null((await Link(Nghia)).Error);
+        Assert.Equal("sub-1", row.GoogleSub);
+        Assert.Equal(hash, row.PasswordHash);
+        Assert.Equal(1, _store.Saves);
+
+        Assert.Null((await SignIn(Nghia)).Error);
+        Assert.Null((await new SignIn(
+                _store, new BcryptPasswordHasher(), _tokens)
+            .HandleAsync(
+                new LoginRequest { Email = row.Email, Password = Password },
+                default)).Error);
+        Assert.Equal(["p", "p", "p"], _tokens.IssuedTo);
+        Assert.Single(_store.Rows);
+    }
+
+    [Fact]
+    public async Task A_wrong_password_links_nothing()
+    {
+        var row = Registered();
+
+        Refused(
+            await Link(Nghia, "saimatkhau1"),
+            401, ErrorCode.InvalidCredentials);
+        Assert.Null(row.GoogleSub);
+        Assert.Equal(0, _store.Saves);
+    }
+
+    [Fact]
+    public async Task The_password_opens_only_the_account_Google_vouches_for()
+    {
+        var row = Registered();
+
+        Refused(
+            await Link(Nghia with { Email = "khac@gmail.com" }),
+            401, ErrorCode.InvalidCredentials);
+        Assert.Null(row.GoogleSub);
+    }
+
+    [Theory]
+    [InlineData(GoogleOutcome.Valid, false, 401, ErrorCode.TokenInvalid)]
+    [InlineData(GoogleOutcome.Invalid, true, 401, ErrorCode.TokenInvalid)]
+    [InlineData(
+        GoogleOutcome.Unavailable, true, 503, ErrorCode.GoogleUnavailable)]
+    public async Task The_password_alone_links_nothing(
+        GoogleOutcome outcome, bool verified, int status, string code)
+    {
+        var row = Registered();
+
+        Refused(
+            await Link(
+                Nghia with { EmailVerified = verified }, outcome: outcome),
+            status, code);
+        Assert.Null(row.GoogleSub);
+    }
+
+    [Fact]
+    public async Task Another_Google_account_is_not_replaced()
+    {
+        var row = Registered(sub: "sub-cu");
+
+        Refused(await Link(Nghia), 409, ErrorCode.EmailAlreadyExists);
+        Assert.Equal("sub-cu", row.GoogleSub);
+    }
+
+    [Fact]
+    public async Task A_locked_account_is_not_linked()
+    {
+        var row = Registered();
+        row.IsActive = false;
+
+        Refused(await Link(Nghia), 403, ErrorCode.AccountDisabled);
+        Assert.Null(row.GoogleSub);
+    }
+
+    [Fact]
+    public async Task Linking_twice_logs_in_again()
+    {
+        Registered();
+        await Link(Nghia);
+
+        Assert.Null((await Link(Nghia)).Error);
+        Assert.Equal(1, _store.Saves);
     }
 
     [Fact]

@@ -7,7 +7,7 @@ namespace Api.Auth;
 
 /// <summary>
 /// The Authentication group — specification §7.1.1 through §7.1.4, and
-/// §7.1.8.
+/// §7.1.8 and §7.1.9.
 ///
 /// <para>These endpoints are wave 1 in the implementation order of
 /// §10.2, because every other endpoint needs a token.</para>
@@ -54,6 +54,14 @@ public sealed class AuthController(
     public async Task<IActionResult> Google(
         GoogleSignInRequest req, CancellationToken ct = default)
         => Render(await google.HandleAsync(req, ct));
+
+    // ── 7.1.9 Link Google to a password account ──────────────────────────
+
+    [HttpPost("google/link")]
+    [AllowAnonymous]
+    public async Task<IActionResult> LinkGoogle(
+        LinkGoogleRequest req, CancellationToken ct = default)
+        => Render(await google.LinkAsync(req, ct));
 
     // ── 7.1.3 Refresh a token ────────────────────────────────────────────
 

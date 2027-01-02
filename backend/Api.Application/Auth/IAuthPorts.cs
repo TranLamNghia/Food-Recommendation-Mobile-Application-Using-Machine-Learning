@@ -112,7 +112,7 @@ public interface IUserRepository
     Task<Users?> FindByEmailAsync(string email, CancellationToken ct);
     Task<Users?> FindAsync(string id, CancellationToken ct);
 
-    /// <summary>The account created by this Google <c>sub</c>.</summary>
+    /// <summary>The account this Google <c>sub</c> opens.</summary>
     Task<Users?> FindByGoogleAsync(string subject, CancellationToken ct);
     Task<bool> EmailTakenAsync(string email, CancellationToken ct);
     void Add(Users user);

@@ -101,6 +101,20 @@ public sealed class GoogleSignInRequest
     public string IdToken { get; set; } = string.Empty;
 }
 
+/// <summary>
+/// Body of <c>POST /auth/google/link</c> — specification §7.1.9. No email: it
+/// is read out of the token, so nobody can name somebody else's account.
+/// </summary>
+public sealed class LinkGoogleRequest
+{
+    [Required(ErrorMessage = "Thiếu idToken")]
+    [MaxLength(8192, ErrorMessage = "idToken quá dài")]
+    public string IdToken { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Thiếu mật khẩu")]
+    public string Password { get; set; } = string.Empty;
+}
+
 /// <summary>Body of <c>POST /auth/refresh</c> — specification
 /// §7.1.3.</summary>
 public sealed class RefreshRequest
