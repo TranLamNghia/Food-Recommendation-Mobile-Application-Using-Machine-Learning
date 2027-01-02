@@ -270,7 +270,7 @@ Hệ số nhân TDEE tương ứng `activityLevel`: `1.200` · `1.375` · `1.550
 
 ## 6. Bảng tổng hợp toàn bộ endpoint
 
-**50 endpoint công khai + 11 endpoint nội bộ.**
+**54 endpoint công khai + 11 endpoint nội bộ.**
 
 Con số trên đếm những đường dẫn dưới `/api/v1`. Ba đường nằm **ngoài** phiên
 bản, vì chúng nói về chính máy chủ chứ không về dữ liệu, nên không có gì để
@@ -295,7 +295,7 @@ món riêng và bốn màn quản trị — không có đường dẫn nào.
 `tools/check_flowchart.py` soát lại hai chiều, nên khoảng hở này không mở ra
 lần nữa mà không ai biết.
 
-### Xác thực — 9
+### Xác thực — 10
 
 | # | Tên | Method | Đường dẫn | Quyền |
 |---|---|---|---|---|
@@ -308,6 +308,7 @@ lần nữa mà không ai biết.
 | 33 | Đổi mật khẩu | `PUT` | `/auth/password` | 🔒 |
 | 47 | Đăng nhập bằng Google | `POST` | `/auth/google` | 🌐 |
 | 50 | Liên kết Google với tài khoản mật khẩu | `POST` | `/auth/google/link` | 🌐 |
+| 51 | Đổi tên hiển thị | `PUT` | `/auth/me` | 🔒 |
 
 ### Hồ sơ sức khỏe — 5
 
@@ -327,22 +328,24 @@ lần nữa mà không ai biết.
 | 11 | Danh mục món ăn | `GET` | `/food-categories` | 🌐 |
 | 12 | Từ điển nhãn | `GET` | `/tags` | 🌐 |
 
-### Khảo sát khẩu vị — 2
+### Khảo sát khẩu vị — 3
 
 | # | Tên | Method | Đường dẫn | Quyền |
 |---|---|---|---|---|
 | 13 | Lấy gói món khảo sát | `GET` | `/onboarding/survey` | 🔒 |
 | 14 | Gửi kết quả khảo sát | `POST` | `/onboarding/survey` | 🔒 |
+| 52 | Đếm món còn lại theo bệnh lý | `POST` | `/onboarding/candidates/count` | 🔒 |
 
-### Món ăn — 3
+### Món ăn — 4
 
 | # | Tên | Method | Đường dẫn | Quyền |
 |---|---|---|---|---|
 | 15 | Tìm kiếm món ăn | `GET` | `/foods` | 🔒 |
 | 16 | Chi tiết món ăn | `GET` | `/foods/{id}` | 🔒 |
 | 34 | Thêm món riêng | `POST` | `/foods` | 🔒 |
+| 53 | Lưu hoặc chặn món | `PUT` | `/foods/{id}/mark` | 🔒 |
 
-### Thực đơn — 6
+### Thực đơn — 7
 
 | # | Tên | Method | Đường dẫn | Quyền |
 |---|---|---|---|---|
@@ -352,6 +355,7 @@ lần nữa mà không ai biết.
 | 20 | Gợi ý món thay thế | `GET` | `/meal-plan-items/{id}/alternatives` | 🔒 |
 | 21 | Thay thế món | `PUT` | `/meal-plan-items/{id}/replace` | 🔒 |
 | 22 | Cập nhật trạng thái món | `PATCH` | `/meal-plan-items/{id}/status` | 🔒 |
+| 54 | Sinh lại một bữa | `POST` | `/meal-plans/{id}/meals/{mealType}` | 🔒 |
 
 ### Nhật ký ăn uống — 5
 
@@ -609,6 +613,23 @@ Authorization: Bearer <accessToken>
 **Status codes:** `200` · `401`
 
 > Đây là endpoint Frontend gọi đầu tiên sau khi mở app, để quyết định điều hướng vào màn hình nào.
+
+---
+
+### 7.1.4b Đổi tên hiển thị
+
+| | |
+|---|---|
+| **Tên** | Đổi tên hiển thị |
+| **Loại** | 🔒 Protected |
+| **Method** | `PUT /auth/me` |
+
+**Body:** `{ "displayName": "Trần Lâm Nghĩa" }` — bắt buộc, 2 đến 100 ký tự,
+cùng giới hạn với lúc đăng ký.
+
+**Response `200 OK`** — giống 7.1.4, đã mang tên mới.
+
+**Status codes:** `200` · `400 VALIDATION_FAILED` · `401`
 
 ---
 
@@ -1438,6 +1459,38 @@ Ví dụ lỗi `422`:
 
 ---
 
+### 7.4.3 Đếm món còn lại theo bệnh lý
+
+| | |
+|---|---|
+| **Tên** | Đếm số món còn lại khi chọn bệnh lý, dị ứng, chế độ ăn |
+| **Loại** | 🔒 Protected |
+| **Method** | `POST /onboarding/candidates/count` |
+
+Màn khai bệnh lý gọi mỗi lần người dùng đánh dấu, **trước khi lưu**. Endpoint
+này không ghi gì vào cơ sở dữ liệu.
+
+**Body**
+
+```json
+{ "conditions": [ { "conditionId": 6, "severity": "severe" } ] }
+```
+
+Danh sách rỗng nghĩa là **không ràng buộc gì**, không phải "những gì đã lưu".
+
+**Response `200 OK`**
+
+| Trường | Ý nghĩa |
+|---|---|
+| `totalFoods` · `remainingFoods` · `removedFoods` | Số món đang bật, số món còn lại, số món bị loại |
+| `byDishRole` | Số món còn lại theo từng vai trò trong bữa |
+| `emptyRequiredRoles` | Vai trò bắt buộc đã hết món. Khác rỗng là không dựng nổi thực đơn |
+| `enoughForSurvey` · `surveyDeckSize` | Còn đủ món cho một gói khảo sát không, và cỡ gói |
+| `notes` | Câu tiếng Việt để hiện lên màn hình, thường rỗng |
+
+**Status codes:** `200` · `400 VALIDATION_FAILED` khi `conditionId` lặp lại
+hoặc không tồn tại · `401` · `503 ML_UNAVAILABLE`
+
 ---
 
 ## 7.5 Món ăn
@@ -1625,6 +1678,24 @@ Khi món vi phạm ràng buộc của người dùng:
 
 ---
 
+### 7.5.4 Lưu hoặc chặn món
+
+| | |
+|---|---|
+| **Tên** | Lưu món yêu thích, chặn món, hoặc bỏ dấu |
+| **Loại** | 🔒 Protected |
+| **Method** | `PUT /foods/{id}/mark` |
+
+**Body:** `{ "kind": "loved" }` — `loved` (lưu) · `blocked` (không gợi ý nữa) ·
+`null` (bỏ dấu).
+
+**Response `200 OK`** — `foodId`, `kind`, `markedAt`. Mỗi món chỉ mang **một**
+dấu, nên lưu một món đang bị chặn sẽ đổi dấu chứ không thêm dấu.
+
+**Status codes:** `200` · `400 VALIDATION_FAILED` · `401` · `404 NOT_FOUND`
+
+---
+
 ## 7.6 Thực đơn
 
 ### 7.6.1 Lấy thực đơn theo ngày
@@ -1796,6 +1867,25 @@ Khi món vi phạm ràng buộc của người dùng:
 Frontend nên gợi ý người dùng xem lại danh sách bệnh lý, hoặc chấp nhận thực đơn có độ lệch năng lượng lớn hơn.
 
 > **Suy giảm mềm:** nếu ML Service không phản hồi, Backend **vẫn sinh được thực đơn** bằng quy tắc dinh dưỡng và trả `200` bình thường, chỉ khác `generationSource = "rule_based"` và `modelVersion = null`. Frontend không cần xử lý gì đặc biệt, nhưng có thể hiện ghi chú "gợi ý cơ bản".
+
+---
+
+### 7.6.2b Sinh lại một bữa
+
+| | |
+|---|---|
+| **Tên** | Sinh lại một bữa, giữ nguyên các bữa còn lại |
+| **Loại** | 🔒 Protected |
+| **Method** | `POST /meal-plans/{id}/meals/{mealType}` |
+
+`mealType`: `breakfast` · `lunch` · `dinner` · `snack`. Không có body. Các món
+đang có trong bữa bị loại khỏi lần dựng mới, nên kết quả là một bữa khác.
+
+**Response `200 OK`** — cả thực đơn ngày, vì tổng năng lượng của ngày đổi theo.
+
+**Status codes:** `200` · `400 VALIDATION_FAILED` · `401` · `403 FORBIDDEN` ·
+`404 NOT_FOUND` · `409` khi bữa đã có món được đánh dấu đã ăn ·
+`422 NO_FEASIBLE_PLAN`
 
 ---
 
@@ -2339,8 +2429,8 @@ trò và `401` khi thiếu token — phân biệt hai mã để trang quản tr�
 
 ### 7.11.1 Danh sách món để sửa — `GET /admin/foods`
 
-**Query:** `categoryId` · `dishRole` · `isActive` · `hasMissingNutrition`
-(bool) · `page` · `pageSize`
+**Query:** `q` (tìm theo tên món) · `categoryId` · `dishRole` · `isActive` ·
+`hasMissingNutrition` (bool) · `page` · `pageSize`
 
 **Response `200 OK`** — phân trang theo mục 2.6; mỗi phần tử như 7.5.1 kèm
 thêm `missingNutrients` liệt kê những cột đang `NULL`.
@@ -2366,7 +2456,7 @@ thêm `missingNutrients` liệt kê những cột đang `NULL`.
 
 ### 7.11.3 Danh sách tài khoản — `GET /admin/users`
 
-**Query:** `role` · `isActive` · `stage` · `q` (tìm theo email) · `page` ·
+**Query:** `role` · `isActive` · `stage` · `q` (tìm theo email hoặc tên) · `page` ·
 `pageSize`
 
 **Response `200 OK`** — mỗi phần tử gồm `id`, `email`, `displayName`, `role`,

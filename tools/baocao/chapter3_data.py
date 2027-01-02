@@ -228,7 +228,7 @@ QUY_TRINH_TRIEN_KHAI = (
 )
 
 KIEM_THU = (
-    "Bộ kiểm thử tự động gồm 443 trường hợp cho máy chủ nghiệp vụ và 387 "
+    "Bộ kiểm thử tự động gồm 471 trường hợp cho máy chủ nghiệp vụ và 419 "
     "trường hợp cho ứng dụng di động, chạy hết trong khoảng chín mươi giây "
     "nhờ năm phần việc chạy song song. Ngoài ra còn một phép đối chiếu dựng "
     "lược đồ cơ sở dữ liệu từ tệp schema.sql lên một máy chủ MySQL trống rồi "

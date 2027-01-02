@@ -195,7 +195,7 @@ nhúng trong URL nên cùng một đường dẫn trả JPEG cho Android và Web
 | `docs/SYSTEM_ARCHITECTURE.md` | bốn bước, khởi đầu nguội, luồng dữ liệu |
 | `docs/ML_PIPELINE.md` | vector đặc trưng, ba giai đoạn, đánh giá, phạm vi thực nghiệm |
 | `docs/DATABASE_DESIGN.md` | 25 bảng, kèm lý do từng ràng buộc |
-| `docs/API_SPECIFICATION.md` | 50 endpoint công khai + 11 nội bộ |
+| `docs/API_SPECIFICATION.md` | 54 endpoint công khai + 11 nội bộ |
 | `docs/ERD_TIENG_VIET.md` | sơ đồ quan hệ |
 | `DEPLOY_CHECKLIST.md` | từng bước triển khai, và số đo thật |
 | `DOC_DEVIATIONS.md` | chỗ mã **khác** đặc tả, và vì sao |
