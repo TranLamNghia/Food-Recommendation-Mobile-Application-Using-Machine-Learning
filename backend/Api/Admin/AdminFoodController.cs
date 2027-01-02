@@ -51,6 +51,7 @@ public sealed class AdminFoodController(
     /// <summary><c>GET /admin/foods</c> — the catalogue, filtered for editing.</summary>
     [HttpGet]
     public async Task<IActionResult> List(
+        [FromQuery] string? q = null,
         [FromQuery] string? categoryId = null,
         [FromQuery] string? dishRole = null,
         [FromQuery] bool? isActive = null,
@@ -59,7 +60,7 @@ public sealed class AdminFoodController(
         [FromQuery] int pageSize = DefaultPageSize,
         CancellationToken ct = default)
         => Render(await list.HandleAsync(
-            categoryId, dishRole, isActive, hasMissingNutrition,
+            q, categoryId, dishRole, isActive, hasMissingNutrition,
             page, pageSize, ct));
 
     // ── §7.11.9 — adding a dish to the shared catalogue ───────────────

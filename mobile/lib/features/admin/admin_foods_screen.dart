@@ -17,6 +17,7 @@ import '../../data/api/admin_api.dart';
 import '../../data/api/food_api.dart';
 import '../../data/api/failure.dart';
 import '../../data/session.dart';
+import 'admin_list_controls.dart';
 
 /// The `food_nutrition` columns a form here can fill in, with the Vietnamese
 /// label and the unit shown beside the field.
@@ -36,6 +37,16 @@ const _editable = <({String key, String missing, String label, String unit})>[
   (key: 'sodiumMg', missing: 'sodiumMg', label: 'Natri', unit: 'mg'),
   (key: 'purineMg', missing: 'purineMg', label: 'Purin', unit: 'mg'),
 ];
+
+/// Nutrients a dish can lack that the form has no field for.
+const _otherNutrients = <String, String>{
+  'cholesterolMg': 'cholesterol',
+  'calciumMg': 'canxi',
+  'ironMg': 'sắt',
+  'zincMg': 'kẽm',
+  'vitaminAMcg': 'vitamin A',
+  'vitaminCMg': 'vitamin C',
+};
 
 const _roleLabels = <String, String>{
   'main': 'Món chính',
@@ -59,6 +70,15 @@ class _AdminFoodsViewState extends State<AdminFoodsView> {
   /// here to work through. Everything else is one tap away.
   bool _onlyMissing = true;
 
+  final _search = TextEditingController();
+  String? _categoryId;
+  bool? _isActive;
+  List<FoodCategory> _categories = const [];
+
+  /// Counts the requests, so a slow answer to an earlier filter cannot
+  /// overwrite the answer to the one on screen.
+  int _asked = 0;
+
   AdminPage<AdminFood>? _page;
   ApiFailure? _error;
   bool _loading = true;
@@ -70,25 +90,59 @@ class _AdminFoodsViewState extends State<AdminFoodsView> {
     if (_started) return;
     _started = true;
     _load();
+    _loadCategories();
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({int page = 1}) async {
     final api = SessionScope.of(context).admin;
     if (api == null) return;
+    final asked = ++_asked;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final page = await api.foods(
+      final q = _search.text.trim();
+      final result = await api.foods(
+        query: q.isEmpty ? null : q,
+        categoryId: _categoryId,
+        isActive: _isActive,
         hasMissingNutrition: _onlyMissing ? true : null,
-        pageSize: 50,
+        page: page,
+        pageSize: adminPageSize,
       );
-      if (mounted) setState(() => _page = page);
+      if (!mounted || asked != _asked) return;
+      if (result.items.isEmpty && result.totalPages > 0) {
+        // The last dish of the last page was just filled in or switched
+        // off, so that page is gone.
+        return await _load(page: result.totalPages);
+      }
+      setState(() {
+        _page = result;
+        _loading = false;
+      });
     } on ApiFailure catch (failure) {
-      if (mounted) setState(() => _error = failure);
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      if (!mounted || asked != _asked) return;
+      setState(() {
+        _error = failure;
+        _loading = false;
+      });
+    }
+  }
+
+  /// Quiet on failure: without the names there is simply no group filter.
+  Future<void> _loadCategories() async {
+    try {
+      final rows = await SessionScope.of(context).admin?.categories();
+      if (mounted && rows != null) setState(() => _categories = rows);
+    } on ApiFailure {
+      return;
     }
   }
 
@@ -100,8 +154,34 @@ class _AdminFoodsViewState extends State<AdminFoodsView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              AdminSearchBox(
+                controller: _search,
+                hint: 'Tìm theo tên món',
+                onSearch: _load,
+              ),
+              AdminFilter<String>(
+                value: _categoryId,
+                allLabel: 'Mọi nhóm món',
+                options: {for (final c in _categories) c.id: c.name},
+                onChanged: (v) {
+                  _categoryId = v;
+                  _load();
+                },
+              ),
+              AdminFilter<bool>(
+                value: _isActive,
+                allLabel: 'Mọi trạng thái',
+                options: const {true: 'Đang bật', false: 'Đã tắt'},
+                onChanged: (v) {
+                  _isActive = v;
+                  _load();
+                },
+              ),
               SegmentedButton<bool>(
                 segments: const [
                   ButtonSegment(value: true, label: Text('Thiếu số liệu')),
@@ -113,17 +193,24 @@ class _AdminFoodsViewState extends State<AdminFoodsView> {
                   _load();
                 },
               ),
-              const SizedBox(width: 18),
-              if (page != null && !_loading)
-                Expanded(
-                  child: Text(
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: page == null || _loading
+                    ? const SizedBox.shrink()
+                    : Text(
                     // Said carefully, because "bị bỏ qua" read as though
                     // THIS LIST were being filtered by somebody's health
                     // profile. It is not: §7.11.1 applies no F1 filter at
                     // all, and the skipping happens later, when a plan is
                     // built. The sentence now names where it happens, and
                     // points at the way to the whole catalogue.
-                    _onlyMissing
+                    _filtered
+                        ? '${page.totalItems} món khớp bộ lọc.'
+                        : _onlyMissing
                         ? '${page.totalItems} món trong danh mục thiếu số '
                               'liệu. Bước dựng thực đơn phải bỏ qua chúng — '
                               'bấm "Tất cả" để xem toàn danh mục.'
@@ -171,15 +258,22 @@ class _AdminFoodsViewState extends State<AdminFoodsView> {
                 const _Empty(),
               (_, _, final AdminPage<AdminFood> p) => _FoodTable(
                 foods: p.items,
-                onEdited: _load,
+                onEdited: () => _load(page: p.page),
               ),
               _ => const SizedBox.shrink(),
             },
           ),
+          if (page != null && page.items.isNotEmpty && !_loading)
+            AdminPager(page: page, onGo: (n) => _load(page: n)),
         ],
       ),
     );
   }
+
+  bool get _filtered =>
+      _search.text.trim().isNotEmpty ||
+      _categoryId != null ||
+      _isActive != null;
 }
 
 /// The catalogue as a table.
@@ -265,7 +359,10 @@ class _FoodTable extends StatelessWidget {
                     DataCell(
                       food.missingNutrients.isEmpty
                           ? const Text('—')
-                          : Wrap(
+                          // A `Row`: a `Wrap` in a table cell breaks to a
+                          // second line, which the row height then clips.
+                          : Row(
+                              mainAxisSize: MainAxisSize.min,
                               spacing: 6,
                               children: [
                                 for (final key in food.missingNutrients)
@@ -298,7 +395,7 @@ class _FoodTable extends StatelessWidget {
     for (final f in _editable) {
       if (f.missing == missingKey) return f.label.toLowerCase();
     }
-    return missingKey;
+    return _otherNutrients[missingKey] ?? missingKey;
   }
 }
 
@@ -425,16 +522,13 @@ class _EditFoodSheetState extends State<_EditFoodSheet>
 
     // Read-modify-write, and it has to be: §7.11.2 REPLACES the dish.
     // Start from what the server holds, lay the typed figures over it, and
-    // send the result whole. An empty field means the column stays empty,
-    // which is why `null` is written rather than the key dropped -- see
-    // `AdminApi.updateFood`.
+    // send the result whole. An empty field keeps the stored figure: a
+    // measurement is not erased by clearing a box, and a column that was
+    // empty stays `null` rather than becoming 0.
     final nutrition = Map<String, double?>.of(detail.nutrition);
     for (final f in _editable) {
       final raw = _fields[f.key]!.text.trim().replaceAll(',', '.');
-      if (raw.isEmpty) {
-        nutrition[f.key] = null;
-        continue;
-      }
+      if (raw.isEmpty) continue;
       final value = double.tryParse(raw);
       if (value == null) {
         setState(() => _message = '${f.label}: không phải một con số.');

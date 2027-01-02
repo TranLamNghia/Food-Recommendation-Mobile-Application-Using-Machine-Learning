@@ -10,6 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Chữ tiếng Việt cho hộp chọn ngày của trang quản trị.
+  flutter_localizations:
+    sdk: flutter
 
   cupertino_icons: ^1.0.8
 

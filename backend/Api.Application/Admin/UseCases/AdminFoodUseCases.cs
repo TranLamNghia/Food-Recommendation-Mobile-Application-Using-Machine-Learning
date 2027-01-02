@@ -15,7 +15,7 @@ public sealed class ListCatalogue(IAdminFoodRepository foods)
     public const int MaxPageSize = 100;
 
     public async Task<UseCaseResult<AdminFoodPageResponse>> HandleAsync(
-        string? categoryId, string? dishRole, bool? isActive,
+        string? q, string? categoryId, string? dishRole, bool? isActive,
         bool? hasMissingNutrition, int page, int pageSize, CancellationToken ct)
     {
         if (page < 1)
@@ -32,6 +32,7 @@ public sealed class ListCatalogue(IAdminFoodRepository foods)
             return UseCaseError.Invalid("dishRole", "Vai trò món không hợp lệ");
         }
         return await foods.PageAsync(
+            string.IsNullOrWhiteSpace(q) ? null : q.Trim(),
             categoryId, dishRole, isActive, hasMissingNutrition,
             page, pageSize, ct);
     }

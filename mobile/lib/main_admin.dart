@@ -22,6 +22,7 @@
 // one tap from somebody's meals.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/app_scroll_behavior.dart';
 import 'core/theme/app_theme.dart';
@@ -61,6 +62,11 @@ class _AdminConsoleState extends State<AdminConsole> {
         title: 'Quản trị — Thực đơn dinh dưỡng',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        // Vietnamese for the parts Flutter draws itself: the date picker's
+        // wording, and its day/month/year order.
+        locale: const Locale('vi'),
+        supportedLocales: const [Locale('vi')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         scrollBehavior: const AppScrollBehavior(),
         // No `DeviceFrame`: that draws a phone around the app, which is
         // exactly what this is not.

@@ -29,6 +29,7 @@ public sealed class AdminFoodRepository(AppDbContext db)
     /// One page of the catalogue, filtered for editing.
     /// </summary>
     public async Task<AdminFoodPageResponse> PageAsync(
+        string? q,
         string? categoryId,
         string? dishRole,
         bool? isActive,
@@ -45,6 +46,12 @@ public sealed class AdminFoodRepository(AppDbContext db)
         // The SHARED catalogue only: a dish somebody typed in for themselves
         // is their data, and §7.11.2 would refuse to edit it anyway.
         var foods = db.Foods.AsNoTracking().Where(f => f.OwnerId == null);
+        if (q is not null)
+        {
+            // The column's collation ignores case and accents, so "pho bo"
+            // finds "Phở bò".
+            foods = foods.Where(f => f.Name.Contains(q));
+        }
         if (categoryId is not null)
         {
             foods = foods.Where(f => f.CategoryId == categoryId);

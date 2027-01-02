@@ -59,7 +59,29 @@ const _nutrientLabels = <String, String>{
   'carbsG': 'Bột đường',
   'fatG': 'Béo',
   'caloriesKcal': 'Năng lượng',
+  'cholesterolMg': 'Cholesterol',
+  'calciumMg': 'Canxi',
+  'ironMg': 'Sắt',
+  'zincMg': 'Kẽm',
+  'vitaminAMcg': 'Vitamin A',
+  'vitaminCMg': 'Vitamin C',
 };
+
+/// The window the signals card counts over.
+enum _Window {
+  week('7 ngày qua', 7),
+  month('30 ngày qua', 30),
+  quarter('90 ngày qua', 90),
+  all('Từ trước tới nay', null),
+  custom('Chọn ngày…', null);
+
+  const _Window(this.label, this.days);
+
+  final String label;
+  final int? days;
+}
+
+String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
 String _label(Map<String, String> from, String key) => from[key] ?? key;
 
@@ -87,6 +109,69 @@ class _AdminStatsViewState extends State<AdminStatsView> {
   static const _simulatedEmailSuffix = '@local.invalid';
   int? _simulatedUsers;
   AdminUserStats? _signals;
+
+  _Window _window = _Window.month;
+  DateTimeRange? _custom;
+  int _asked = 0;
+
+  ({DateTime? from, DateTime? to}) get _range {
+    final now = DateTime.now();
+    return switch (_window) {
+      _Window.custom => (from: _custom?.start, to: _custom?.end),
+      _Window(days: final int days) => (
+        from: now.subtract(Duration(days: days - 1)),
+        to: now,
+      ),
+      _ => (from: null, to: null),
+    };
+  }
+
+  Future<void> _pick(_Window window) async {
+    final previous = (_window, _custom);
+    if (window == _Window.custom) {
+      final now = DateTime.now();
+      final picked = await showDateRangePicker(
+        context: context,
+        initialEntryMode: DatePickerEntryMode.input,
+        firstDate: DateTime(2026),
+        lastDate: now,
+        initialDateRange: _custom,
+        helpText: 'Khoảng ngày',
+        // Flutter's own Vietnamese hint says mm/dd while it reads dd/mm.
+        fieldStartHintText: 'dd/mm/yyyy',
+        fieldEndHintText: 'dd/mm/yyyy',
+        cancelText: 'Hủy',
+        confirmText: 'Xem',
+        saveText: 'Xem',
+        fieldStartLabelText: 'Từ ngày',
+        fieldEndLabelText: 'Đến ngày',
+        errorFormatText: 'Ngày không đúng định dạng',
+        errorInvalidText: 'Ngày ngoài khoảng cho phép',
+        errorInvalidRangeText: 'Ngày bắt đầu phải trước ngày kết thúc',
+      );
+      if (picked == null || !mounted) return;
+      _custom = picked;
+    }
+    final api = SessionScope.of(context).admin;
+    if (api == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _window = window);
+    final asked = ++_asked;
+    try {
+      final range = _range;
+      final signals = await api.userStats(from: range.from, to: range.to);
+      if (mounted && asked == _asked) setState(() => _signals = signals);
+    } on ApiFailure catch (failure) {
+      if (!mounted || asked != _asked) return;
+      // Back to the window the figures on screen are really about.
+      setState(() {
+        _window = previous.$1;
+        _custom = previous.$2;
+      });
+      messenger.showSnackBar(SnackBar(content: Text(failure.message)));
+    }
+  }
+
   ApiFailure? _error;
   bool _loading = true;
   bool _started = false;
@@ -116,15 +201,13 @@ class _AdminStatsViewState extends State<AdminStatsView> {
       // one subtracts an all-time 50 from a thirty-day 5 and reports −45
       // people, which is what this used to do.
       //
-      // The signals card is the one that wants a window: thirty days is
-      // long enough for the weekly counts to have more than one bar, short
-      // enough to still describe the system as it is.
-      final to = DateTime.now();
+      // The signals card is the one that wants a window, and the reader
+      // picks it. It opens on thirty days: long enough for the weekly
+      // counts to have more than one bar, short enough to still describe
+      // the system as it is.
+      final range = _range;
       final users = await api.userStats();
-      final signals = await api.userStats(
-        from: to.subtract(const Duration(days: 29)),
-        to: to,
-      );
+      final signals = await api.userStats(from: range.from, to: range.to);
       final foods = await api.foodStats();
 
       // How many of those accounts are simulated. §7.11.5 reports a total
@@ -169,6 +252,9 @@ class _AdminStatsViewState extends State<AdminStatsView> {
         signals: _signals ?? u,
         foods: f,
         simulated: _simulatedUsers,
+        window: _window,
+        custom: _custom,
+        onWindow: _pick,
         onRefresh: _load,
       ),
       _ => const SizedBox.shrink(),
@@ -182,17 +268,22 @@ class _Body extends StatelessWidget {
     required this.signals,
     required this.foods,
     required this.simulated,
+    required this.window,
+    required this.custom,
+    required this.onWindow,
     required this.onRefresh,
   });
 
   final AdminUserStats users;
 
-  /// The same shape as [users], but counted over the last thirty days —
-  /// which is what makes the weekly bars readable.
+  /// The same shape as [users], counted over [window].
   final AdminUserStats signals;
 
   final AdminFoodStats foods;
   final int? simulated;
+  final _Window window;
+  final DateTimeRange? custom;
+  final ValueChanged<_Window> onWindow;
   final VoidCallback onRefresh;
 
   @override
@@ -204,7 +295,12 @@ class _Body extends StatelessWidget {
     final twoUp = MediaQuery.of(context).size.width >= 820;
     final cards = <Widget>[
       _UsersCard(stats: users, simulated: simulated),
-      _SignalsCard(stats: signals),
+      _SignalsCard(
+        stats: signals,
+        window: window,
+        custom: custom,
+        onWindow: onWindow,
+      ),
       _CatalogueCard(stats: foods),
       _GapsCard(stats: foods),
     ];
@@ -309,9 +405,17 @@ class _UsersCard extends StatelessWidget {
 }
 
 class _SignalsCard extends StatelessWidget {
-  const _SignalsCard({required this.stats});
+  const _SignalsCard({
+    required this.stats,
+    required this.window,
+    required this.custom,
+    required this.onWindow,
+  });
 
   final AdminUserStats stats;
+  final _Window window;
+  final DateTimeRange? custom;
+  final ValueChanged<_Window> onWindow;
 
   @override
   Widget build(BuildContext context) {
@@ -327,9 +431,37 @@ class _SignalsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Big(value: '$total', label: 'tín hiệu, trên một tập dữ liệu'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final w in _Window.values)
+                ChoiceChip(
+                  label: Text(switch ((w, custom)) {
+                    (_Window.custom, final DateTimeRange r)
+                        when window == _Window.custom =>
+                      '${_date(r.start)} – ${_date(r.end)}',
+                    _ => w.label,
+                  }),
+                  selected: w == window,
+                  onSelected: (_) => onWindow(w),
+                ),
+            ],
+          ),
           const SizedBox(height: 12),
-          if (strong == 0)
+          _Big(value: '$total', label: 'tín hiệu, trên một tập dữ liệu'),
+          const SizedBox(height: 4),
+          _Line(
+            label: 'Tài khoản tạo trong khoảng này',
+            value: '${stats.totalUsers}',
+          ),
+          const SizedBox(height: 12),
+          if (total == 0)
+            const _Warning(
+              'Không có tín hiệu nào trong khoảng thời gian này. Chọn khoảng '
+              'dài hơn để xem các tín hiệu đã thu.',
+            )
+          else if (strong == 0)
             const _Warning(
               'Chưa có tín hiệu nào từ bữa ăn thật. Chấm sao mang trọng số '
               '1.0 và ghi nhật ký 0.9 — cao nhất trong tập huấn luyện — nên '
@@ -348,7 +480,8 @@ class _SignalsCard extends StatelessWidget {
             const Divider(height: 22),
             const _Caption('Theo tuần ISO'),
             const SizedBox(height: 8),
-            for (final w in stats.signalsByWeek.take(6))
+            // The newest twelve: the server lists them oldest first.
+            for (final w in stats.signalsByWeek.reversed.take(12))
               _Line(label: w.week, value: '${w.count}'),
           ],
         ],

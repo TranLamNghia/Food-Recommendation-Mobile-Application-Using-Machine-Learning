@@ -35,11 +35,12 @@ public sealed class AdminUserRepository(AppDbContext db) : IAdminUserRepository
         }
         if (!string.IsNullOrWhiteSpace(q))
         {
-            // Email only, per §7.11.3. Not display name: two people may
-            // share one, and the field an administrator is given to find an
-            // account by is the one that is unique.
+            // Two people may share a display name, so both come back; the
+            // email beside each is what tells them apart.
             var needle = q.Trim();
-            rows = rows.Where(x => x.User.Email.Contains(needle));
+            rows = rows.Where(
+                x => x.User.Email.Contains(needle)
+                     || x.User.DisplayName.Contains(needle));
         }
 
         var total = await rows.CountAsync(ct);

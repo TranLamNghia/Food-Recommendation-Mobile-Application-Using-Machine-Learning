@@ -90,7 +90,7 @@ final _foodStats = {
     'dessert': 79,
     'drink': 54,
   },
-  'missingNutrition': {'purineMg': 611, 'sugarG': 209, 'sodiumMg': 27},
+  'missingNutrition': {'purine_mg': 611, 'sugarG': 209, 'sodiumMg': 27},
   'spiceCoverage': {'nonZero': 187, 'total': 771},
   'popularityUsable': false,
   'popularityCoverage': {'nonZero': 45, 'total': 771},
@@ -112,7 +112,8 @@ final _foodsPage = {
       'ownerId': null,
       'servingSizeG': 300,
       'caloriesKcal': 207.2,
-      'missingNutrients': ['purineMg', 'sugarG'],
+      // Column names, as the server really sends them.
+      'missingNutrients': ['purine_mg', 'sugar_g', 'calcium_mg'],
     },
   ],
   'page': 1,
@@ -241,6 +242,7 @@ const _mlBusy = {
 
 AppSession _signedIn(
   String role, {
+  void Function(Uri url)? onGet,
   void Function(Map<String, dynamic> body)? onPutFood,
   void Function(Map<String, dynamic> body)? onPostFood,
   void Function(Map<String, dynamic> body)? onBuildDataset,
@@ -256,6 +258,7 @@ AppSession _signedIn(
     baseUrl: 'http://localhost:5055/api/v1',
     httpClient: MockClient((request) async {
       final path = request.url.path;
+      if (request.method == 'GET') onGet?.call(request.url);
       if (path.endsWith('/auth/login')) return _json(_tokens);
       if (path.endsWith('/auth/me')) return _json(_me(role));
       if (path.endsWith('/admin/stats/users')) return _json(_userStats);
@@ -416,6 +419,83 @@ Widget _app(AppSession session, Widget home) => SessionScope(
 );
 
 void main() {
+  group('finding something in a long list', () {
+    Future<List<Uri>> open(WidgetTester tester, Widget view) async {
+      tester.view.physicalSize = const Size(2800, 1800);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final asked = <Uri>[];
+      final session = _signedIn('admin', onGet: asked.add);
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, view));
+      await tester.pumpAndSettle();
+      return asked;
+    }
+
+    Future<void> choose(WidgetTester tester, String all, String one) async {
+      await tester.tap(find.text(all));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(one).last);
+      await tester.pumpAndSettle();
+    }
+
+    Map<String, String> last(List<Uri> asked, String path) =>
+        asked.lastWhere((u) => u.path.endsWith(path)).queryParameters;
+
+    testWidgets('dishes: name, group, status and the next page', (
+      tester,
+    ) async {
+      final asked = await open(tester, const AdminFoodsView());
+
+      await tester.tap(find.byTooltip('Trang sau'));
+      await tester.pumpAndSettle();
+      expect(last(asked, '/admin/foods')['page'], '2');
+
+      await tester.enterText(find.byType(TextField).first, ' cháo ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      await choose(tester, 'Mọi nhóm món', 'Cơm');
+      await choose(tester, 'Mọi trạng thái', 'Đã tắt');
+
+      final query = last(asked, '/admin/foods');
+      expect(query['q'], 'cháo');
+      expect(query['categoryId'], 'c2');
+      expect(query['isActive'], 'false');
+      // A new filter starts from the first page again.
+      expect(query['page'], '1');
+      expect(find.textContaining('món khớp bộ lọc'), findsOneWidget);
+    });
+
+    testWidgets('accounts: role and status', (tester) async {
+      final asked = await open(tester, const AdminUsersView());
+
+      await choose(tester, 'Mọi vai trò', 'Quản trị viên');
+      await choose(tester, 'Mọi trạng thái', 'Đã khóa');
+
+      final query = last(asked, '/admin/users');
+      expect(query['role'], 'admin');
+      expect(query['isActive'], 'false');
+    });
+
+    testWidgets('figures: the signals follow the chosen window', (
+      tester,
+    ) async {
+      final asked = await open(tester, const AdminStatsView());
+
+      await tester.tap(find.text('7 ngày qua'));
+      await tester.pumpAndSettle();
+      final week = last(asked, '/admin/stats/users');
+      expect(
+        DateTime.parse(week['to']!).difference(DateTime.parse(week['from']!)),
+        const Duration(days: 6),
+      );
+
+      await tester.tap(find.text('Từ trước tới nay'));
+      await tester.pumpAndSettle();
+      expect(last(asked, '/admin/stats/users'), isEmpty);
+    });
+  });
+
   group('who sees the console', () {
     /// The role comes from §7.1.4 and decides one thing: whether the
     /// console opens. It grants nothing — `AdminOnlyAttribute` reads the
@@ -549,7 +629,10 @@ void main() {
       );
 
       // Tên, rồi nhóm món lấy từ §7.3.3.
-      await tester.enterText(find.byType(TextField).first, 'Canh rong biển');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Tên món'),
+        'Canh rong biển',
+      );
       await tester.tap(find.text('Nhóm món'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Món nước').last);
@@ -682,7 +765,10 @@ void main() {
         findsWidgets,
       );
 
-      await tester.enterText(find.byType(TextField).first, '210');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Năng lượng'),
+        '210',
+      );
       // The button is the last thing in a long sheet: scroll it into view
       // before tapping, or the tap lands on whatever is at that point.
       await tester.ensureVisible(find.text('Lưu'));
@@ -734,6 +820,45 @@ void main() {
         find.text('https://res.cloudinary.com/demo/image/upload/chao-trai.jpg'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('the gaps are named in Vietnamese', (tester) async {
+      tester.view.physicalSize = const Size(2800, 1800);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      final session = _signedIn('admin');
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, const AdminFoodsView()));
+      await tester.pumpAndSettle();
+
+      for (final name in const ['purin', 'đường', 'canxi']) {
+        expect(find.text(name), findsOneWidget);
+      }
+    });
+
+    testWidgets('a figure cleared in the form keeps its old value', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(2400, 4000);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      Map<String, dynamic>? sent;
+      final session = _signedIn('admin', onPutFood: (body) => sent = body);
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, const AdminFoodsView()));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sửa'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sửa'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.widgetWithText(TextField, 'Đạm'), '');
+      await tester.tap(find.text('Lưu'));
+      await tester.pumpAndSettle();
+
+      expect((sent!['nutrition'] as Map)['proteinG'], 11.4);
     });
 
     testWidgets('an allergen tag can be added to a dish', (tester) async {

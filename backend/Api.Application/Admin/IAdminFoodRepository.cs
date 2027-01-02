@@ -7,7 +7,7 @@ public interface IAdminFoodRepository
 {
     /// <summary>One page of the catalogue, filtered for editing.</summary>
     Task<AdminFoodPageResponse> PageAsync(
-        string? categoryId, string? dishRole, bool? isActive,
+        string? q, string? categoryId, string? dishRole, bool? isActive,
         bool? hasMissingNutrition, int page, int pageSize, CancellationToken ct);
 
     Task<FoodCategories?> FindCategoryAsync(

@@ -17,6 +17,7 @@ import '../../core/theme/app_colors.dart';
 import '../../data/api/admin_api.dart';
 import '../../data/api/failure.dart';
 import '../../data/session.dart';
+import 'admin_list_controls.dart';
 
 const _stageLabels = <String, String>{
   'cold': 'Giai đoạn 0',
@@ -34,6 +35,12 @@ class AdminUsersView extends StatefulWidget {
 
 class _AdminUsersViewState extends State<AdminUsersView> {
   final _search = TextEditingController();
+  String? _role;
+  bool? _isActive;
+
+  /// Counts the requests, so a slow answer to an earlier filter cannot
+  /// overwrite the answer to the one on screen.
+  int _asked = 0;
   AdminPage<AdminUser>? _page;
   ApiFailure? _error;
   bool _loading = true;
@@ -53,21 +60,37 @@ class _AdminUsersViewState extends State<AdminUsersView> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({int page = 1}) async {
     final api = SessionScope.of(context).admin;
     if (api == null) return;
+    final asked = ++_asked;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final q = _search.text.trim();
-      final page = await api.users(query: q.isEmpty ? null : q, pageSize: 50);
-      if (mounted) setState(() => _page = page);
+      final result = await api.users(
+        query: q.isEmpty ? null : q,
+        role: _role,
+        isActive: _isActive,
+        page: page,
+        pageSize: adminPageSize,
+      );
+      if (!mounted || asked != _asked) return;
+      if (result.items.isEmpty && result.totalPages > 0) {
+        return await _load(page: result.totalPages);
+      }
+      setState(() {
+        _page = result;
+        _loading = false;
+      });
     } on ApiFailure catch (failure) {
-      if (mounted) setState(() => _error = failure);
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      if (!mounted || asked != _asked) return;
+      setState(() {
+        _error = failure;
+        _loading = false;
+      });
     }
   }
 
@@ -79,26 +102,34 @@ class _AdminUsersViewState extends State<AdminUsersView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              SizedBox(
-                width: 360,
-                child: TextField(
-                  controller: _search,
-                  onSubmitted: (_) => _load(),
-                  decoration: InputDecoration(
-                    hintText: 'Tìm theo email',
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 20),
-                      onPressed: _load,
-                    ),
-                  ),
-                ),
+              AdminSearchBox(
+                controller: _search,
+                hint: 'Tìm theo email hoặc tên',
+                onSearch: _load,
               ),
-              const SizedBox(width: 16),
+              AdminFilter<String>(
+                value: _role,
+                allLabel: 'Mọi vai trò',
+                options: const {'user': 'Người dùng', 'admin': 'Quản trị viên'},
+                onChanged: (v) {
+                  _role = v;
+                  _load();
+                },
+              ),
+              AdminFilter<bool>(
+                value: _isActive,
+                allLabel: 'Mọi trạng thái',
+                options: const {true: 'Đang hoạt động', false: 'Đã khóa'},
+                onChanged: (v) {
+                  _isActive = v;
+                  _load();
+                },
+              ),
               if (page != null && !_loading)
                 Text(
                   '${page.totalItems} tài khoản',
@@ -126,11 +157,13 @@ class _AdminUsersViewState extends State<AdminUsersView> {
                 ),
               (_, _, final AdminPage<AdminUser> p) => _UserTable(
                 users: p.items,
-                onChanged: _load,
+                onChanged: () => _load(page: p.page),
               ),
               _ => const SizedBox.shrink(),
             },
           ),
+          if (page != null && page.items.isNotEmpty && !_loading)
+            AdminPager(page: page, onGo: (n) => _load(page: n)),
         ],
       ),
     );

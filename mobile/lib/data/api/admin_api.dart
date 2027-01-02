@@ -165,7 +165,12 @@ class AdminFoodStats {
           ),
       ],
       byDishRole: _counts(json['byDishRole']),
-      missingNutrition: _counts(json['missingNutrition']),
+      missingNutrition: {
+        for (final MapEntry(:key, :value) in _counts(
+          json['missingNutrition'],
+        ).entries)
+          _camel(key): value,
+      },
       spiceNonZero: cover('spiceCoverage', 'nonZero'),
       popularityUsable: json['popularityUsable'] as bool? ?? false,
       popularityNonZero: cover('popularityCoverage', 'nonZero'),
@@ -432,7 +437,7 @@ class AdminFood {
     isActive: json['isActive'] as bool? ?? true,
     missingNutrients: [
       for (final n in (json['missingNutrients'] as List? ?? const []))
-        n.toString(),
+        _camel(n.toString()),
     ],
   );
 
@@ -443,6 +448,13 @@ class AdminFood {
   /// F1 filter has to skip for want of a figure.
   final List<String> missingNutrients;
 }
+
+/// The server names a gap by its COLUMN, `sugar_g`; everything else in the
+/// API, and every screen here, says `sugarG`.
+String _camel(String column) => column.replaceAllMapped(
+  RegExp('_([a-z])'),
+  (m) => m[1]!.toUpperCase(),
+);
 
 Map<String, int> _counts(Object? raw) => switch (raw) {
   final Map<String, dynamic> m => {
@@ -554,6 +566,9 @@ class AdminApi {
 
   /// §7.11.1 — catalogue dishes, with the gaps that make F1 skip them.
   Future<AdminPage<AdminFood>> foods({
+    String? query,
+    String? categoryId,
+    bool? isActive,
     bool? hasMissingNutrition,
     String? dishRole,
     int page = 1,
@@ -562,6 +577,9 @@ class AdminApi {
     final json = await _client.get(
       '/admin/foods',
       query: {
+        'q': ?query,
+        'categoryId': ?categoryId,
+        'isActive': ?isActive?.toString(),
         'hasMissingNutrition': ?hasMissingNutrition?.toString(),
         'dishRole': ?dishRole,
         'page': '$page',
