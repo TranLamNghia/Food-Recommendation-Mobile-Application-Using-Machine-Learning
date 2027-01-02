@@ -216,7 +216,7 @@ class _ReplaceSheetState extends State<ReplaceSheet> {
                   Text(
                     _found == null
                         ? 'Gợi ý món cùng vai trò "'
-                              '${item.food.dishRole.toLowerCase()}", xếp theo '
+                              '${DishRole.labelOf(item.food.dishRole).toLowerCase()}", xếp theo '
                               'mức hợp gu của bạn. Hoặc tự tìm món khác bên dưới.'
                         : 'Kết quả tìm trong toàn bộ kho món. Món vượt hạn '
                               'mức vẫn hiện, kèm lý do, nhưng không chọn được.',

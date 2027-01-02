@@ -14,6 +14,7 @@ import 'package:nutrition_app/data/models/meal_plan.dart';
 import 'package:nutrition_app/data/session.dart';
 import 'package:nutrition_app/features/account/my_ratings_screen.dart';
 import 'package:nutrition_app/features/diary/diary_screen.dart';
+import 'package:nutrition_app/features/plan/widgets/plan_item_tile.dart';
 import 'package:nutrition_app/features/plan/widgets/replace_sheet.dart';
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
@@ -204,6 +205,20 @@ void main() {
     expect(find.text('Món 1'), findsOneWidget);
   });
 
+  testWidgets('a serving names its role in Vietnamese', (tester) async {
+    await _open(
+      tester,
+      _Server(),
+      PlanItemTile(
+        item: MealPlanItem(food: _food('a'), score: 0.5),
+        onReplace: () {},
+        onEat: null,
+      ),
+    );
+    expect(find.textContaining('Món chính'), findsOneWidget);
+    expect(find.textContaining('main'), findsNothing);
+  });
+
   testWidgets('each alternative says whether the day stays within 10 %', (
     tester,
   ) async {
@@ -227,6 +242,8 @@ void main() {
         ],
       ),
     );
+    // The role is a code on the wire, and a word on the screen.
+    expect(find.textContaining('"món chính"'), findsOneWidget);
     expect(find.textContaining('vẫn trong mức lệch 10 %'), findsOneWidget);
     expect(find.textContaining('lệch quá 10 %'), findsOneWidget);
   });

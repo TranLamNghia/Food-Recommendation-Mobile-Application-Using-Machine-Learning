@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/api/failure.dart';
 import '../../data/mock/mock_ingredients.dart';
+import '../../data/models/food.dart' show DishRole;
 import '../../data/models/food_brief.dart';
 import '../../data/models/food_detail.dart';
 import '../../data/rules/day_budget.dart';
@@ -314,7 +315,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${food.dishRole} · ${food.category} · '
+                  '${DishRole.labelOf(food.dishRole)} · ${food.category} · '
                   '${formatNumber(food.servingSizeG)} g mỗi suất',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/dish_image.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../data/models/food.dart' show DishRole;
 import '../../../data/models/meal_plan.dart';
 
 /// One dish serving in the plan.
@@ -94,7 +95,7 @@ class PlanItemTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${food.kcal} kcal · ${food.dishRole} · ${food.category}',
+                        '${food.kcal} kcal · ${DishRole.labelOf(food.dishRole)} · ${food.category}',
                         style: const TextStyle(
                           fontSize: 12.5,
                           color: AppColors.textSecondary,

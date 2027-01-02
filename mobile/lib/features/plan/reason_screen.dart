@@ -93,7 +93,7 @@ class ReasonScreen extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${food.category} · ${food.dishRole} · ${food.kcal} kcal '
+            '${food.category} · ${DishRole.labelOf(food.dishRole)} · ${food.kcal} kcal '
             '/ suất ${formatNumber(food.servingSizeG)} g',
             style: const TextStyle(
               fontSize: 12.5,
