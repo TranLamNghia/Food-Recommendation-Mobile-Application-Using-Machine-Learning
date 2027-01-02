@@ -14,8 +14,8 @@ Mỗi khối là một danh sách phần tử, mỗi phần tử là một cặp
     ("ul", [...])    danh sách gạch đầu dòng, style NormalBullet
     ("bang", {...})  bảng, xem build_body.py
 
-Số liệu trong đây lấy từ chính hệ thống đã dựng (cơ sở dữ liệu 22 bảng,
-318 món, 13 bệnh lý, 20 quy tắc lọc), không phải con số ước chừng.
+Số liệu trong đây lấy từ chính hệ thống đã dựng (cơ sở dữ liệu 25 bảng,
+771 món, 13 bệnh lý, 20 quy tắc lọc), không phải con số ước chừng.
 """
 
 TEN_DE_TAI = ("Ứng dụng di động khuyến nghị thực đơn dinh dưỡng cá nhân hóa "
@@ -51,8 +51,8 @@ TOM_TAT = [
      "lượng lệch không quá 10 % so với hạn mức và các ngưỡng vi chất tính "
      "theo ngày đều được tôn trọng."),
     ("p",
-     "Kết quả đạt được gồm: một cơ sở dữ liệu quan hệ 22 bảng; tập dữ liệu "
-     "318 món ăn Việt Nam có thành phần dinh dưỡng quy đổi từ Bảng thành "
+     "Kết quả đạt được gồm: một cơ sở dữ liệu quan hệ 25 bảng; tập dữ liệu "
+     "771 món ăn Việt Nam có thành phần dinh dưỡng quy đổi từ Bảng thành "
      "phần thực phẩm Việt Nam của Viện Dinh dưỡng – Bộ Y tế; bộ quy tắc lọc "
      "gồm 13 bệnh lý và chế độ ăn cùng 20 quy tắc dinh dưỡng, mỗi quy tắc "
      "đều dẫn nguồn khuyến nghị y khoa; và ứng dụng di động hiện thực luồng "
@@ -217,7 +217,7 @@ MO_DAU = [
      "lời không cùng một loại. Tầng thứ nhất là cấu trúc: phân tích và thiết "
      "kế theo hướng đối tượng với UML, còn dữ liệu được mô hình hóa theo mô "
      "hình thực thể – liên kết rồi hiện thực hóa thành lược đồ quan hệ gồm "
-     "22 bảng, 212 cột, 29 khóa ngoại và 16 ràng buộc kiểm tra. Điểm đáng "
+     "25 bảng, 232 cột, 34 khóa ngoại và 19 ràng buộc kiểm tra. Điểm đáng "
      "nói ở tầng này là bộ quy tắc bệnh lý được lưu dưới dạng dữ liệu trong "
      "một bảng riêng chứ không viết cứng trong mã: thêm một "
      "bệnh lý là thêm dòng, không phải sửa chương trình."),

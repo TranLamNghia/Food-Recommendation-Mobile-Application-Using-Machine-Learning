@@ -94,6 +94,19 @@ def _view_khoi(dia: str, model: str, h: fl.Hop) -> dict:
     }
 
 
+def _cach_nhan(pts: list, chu: str) -> int:
+    """Khoảng cách từ đường nối tới tâm nhãn, đủ để đường không gạch qua chữ.
+
+    StarUML đặt TÂM nhãn cách đường một đoạn cố định. Với đoạn dọc, nhãn rộng
+    hơn hai lần đoạn đó thì bị đường cắt ngang, nên phải tính theo bề rộng.
+    """
+    if len(pts) == 2 and pts[0][1] == pts[1][1]:
+        return 15
+    xa = int(fl._rong(chu) / 2) + 8
+    sang_trai = len(pts) == 3 and pts[1][0] < pts[0][0]
+    return -xa if sang_trai else xa
+
+
 def _view_noi(dia: str, flow: dict, v_tail: str, v_head: str,
               pts: list, nhan_text: str) -> dict:
     """Hình của một đường nối, kèm nhãn nhánh ("có" / "không")."""
@@ -103,7 +116,8 @@ def _view_noi(dia: str, flow: dict, v_tail: str, v_head: str,
         "_type": "EdgeLabelView", "_id": mid("G"), "_parent": {"$ref": vid},
         "model": {"$ref": flow["_id"]}, "font": FONT,
         "left": int(giua[0]), "top": int(giua[1]), "height": 13,
-        "alpha": 1.5707963267948966, "distance": 15,
+        "alpha": 1.5707963267948966,
+        "distance": _cach_nhan(pts, nhan_text),
         "edgePosition": 1, "hostEdge": {"$ref": vid},
         "text": nhan_text, "visible": bool(nhan_text),
     }

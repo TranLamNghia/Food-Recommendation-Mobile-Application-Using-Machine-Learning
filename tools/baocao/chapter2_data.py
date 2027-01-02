@@ -349,19 +349,25 @@ MO_DAU_SO_DO_NGHIEP_VU: list[tuple[str, Any]] = [
      "lúc đang viết mã giao diện, khi phần máy chủ đã đóng."),
     ("p",
      "Bảng dưới đây diễn giải mười tám quy trình theo dữ liệu vào, dữ liệu ra "
-     "và người dùng cuối của từng quy trình. Toàn bộ sơ đồ chi tiết của từng "
-     "quy trình được trình bày cùng kịch bản tương ứng ở mục 2.2.3."),
+     "và người dùng cuối của từng quy trình. Kịch bản chi tiết suy ra từ các "
+     "sơ đồ này được trình bày ở mục 2.2.3, kèm sơ đồ hoạt động tương ứng."),
 ]
 
 #: 2.2.6 Thiết kế ERD
 THIET_KE_ERD: list[tuple[str, Any]] = [
     ("p",
-     "Cơ sở dữ liệu gồm hai mươi bốn bảng, chia thành ba tầng theo chiều phụ "
-     "thuộc khóa ngoại. Tầng một là các bảng gốc không phụ thuộc bảng nào: "
-     "người dùng, món ăn, bệnh lý, nhãn món và các bảng cấu hình. Tầng hai "
-     "phụ thuộc tầng một: hồ sơ sức khỏe, bệnh lý của người dùng, số liệu "
-     "dinh dưỡng của món, lượt chọn món, thực đơn, nhật ký ăn uống và các "
-     "bảng của phần học máy. Tầng ba chỉ còn các bảng phụ thuộc thực đơn."),
+     # Số bảng và tầng: đếm theo khóa ngoại trong db/schema.sql.
+     "Cơ sở dữ liệu gồm hai mươi lăm bảng, chia thành ba tầng theo chiều "
+     "phụ thuộc khóa ngoại. Tầng một có sáu bảng gốc không phụ thuộc bảng "
+     "nào: người dùng, bệnh lý, nhóm món, nhãn món, bảng tham chiếu nhu "
+     "cầu dinh dưỡng và mô hình học máy. Tầng hai có mười bảng phụ thuộc "
+     "tầng một: món ăn, quy tắc bệnh lý, hồ sơ sức khỏe, bệnh lý của "
+     "người dùng, nhật ký chỉ số cơ thể, hồ sơ khẩu vị, thực đơn, kết quả "
+     "đánh giá mô hình và hai bảng phục vụ đăng nhập, đặt lại mật khẩu. "
+     "Tầng ba có chín bảng phụ thuộc tầng hai: số liệu dinh dưỡng của "
+     "món, nhãn gắn với món, món trong thực đơn, nhật ký ăn uống, món "
+     "được đánh dấu, lượt tương tác, kết quả gợi ý, phản hồi và mẫu huấn "
+     "luyện."),
     ("p",
      "Hai thuộc tính dẫn xuất được khai bằng cột sinh tự động thay vì lưu "
      "thành dữ liệu: chỉ số khối cơ thể trong hồ sơ sức khỏe và phần trăm "
@@ -379,21 +385,29 @@ THIET_KE_ERD: list[tuple[str, Any]] = [
      "tra được từng ngưỡng về nguồn của nó."),
 ]
 
-#: 2.2.5 và 2.2.8 — hai mục biểu mẫu đánh dấu "(nếu có)".
+#: 2.2.7 — đoạn mở đầu trước mười tám sơ đồ tuần tự.
+SO_DO_TUAN_TU: list[tuple[str, Any]] = [
+    ("p",
+     "Mỗi use case có một sơ đồ tuần tự, cho biết các thành phần của hệ "
+     "thống gọi nhau theo thứ tự nào. Các đường đời xếp từ trái sang phải "
+     "theo chiều gọi: người dùng, giao diện, bộ điều khiển nhận yêu cầu, lớp "
+     "xử lý use case, dịch vụ học máy nếu có, và cơ sở dữ liệu. Tên bộ điều "
+     "khiển, lớp xử lý, đường dẫn, bảng và mã lỗi là tên thật trong chương "
+     "trình."),
+    ("p",
+     "Mũi tên nét liền là lời gọi, mũi tên nét đứt là kết quả trả về. Khung "
+     "alt chứa các nhánh loại trừ nhau, khung opt chứa phần chỉ chạy khi "
+     "thỏa điều kiện, khung loop chứa phần lặp lại."),
+]
+
+#: 2.2.5 — mục biểu mẫu đánh dấu "(nếu có)" và không dùng.
 MUC_KHONG_DUNG: dict[str, str] = {
     "robustness":
         "Hệ thống không dùng sơ đồ Robustness. Vai trò của sơ đồ này — bắc "
         "cầu giữa use case và sơ đồ lớp — ở đồ án này do mười tám sơ đồ "
-        "nghiệp vụ ở mục 2.1.2 đảm nhiệm: mỗi khối trong các sơ đồ đó đã chỉ "
-        "rõ đường dẫn, bảng dữ liệu và phép kiểm tương ứng, tức đã ở mức chi "
-        "tiết thấp hơn Robustness.",
-    "tuan_tu":
-        "Sơ đồ tuần tự được lược bỏ vì phần lớn use case của hệ thống đi theo "
-        "một chuỗi gọi thẳng giữa ba tầng: ứng dụng di động gọi dịch vụ máy "
-        "chủ, dịch vụ máy chủ truy vấn cơ sở dữ liệu và trả kết quả. Trường "
-        "hợp duy nhất có tương tác nhiều bước đáng vẽ là luồng sinh thực đơn, "
-        "và luồng đó đã được trình bày đầy đủ bằng sơ đồ nghiệp vụ FC07 cùng "
-        "kịch bản của nó.",
+        "tuần tự ở mục 2.2.7 đảm nhiệm: mỗi sơ đồ đã chỉ rõ giao diện, lớp "
+        "xử lý, đường dẫn và bảng dữ liệu tham gia vào use case, tức đã ở "
+        "mức chi tiết cao hơn Robustness.",
 }
 
 
@@ -500,7 +514,7 @@ def _in_chuong() -> None:
             print("    Luồng thay thế và ngoại lệ:")
             for x in nl:
                 print(f"      · {x}")
-        print(f"    (sơ đồ hoạt động: BAOCAO/_render/flowchart/{ma}.png)")
+        print(f"    (sơ đồ hoạt động: BAOCAO/png/hoat_dong/AD{ma[2:]}.png)")
 
     print("\n\n2.2.4 Phác thảo giao diện")
     print("  CHƯA CÓ — cần ảnh chụp màn hình ứng dụng.")
@@ -515,8 +529,9 @@ def _in_chuong() -> None:
     print("\n\n2.2.7 Sơ đồ Class")
     print("  CHƯA CÓ — sơ đồ Class 'Main' trong Diagram.mdj đang rỗng.")
 
-    print("\n2.2.8 Sơ đồ tuần tự (nếu có)")
-    print(f"\n  {MUC_KHONG_DUNG['tuan_tu']}")
+    print("\n2.2.7 Sơ đồ tuần tự")
+    doan(SO_DO_TUAN_TU)
+    print("\n  (18 ảnh: BAOCAO/png/tuan_tu/SD01.png … SD18.png)")
 
     print("\n" + "=" * 74)
     loi = kiem_luong_chinh()
@@ -539,13 +554,15 @@ if __name__ == "__main__":
 #: cái thứ hai bằng giọng của cái thứ nhất là che một chỗ trống.
 MUC_CHUA_CO: dict[str, str] = {
     "giao_dien":
-        "Phần phác thảo giao diện chưa hoàn thiện. Ứng dụng di động hiện chạy "
-        "trên dữ liệu mẫu nội bộ và chưa kết nối với dịch vụ máy chủ, nên ảnh "
-        "chụp màn hình thu được chưa phản ánh dữ liệu thật của hệ thống. Phần "
-        "này sẽ được bổ sung sau khi tầng gọi dịch vụ của ứng dụng hoàn tất.",
+        "Giao diện được trình bày bằng ảnh chụp màn hình của ứng dụng đã "
+        "hoàn thiện thay cho bản phác thảo. Ứng dụng di động đã kết nối "
+        "với dịch vụ máy chủ, nên các ảnh phản ánh dữ liệu thật của hệ "
+        "thống. Chín màn hình chính, từ tạo tài khoản, khảo sát hồ sơ sức "
+        "khỏe đến thực đơn, nhật ký và tiến trình, được trình bày ở mục "
+        "3.2, từ Hình 3.1 đến Hình 3.9.",
     "class":
         "Sơ đồ lớp chưa được dựng. Cấu trúc dữ liệu của hệ thống hiện được "
-        "mô tả bằng sơ đồ thực thể – liên kết ở mục trên, gồm hai mươi bốn "
+        "mô tả bằng sơ đồ thực thể – liên kết ở mục trên, gồm hai mươi lăm "
         "bảng; sơ đồ lớp tương ứng với tầng thực thể của phần máy chủ sẽ được "
         "bổ sung sau.",
 }

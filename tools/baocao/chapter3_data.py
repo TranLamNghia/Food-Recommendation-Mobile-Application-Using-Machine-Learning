@@ -210,9 +210,10 @@ HA_TANG = [
      "khi thay đổi chạm vào mã máy chủ, nên một lần sửa giao diện di động "
      "không làm dựng lại ảnh một cách vô ích."),
     ("GitHub Actions",
-     "Chạy toàn bộ kiểm thử trên mỗi pull request. Ba phần việc chạy song "
-     "song: kiểm thử máy chủ, kiểm thử cùng phân tích tĩnh ứng dụng di động, "
-     "và đối chiếu tài liệu thiết kế với lược đồ cơ sở dữ liệu."),
+     # Nguồn: các job trong .github/workflows/test.yml.
+     "Chạy toàn bộ kiểm thử trên mỗi pull request. Năm phần việc chạy song "
+     "song: máy chủ, ứng dụng di động, quy tắc dựng thực đơn, trang quản "
+     "trị, và đối chiếu tài liệu thiết kế với lược đồ cơ sở dữ liệu."),
 ]
 
 QUY_TRINH_TRIEN_KHAI = (
@@ -227,9 +228,9 @@ QUY_TRINH_TRIEN_KHAI = (
 )
 
 KIEM_THU = (
-    "Bộ kiểm thử tự động gồm 435 trường hợp cho máy chủ nghiệp vụ và 368 "
+    "Bộ kiểm thử tự động gồm 443 trường hợp cho máy chủ nghiệp vụ và 387 "
     "trường hợp cho ứng dụng di động, chạy hết trong khoảng chín mươi giây "
-    "nhờ ba phần việc chạy song song. Ngoài ra còn một phép đối chiếu dựng "
+    "nhờ năm phần việc chạy song song. Ngoài ra còn một phép đối chiếu dựng "
     "lược đồ cơ sở dữ liệu từ tệp schema.sql lên một máy chủ MySQL trống rồi "
     "so với bốn tài liệu thiết kế — nó bắt được trường hợp tài liệu và lược "
     "đồ nói hai điều khác nhau, vốn là lỗi không lộ ra khi đọc riêng từng "
@@ -240,7 +241,7 @@ KIEM_THU = (
 # ── 3.2 Cơ sở dữ liệu đã cài đặt ────────────────────────────────────────
 
 CSDL = (
-    "Cơ sở dữ liệu nutrition_rec cài trên MySQL 8, gồm 25 bảng chia theo bốn "
+    "Cơ sở dữ liệu nutrition_rec cài trên MySQL 8, gồm 25 bảng chia theo ba "
     "tầng phụ thuộc đã trình bày ở Chương 2. Bộ ký tự dùng utf8mb4 với thứ "
     "tự so sánh utf8mb4_unicode_ci để lưu đúng tiếng Việt có dấu, kể cả ở "
     "tên món ăn và tên nguyên liệu."

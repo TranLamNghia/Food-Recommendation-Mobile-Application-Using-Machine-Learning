@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Nội dung 18 User story, lấy đúng 18 use case trong Diagram.mdj.
 
-Tiêu chuẩn chấp nhận bám vào hệ thống đã dựng thật — danh mục 318 món, Bộ
+Tiêu chuẩn chấp nhận bám vào hệ thống đã dựng thật — danh mục 771 món, Bộ
 lọc F1, vector 20 chiều, ngưỡng lệch năng lượng 10 %, ngưỡng vi chất theo
 ngày — chứ không viết chung chung, đúng yêu cầu "rõ ràng, đo được và không
 mơ hồ" của tài liệu hướng dẫn.
@@ -532,3 +532,20 @@ STORIES = [
         ],
     ),
 ]
+
+
+# Bản 31/12/2026: các user story viết lại cho khớp mã nguồn nằm ở gop_y_data.
+def _ap_gop_y(ds):
+    from gop_y_data import US, US_TEN
+    ra = []
+    for s in ds:
+        s = list(s)
+        for vi, moi in zip((3, 4, 5), US_TEN.get(s[0], ())):
+            s[vi] = moi or s[vi]
+        for vi, moi in zip((6, 7, 8), US.get(s[0], ())):
+            s[vi] = moi or s[vi]
+        ra.append(tuple(s))
+    return ra
+
+
+STORIES = _ap_gop_y(STORIES)
