@@ -20,6 +20,16 @@ public sealed class MealPlanRepository(AppDbContext db) : IMealPlanRepository
     public Task<MealPlanItems?> FindItemAsync(string id, CancellationToken ct)
         => db.MealPlanItems.FirstOrDefaultAsync(i => i.Id == id, ct);
 
+    public async Task<List<MealPlans>> NotStartedFromAsync(
+        string uid, DateOnly from, CancellationToken ct)
+        => await db.MealPlans
+            .Where(p => p.UserId == uid
+                        && p.PlanDate >= from
+                        && !db.MealPlanItems.Any(
+                            i => i.MealPlanId == p.Id
+                                 && i.Status == MealItemStatus.Eaten))
+            .ToListAsync(ct);
+
     public async Task<List<string>> EatenMealTypesAsync(
         string planId, CancellationToken ct)
         => await db.MealPlanItems

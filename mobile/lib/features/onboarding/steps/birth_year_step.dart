@@ -29,18 +29,26 @@ class BirthYearStep extends StatefulWidget {
 }
 
 class _BirthYearStepState extends State<BirthYearStep> {
+  /// §7.2.2 takes ages 13 to 100, and 1 January makes the age exact.
+  static int get _thisYear => DateTime.now().year;
+  static int get _oldest => _thisYear - 100;
+  static int get _youngest => _thisYear - 13;
+
   late int _year;
 
   @override
   void initState() {
     super.initState();
-    _year = widget.profile.birthday?.year ?? DateTime.now().year - 22;
+    // Clamped here and not only by the wheel, which would show a year inside
+    // the range while the one outside it was what got saved.
+    _year = (widget.profile.birthday?.year ?? _thisYear - 22).clamp(
+      _oldest,
+      _youngest,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final thisYear = DateTime.now().year;
-
     return OnboardingScaffold(
       progress: widget.progress,
       onBack: widget.onBack,
@@ -52,8 +60,8 @@ class _BirthYearStepState extends State<BirthYearStep> {
         widget.onNext();
       },
       child: ValueWheel(
-        min: (thisYear - 80).toDouble(),
-        max: (thisYear - 10).toDouble(),
+        min: _oldest.toDouble(),
+        max: _youngest.toDouble(),
         value: _year.toDouble(),
         unit: '',
         onChanged: (v) => setState(() => _year = v.round()),

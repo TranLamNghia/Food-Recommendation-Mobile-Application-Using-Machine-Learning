@@ -2,6 +2,7 @@ using Api.Abstractions;
 using Api.Entities;
 using Api.Http;
 using Api.Nutrition;
+using Api.Planning;
 using Api.Progress;
 using Api.Time;
 
@@ -29,6 +30,7 @@ public sealed class GetProfile(IProfileRepository profiles)
 public sealed class UpsertProfile(
     IProfileRepository profiles,
     IWeightLogRepository logs,
+    IMealPlanRepository plans,
     IUnitOfWork uow)
 {
     /// <summary>
@@ -90,11 +92,19 @@ public sealed class UpsertProfile(
         // Step 1 is recomputed on EVERY call. All six fields the user can
         // edit feed into the formula, so there is no case where an edit
         // leaves the targets unchanged.
+        var oldTarget = profile.DailyCaloriesTarget;
         var step1 = ProfileFigures.ComputeStep1(profile, today);
         profile.BmrKcal = ProfileFigures.Round(step1.BmrKcal);
         profile.TdeeKcal = ProfileFigures.Round(step1.TdeeKcal);
         profile.DailyCaloriesTarget =
             ProfileFigures.Round(step1.DailyCaloriesTarget);
+
+        // Only when the target really moved: saving the same answers again
+        // must not throw away the swaps the user has made in the week ahead.
+        if (profile.DailyCaloriesTarget != oldTarget)
+        {
+            await UpcomingPlans.DiscardAsync(plans, uid, today, ct);
+        }
 
         // The weight typed here is a weighing too, so it goes into today's
         // row of `body_logs`. Without it the §7.9.1 trend of a new user
@@ -159,6 +169,7 @@ public sealed class GetMyConditions(IProfileRepository profiles)
 /// <summary>Replace my conditions — specification §7.2.5.</summary>
 public sealed class ReplaceMyConditions(
     IProfileRepository profiles,
+    IMealPlanRepository plans,
     IUnitOfWork uow)
 {
     public async Task<UseCaseResult<List<UserConditionDto>>> HandleAsync(
@@ -195,6 +206,10 @@ public sealed class ReplaceMyConditions(
         // no conditions at all if the insert failed — which means the F1
         // filter stops excluding dishes, and someone allergic to seafood
         // gets recommended shrimp.
+        var before = (await profiles.ReadConditionsAsync(uid, ct))
+            .Select(c => (c.ConditionId, c.Severity))
+            .ToHashSet();
+
         await using var tx = await uow.BeginTransactionAsync(ct);
 
         await profiles.DeleteDeclaredConditionsAsync(uid, ct);
@@ -210,6 +225,14 @@ public sealed class ReplaceMyConditions(
                 Note = string.IsNullOrWhiteSpace(c.Note) ? null : c.Note,
                 CreatedAt = Clock.Now,
             });
+        }
+
+        // Inside the same transaction: a declared allergy and a stored week
+        // that ignores it must never both be true.
+        if (!before.SetEquals(
+                incoming.Select(c => (c.ConditionId!.Value, c.Severity))))
+        {
+            await UpcomingPlans.DiscardAsync(plans, uid, Clock.Today, ct);
         }
 
         await uow.SaveChangesAsync(ct);

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
+import '../../data/api/failure.dart';
+import '../../data/models/health_profile.dart';
 import '../../data/session.dart';
 import '../onboarding/onboarding_flow.dart';
 import 'account_settings_screen.dart';
@@ -20,8 +24,16 @@ class AccountScreen extends StatelessWidget {
 
   Future<void> _edit(BuildContext context, OnboardingStep step) async {
     final session = SessionScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final before = HealthProfile()..copyAnswersFrom(session.profile);
+
     final saved = await EditAnswerScreen.open(context, step);
-    if (saved != true || !context.mounted) return;
+    if (saved != true || !context.mounted) {
+      // The steps write as the user taps, so backing out has to undo it.
+      session.restoreAnswers(before);
+      return;
+    }
 
     // A goal that needs a target weight is incomplete without one.
     if (step == OnboardingStep.goal &&
@@ -31,12 +43,38 @@ class AccountScreen extends StatelessWidget {
       if (!context.mounted) return;
     }
 
-    session.rebuildUpcomingPlans();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đã lưu. Thực đơn sắp tới được tính lại.'),
-        duration: Duration(seconds: 2),
+    // Blocks the screen while it saves: a second edit started now would be
+    // rolled back together with this one if the server refused it.
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const PopScope(
+          canPop: false,
+          child: Center(child: CircularProgressIndicator()),
+        ),
       ),
+    );
+
+    String message;
+    try {
+      final planFailure = await session.saveEditedAnswer(
+        declarations:
+            step == OnboardingStep.conditions ||
+            step == OnboardingStep.allergies,
+      );
+      message = planFailure == null
+          ? 'Đã lưu. Thực đơn sắp tới được tính lại.'
+          : 'Đã lưu, nhưng chưa tính lại được thực đơn: '
+                '${planFailure.message}';
+    } on ApiFailure catch (failure) {
+      session.restoreAnswers(before);
+      message = 'Chưa lưu được: ${failure.message}';
+    } finally {
+      navigator.pop();
+    }
+    messenger.showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 4)),
     );
   }
 

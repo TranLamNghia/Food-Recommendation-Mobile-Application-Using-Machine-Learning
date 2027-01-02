@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -211,6 +212,9 @@ class AppSession extends ChangeNotifier {
   /// Guards [loadWeek] against running twice at once.
   bool _buildingWeek = false;
 
+  /// Completes when the running [loadWeek] is done; `null` when none is.
+  Completer<void>? _weekDone;
+
   /// Builds the whole week in one go, [days] days from [from] (today by
   /// default), and keeps them in the cache.
   ///
@@ -255,6 +259,7 @@ class AppSession extends ChangeNotifier {
     }
 
     _buildingWeek = true;
+    final done = _weekDone = Completer<void>();
     try {
       for (var i = 0; i < days; i++) {
         final day = start.add(Duration(days: i));
@@ -273,6 +278,8 @@ class AppSession extends ChangeNotifier {
       }
     } finally {
       _buildingWeek = false;
+      _weekDone = null;
+      done.complete();
       notifyListeners();
     }
   }
@@ -562,6 +569,54 @@ class AppSession extends ChangeNotifier {
     (await api.save(profile)).targets.applyTo(profile);
     await _saveConditions(api);
     notifyListeners();
+  }
+
+  // ONLINE: PUT /profile (§7.2.2) or PUT /profile/conditions (§7.2.5),
+  // whichever one answer belongs to. The server drops the stored plans the
+  // change has made wrong, so the week is read again here.
+  //
+  // OFFLINE: nothing to send; the plans are rebuilt in memory.
+  /// Saves one answer edited after onboarding. [declarations] says it was
+  /// one of the two condition lists.
+  ///
+  /// Throws [ApiFailure] when the answer was **not** saved. Returns one when
+  /// it was, but today's plan could not be built from it yet.
+  Future<ApiFailure?> saveEditedAnswer({required bool declarations}) async {
+    final api = _profiles;
+    if (api == null) {
+      rebuildUpcomingPlans();
+      return null;
+    }
+
+    // A week still being built would go on storing days chosen from the old
+    // answers after the server had cleared them.
+    await _weekDone?.future;
+
+    if (declarations) {
+      await _saveConditions(api);
+    } else {
+      (await api.save(profile)).targets.applyTo(profile);
+    }
+
+    final today = _dateOnly(DateTime.now());
+    _plans.removeWhere((key, _) => key >= _dayKey(today));
+    notifyListeners();
+    try {
+      final plan = await loadPlan(date: today);
+      // The server keeps a day that has started. Its meals nobody has
+      // touched yet still have to obey a newly declared allergy.
+      if (declarations && plan != null) {
+        bool touched(MealSlot s) =>
+            s.items.any((i) => i.status == MealItemStatus.eaten);
+        if (plan.slots.any(touched) && !plan.slots.every(touched)) {
+          await regeneratePlan(date: today);
+        }
+      }
+    } on ApiFailure catch (failure) {
+      return failure;
+    }
+    unawaited(loadWeek());
+    return null;
   }
 
   // ONLINE: §7.3.1 to learn the ids, then §7.2.5 to declare.
@@ -1187,6 +1242,15 @@ class AppSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Puts back the answers an edit changed but did not save.
+  void restoreAnswers(HealthProfile before) {
+    profile.copyAnswersFrom(before);
+    notifyListeners();
+  }
+
+  /// OFFLINE only — online the server decides which days to drop, see
+  /// [saveEditedAnswer].
+  ///
   /// Drops the plans that were sized to the old profile and rebuilds the one
   /// on screen. Today is kept once something on it has been eaten: that day
   /// has started, so it stays as built.
@@ -2144,6 +2208,12 @@ class AppSession extends ChangeNotifier {
         final profiles = _profiles!;
         (await profiles.read()).applyTo(profile);
         (await profiles.targets()).applyTo(profile);
+        // The server drops the days after today when the target moves, and
+        // keeps today's plan as it is.
+        await _weekDone?.future;
+        final today = _dayKey(DateTime.now());
+        _plans.removeWhere((key, _) => key > today);
+        unawaited(loadWeek());
       }
       notifyListeners();
       return result.profileUpdated;

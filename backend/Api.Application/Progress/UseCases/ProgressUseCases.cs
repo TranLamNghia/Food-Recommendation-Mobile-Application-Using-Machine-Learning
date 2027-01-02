@@ -1,6 +1,7 @@
 using Api.Abstractions;
 using Api.Http;
 using Api.Nutrition;
+using Api.Planning;
 using Api.Profile;
 using Api.Time;
 
@@ -10,6 +11,7 @@ namespace Api.Progress;
 public sealed class LogWeight(
     IProfileRepository profiles,
     IWeightLogRepository logs,
+    IMealPlanRepository plans,
     IUnitOfWork uow)
 {
     /// <summary>
@@ -47,8 +49,16 @@ public sealed class LogWeight(
 
         var (row, created) = await WeightHistory.WriteAsync(
             logs, uid, day, weight, note, keepNote: false, ct);
+        var oldTarget = profile.DailyCaloriesTarget;
         var updated = await WeightHistory.FollowAsync(
             logs, profile, day, weight, today, ct);
+        if (profile.DailyCaloriesTarget != oldTarget)
+        {
+            // From TOMORROW, unlike the profile form: stepping on the scale
+            // is a record of today, not a request to re-plan it.
+            await UpcomingPlans.DiscardAsync(
+                plans, uid, today.AddDays(1), ct);
+        }
 
         await uow.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

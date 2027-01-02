@@ -108,6 +108,30 @@ class HealthProfile {
   /// and declaring a condition now means its rules all apply.
   static const String defaultSeverity = 'severe';
 
+  /// Takes every answer of [other], so an edit can be undone.
+  ///
+  /// The steps write to the profile as the user taps, which means backing
+  /// out of one — or a save the server refuses — has to put the old answers
+  /// back rather than leave the screen showing something nobody stored.
+  void copyAnswersFrom(HealthProfile other) {
+    gender = other.gender;
+    birthday = other.birthday;
+    heightCm = other.heightCm;
+    weightKg = other.weightKg;
+    targetWeightKg = other.targetWeightKg;
+    goal = other.goal;
+    activity = other.activity;
+    conditions
+      ..clear()
+      ..addAll(other.conditions);
+    allergies
+      ..clear()
+      ..addAll(other.allergies);
+    severities
+      ..clear()
+      ..addAll(other.severities);
+  }
+
   String severityOf(String code) => severities[code] ?? defaultSeverity;
 
   /// The date treated as "today" when computing the age. `null` means use

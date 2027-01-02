@@ -950,7 +950,7 @@ Dùng `PUT` chứ không phải `POST` vì quan hệ người dùng–hồ sơ l
 | `400` | `VALIDATION_FAILED` | Chiều cao / cân nặng ngoài khoảng, enum sai |
 | `401` | | |
 
-> Mỗi lần gọi endpoint này, Backend **tính lại BMR, TDEE và hạn mức macro** rồi lưu vào `health_profiles`. Thực đơn đã sinh trước đó **không bị ảnh hưởng**, vì chúng đã chụp lại hạn mức tại thời điểm sinh.
+> Mỗi lần gọi endpoint này, Backend **tính lại BMR, TDEE và hạn mức macro** rồi lưu vào `health_profiles`. Khi hạn mức năng lượng **thay đổi**, các thực đơn từ hôm nay trở đi mà **chưa có món nào được ăn** bị xóa, và `GET /meal-plans` sinh lại theo hồ sơ mới. Ngày đã bắt đầu ăn và các ngày đã qua giữ nguyên.
 
 ---
 
@@ -1105,7 +1105,7 @@ Gửi `{ "conditions": [] }` để xóa hết.
 | `400` | `VALIDATION_FAILED` | `conditionId` không tồn tại, `severity` sai |
 | `401` | | |
 
-> Thay đổi danh sách này **ảnh hưởng trực tiếp tới Bộ lọc F1**. Thực đơn sinh ra sau đó sẽ khác. Frontend nên gợi ý người dùng sinh lại thực đơn hôm nay.
+> Thay đổi danh sách này **ảnh hưởng trực tiếp tới Bộ lọc F1**. Khi danh sách **thay đổi**, các thực đơn từ hôm nay trở đi mà chưa có món nào được ăn bị xóa trong cùng giao dịch, và `GET /meal-plans` sinh lại theo danh sách mới. Nếu hôm nay đã bắt đầu ăn, Frontend gọi `POST /meal-plans` với `regenerate=true` để dựng lại các bữa chưa ăn.
 
 ---
 
@@ -2326,6 +2326,7 @@ Bước dựng tập huấn luyện lấy đánh giá **gần nhất tính đế
 > lượng ngày mai tính từ cân nặng trong hồ sơ; không đồng bộ thì người dùng cân
 > đều đặn suốt ba tháng mà hệ thống vẫn chia khẩu phần theo con số khai lúc
 > đăng ký. Thực đơn **đã sinh của hôm nay không đổi** — nó đã được ăn một phần.
+> Các ngày sau, nếu hạn mức thay đổi và chưa có món nào được ăn, được sinh lại.
 
 ---
 
@@ -3194,7 +3195,7 @@ Bảng này giúp Frontend biết thứ tự gọi, và giúp Backend biết end
 | **Thống kê** | `GET /stats/progress?from=&to=` |
 | **Ghi cân nặng** | `POST /body-logs` → `GET /stats/progress` để vẽ lại đường tiến triển |
 | **Thêm món của tôi** | `GET /foods?q=` *(không thấy)* → `POST /foods` → `POST /food-diary` hoặc `PUT /meal-plan-items/{id}/replace` |
-| **Sửa hồ sơ** | `PUT /profile` → gợi ý `POST /meal-plans` với `regenerate=true` |
+| **Sửa hồ sơ** | `PUT /profile` hoặc `PUT /profile/conditions` → `GET /meal-plans` cho từng ngày trong tuần |
 | 🛡️ **Quản trị — món ăn** | `GET /admin/foods?hasMissingNutrition=true` → `PUT /admin/foods/{id}` |
 | 🛡️ **Quản trị — tài khoản** | `GET /admin/users` → `PATCH /admin/users/{id}` |
 | 🛡️ **Quản trị — số liệu** | `GET /admin/stats/users` · `GET /admin/stats/foods` |

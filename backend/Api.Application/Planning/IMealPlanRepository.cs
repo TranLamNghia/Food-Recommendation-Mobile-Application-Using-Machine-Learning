@@ -30,6 +30,12 @@ public interface IMealPlanRepository
     Task<MealPlans?> FindAsync(string id, CancellationToken ct);
     Task<MealPlanItems?> FindItemAsync(string id, CancellationToken ct);
 
+    /// <summary>
+    /// This user's plans from a day on with nothing eaten in them, tracked.
+    /// </summary>
+    Task<List<MealPlans>> NotStartedFromAsync(
+        string uid, DateOnly from, CancellationToken ct);
+
     /// <summary>Which meals of a plan already have something eaten in them.</summary>
     Task<List<string>> EatenMealTypesAsync(
         string planId, CancellationToken ct);

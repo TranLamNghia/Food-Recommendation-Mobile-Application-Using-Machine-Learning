@@ -20,10 +20,8 @@ import '../onboarding/widgets/onboarding_scaffold.dart';
 /// "save". Pops `true` when the user saved, `null` when they backed out.
 ///
 /// Steps that write to the profile on every tap (gender, goal, activity, the
-/// two condition lists) cannot be backed out of: the tap already changed the
-/// profile. The caller recalculates on `true` only, so backing out leaves a
-/// changed answer with a stale plan until the next save. Acceptable for a
-/// mock; the API version should edit a copy and commit on save.
+/// two condition lists) have already changed it by the time the user backs
+/// out. The caller keeps a copy and restores it unless this pops `true`.
 class EditAnswerScreen extends StatefulWidget {
   const EditAnswerScreen({super.key, required this.step});
 
