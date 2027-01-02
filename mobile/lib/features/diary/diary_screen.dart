@@ -931,31 +931,21 @@ Future<void> _rate(
   int stars,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
-  final confirmed = await showDialog<bool>(
+  final comment = await showDialog<String>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text('Đánh giá ${stars.clamp(1, 5)} sao?'),
-      content: Text(
-        'Sau khi đánh giá, dòng "${entry.food.name}" trong nhật ký sẽ '
-        'không sửa hay hoàn tác được nữa — đánh giá dựa trên bữa đã ăn, '
-        'nên bữa đó được giữ nguyên làm bằng chứng.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Để sau'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Đánh giá'),
-        ),
-      ],
+    builder: (_) => _RateDialog(
+      foodName: entry.food.name,
+      stars: stars.clamp(1, 5),
     ),
   );
-  if (confirmed != true) return;
+  if (comment == null) return;
 
   try {
-    await session.rate(entry, stars);
+    await session.rate(
+      entry,
+      stars,
+      comment: comment.isEmpty ? null : comment,
+    );
   } on ApiFailure catch (failure) {
     messenger
       ..hideCurrentSnackBar()
@@ -965,6 +955,73 @@ Future<void> _rate(
           duration: const Duration(seconds: 4),
         ),
       );
+  }
+}
+
+/// Confirms the stars and takes an optional comment.
+///
+/// Pops the comment, empty when none was written, or `null` when the user
+/// backs out.
+class _RateDialog extends StatefulWidget {
+  const _RateDialog({required this.foodName, required this.stars});
+
+  final String foodName;
+  final int stars;
+
+  @override
+  State<_RateDialog> createState() => _RateDialogState();
+}
+
+class _RateDialogState extends State<_RateDialog> {
+  final _comment = TextEditingController();
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      // The keyboard takes half a phone, and the field has to stay above it.
+      scrollable: true,
+      title: Text('Đánh giá ${widget.stars} sao?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Sau khi đánh giá, dòng "${widget.foodName}" trong nhật ký sẽ '
+            'không sửa hay hoàn tác được nữa — đánh giá dựa trên bữa đã ăn, '
+            'nên bữa đó được giữ nguyên làm bằng chứng.',
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _comment,
+            // §7.8.1 refuses anything longer.
+            maxLength: 1000,
+            minLines: 2,
+            maxLines: 4,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Nhận xét (không bắt buộc)',
+              alignLabelWithHint: true,
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Để sau'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_comment.text.trim()),
+          child: const Text('Đánh giá'),
+        ),
+      ],
+    );
   }
 }
 

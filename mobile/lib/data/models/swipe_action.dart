@@ -41,7 +41,7 @@ enum SwipeAction {
   ),
   unknown(
     code: 'unknown',
-    title: 'Chưa biết',
+    title: 'Chưa từng ăn',
     hint: 'Vuốt xuống',
     icon: Icons.help_outline_rounded,
     color: AppColors.unknown,

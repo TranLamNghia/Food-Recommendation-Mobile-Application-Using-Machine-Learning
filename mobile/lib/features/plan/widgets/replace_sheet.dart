@@ -410,30 +410,32 @@ class _AlternativeTile extends StatelessWidget {
                         color: AppColors.textSecondary,
                       ),
                     ),
-                    if (chan != null)
-                      // §7.6.4 says whether the DAY would still be inside
-                      // ±10 % after the swap. Shown, and deliberately not
-                      // acted on: the dish stays selectable, because a user
-                      // may well prefer one that costs them some accuracy —
-                      // and that is their call to make with the cost in front
-                      // of them. `null` means nobody computed it (offline),
-                      // and then nothing is said.
-                      if (keepsWithinTolerance == false)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Text(
-                            'Đổi món này thì cả ngày lệch quá 10 % so với hạn '
-                            'mức',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              height: 1.4,
-                              color: AppColors.unknown,
-                              fontVariations: const [
-                                FontVariation('wght', 600),
-                              ],
-                            ),
+                    // §7.6.4 says whether the DAY would still be inside
+                    // ±10 % after the swap. Shown either way, and
+                    // deliberately not acted on: the dish stays selectable,
+                    // because a user may well prefer one that costs them
+                    // some accuracy — and that is their call to make with
+                    // the cost in front of them. `null` means nobody
+                    // computed it (offline, or a dish found by name), and
+                    // then nothing is said.
+                    if (keepsWithinTolerance case final bool keeps)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          keeps
+                              ? 'Đổi xong cả ngày vẫn trong mức lệch 10 %'
+                              : 'Đổi món này thì cả ngày lệch quá 10 % so với '
+                                    'hạn mức',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.4,
+                            color: keeps
+                                ? AppColors.textSecondary
+                                : AppColors.unknown,
+                            fontVariations: const [FontVariation('wght', 600)],
                           ),
                         ),
+                      ),
                     if (chan != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 3),

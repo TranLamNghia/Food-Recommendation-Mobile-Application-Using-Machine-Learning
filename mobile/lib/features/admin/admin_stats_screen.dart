@@ -516,6 +516,17 @@ class _CatalogueCard extends StatelessWidget {
               count: roles[role] ?? 0,
               total: total,
             ),
+          if (stats.byCategory.isNotEmpty) ...[
+            const Divider(height: 22),
+            const _Caption('Theo nhóm món'),
+            const SizedBox(height: 8),
+            for (final c in stats.byCategory)
+              _Bar(
+                label: c.name,
+                count: c.count,
+                total: stats.byCategory.fold(0, (a, b) => a + b.count),
+              ),
+          ],
         ],
       ),
     );

@@ -1957,7 +1957,7 @@ class AppSession extends ChangeNotifier {
   /// in one of this user's plans **and** in their diary. The screen should
   /// not reach that: a line of the diary satisfies the second half, and the
   /// first is what §7.8.1 checks for a dish logged from outside the plan.
-  Future<void> rate(DiaryEntry entry, int stars) async {
+  Future<void> rate(DiaryEntry entry, int stars, {String? comment}) async {
     final clamped = stars.clamp(1, 5);
     final api = _feedback;
     if (api == null) {
@@ -1966,12 +1966,38 @@ class AppSession extends ChangeNotifier {
       return;
     }
 
-    await api.rate(foodId: entry.food.id, rating: clamped);
+    await api.rate(foodId: entry.food.id, rating: clamped, comment: comment);
 
     // Read the line back rather than patching it here. The rating changed
     // `editable` on the server's side of the rule, and inventing that flag
     // on this side would be a second implementation of the lock.
     await ensureDiaryCovers(entry.ateAt, force: true);
+  }
+
+  /// The ratings this user has sent, newest first, one page at a time.
+  ///
+  // ONLINE: GET /feedbacks — §7.8.2.
+  //
+  // OFFLINE: the stars on the diary lines in memory, all on page one.
+  Future<List<FeedbackResult>> myRatings({
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    final api = _feedback;
+    if (api != null) return api.mine(page: page, pageSize: pageSize);
+    if (page > 1) return const [];
+    return [
+      for (final e in diary)
+        if (e.rating case final int stars)
+          FeedbackResult(
+            id: e.id ?? '',
+            foodId: e.food.id,
+            foodName: e.food.name,
+            rating: stars,
+            createdAt: e.ateAt,
+            profileUpdated: false,
+          ),
+    ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
   // ONLINE: GET /food-diary?from=&to= — §7.7.1. Only the days with

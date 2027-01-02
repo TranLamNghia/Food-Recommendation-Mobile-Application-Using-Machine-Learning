@@ -113,7 +113,7 @@ final _foodsPage = {
       'servingSizeG': 300,
       'caloriesKcal': 207.2,
       // Column names, as the server really sends them.
-      'missingNutrients': ['purine_mg', 'sugar_g', 'calcium_mg'],
+      'missingNutrients': ['purine_mg', 'sugar_g', 'calcium_mg', 'iron_mg', 'zinc_mg'],
     },
   ],
   'page': 1,
@@ -835,6 +835,9 @@ void main() {
       for (final name in const ['purin', 'đường', 'canxi']) {
         expect(find.text(name), findsOneWidget);
       }
+      // The rest are counted, and named on hover.
+      expect(find.text('+2'), findsOneWidget);
+      expect(find.byTooltip('sắt, kẽm'), findsOneWidget);
     });
 
     testWidgets('a figure cleared in the form keeps its old value', (
@@ -891,6 +894,59 @@ void main() {
     ///
     /// This is the check that was missing when the console shipped a save
     /// button that answered 400 every time: the mock took any body at all.
+    testWidgets('name, group, role, serving and heat can be corrected', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(2400, 3600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      Map<String, dynamic>? sent;
+      final session = _signedIn('admin', onPutFood: (body) => sent = body);
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, const AdminFoodsView()));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sửa'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sửa'));
+      await tester.pumpAndSettle();
+
+      final form = find.byType(Dialog);
+      Finder field(String label) => find.descendant(
+        of: form,
+        matching: find.widgetWithText(TextField, label),
+      );
+      Future<void> pick(String from, String to) async {
+        await tester.tap(
+          find.descendant(of: form, matching: find.text(from)).last,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(to).last);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.enterText(field('Khối lượng một suất'), '0');
+      await tester.tap(find.text('Lưu'));
+      await tester.pumpAndSettle();
+      expect(sent, isNull);
+      expect(find.textContaining('từ 1 đến 5000 g'), findsOneWidget);
+
+      await tester.enterText(field('Tên món'), 'Cháo trai Hà Nội');
+      await tester.enterText(field('Khối lượng một suất'), '350');
+      await pick('Món nước', 'Cơm');
+      await pick('Món chính', 'Món canh');
+      await pick('1 — nhẹ', '2 — vừa');
+      await tester.tap(find.text('Lưu'));
+      await tester.pumpAndSettle();
+
+      expect(sent!['name'], 'Cháo trai Hà Nội');
+      expect(sent!['categoryId'], 'c2');
+      expect(sent!['dishRole'], 'soup');
+      expect(sent!['servingSizeG'], 350);
+      expect(sent!['spiceLevel'], 2);
+      expect(sent!['tagIds'], [7]);
+    });
+
     testWidgets('saving sends every field, tags included', (tester) async {
       tester.view.physicalSize = const Size(2400, 1600);
       tester.view.devicePixelRatio = 2;
@@ -1087,6 +1143,8 @@ void main() {
 
       expect(find.text('50'), findsWidgets);
       expect(find.text('771'), findsWidgets);
+      expect(find.text('Theo nhóm món'), findsOneWidget);
+      expect(find.text('Cơm'), findsOneWidget);
 
       // The point of the screen. Nobody has eaten a planned meal, so the
       // two heaviest label weights contribute nothing — and a screen that

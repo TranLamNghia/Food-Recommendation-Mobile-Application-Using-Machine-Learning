@@ -34,7 +34,7 @@ class SwipeBurst extends StatefulWidget {
 
   final ValueListenable<SwipeSignal> signal;
 
-  /// How far, in logical pixels, the bottom ("Chưa biết") zone reaches past
+  /// How far, in logical pixels, the bottom ("Chưa từng ăn") zone reaches past
   /// the lower edge of this widget.
   ///
   /// The survey footer sits right below the deck and is transparent at its

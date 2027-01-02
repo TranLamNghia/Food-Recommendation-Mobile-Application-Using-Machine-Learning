@@ -38,6 +38,9 @@ const _editable = <({String key, String missing, String label, String unit})>[
   (key: 'purineMg', missing: 'purineMg', label: 'Purin', unit: 'mg'),
 ];
 
+/// How many missing nutrients a row names before it only counts them.
+const _shownGaps = 3;
+
 /// Nutrients a dish can lack that the form has no field for.
 const _otherNutrients = <String, String>{
   'cholesterolMg': 'cholesterol',
@@ -365,8 +368,24 @@ class _FoodTable extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               spacing: 6,
                               children: [
-                                for (final key in food.missingNutrients)
+                                for (final key in food.missingNutrients.take(
+                                  _shownGaps,
+                                ))
                                   _Chip(text: _labelFor(key)),
+                                // The widest cell sets the column, so one
+                                // dish with ten gaps would push "Sửa" off
+                                // the screen on every row.
+                                if (food.missingNutrients.length > _shownGaps)
+                                  Tooltip(
+                                    message: food.missingNutrients
+                                        .skip(_shownGaps)
+                                        .map(_labelFor)
+                                        .join(', '),
+                                    child: _Chip(
+                                      text:
+                                          '+${food.missingNutrients.length - _shownGaps}',
+                                    ),
+                                  ),
                               ],
                             ),
                     ),
@@ -432,7 +451,7 @@ class _EditFoodSheet extends StatefulWidget {
 }
 
 class _EditFoodSheetState extends State<_EditFoodSheet>
-    with _ReadsTags<_EditFoodSheet> {
+    with _ReadsTags<_EditFoodSheet>, _ReadsCategories<_EditFoodSheet> {
   final _fields = <String, TextEditingController>{};
   late bool _isActive = widget.food.isActive;
   bool _saving = false;
@@ -452,6 +471,17 @@ class _EditFoodSheetState extends State<_EditFoodSheet>
   final _tagIds = <int>{};
   ApiFailure? _loadError;
   final _imageUrl = TextEditingController();
+  final _name = TextEditingController();
+  final _serving = TextEditingController();
+  String _categoryId = '';
+  String _dishRole = '';
+  int _spice = 0;
+
+  // The group the dish already has is still sent, so the rest of the form
+  // can be saved; the list just stays closed.
+  @override
+  void onCategoriesFailed(ApiFailure failure) =>
+      setState(() => _message = failure.message);
 
   @override
   void initState() {
@@ -473,6 +503,7 @@ class _EditFoodSheetState extends State<_EditFoodSheet>
     _loadStarted = true;
     _load();
     _loadTags();
+    _loadCategories();
   }
 
   Future<void> _load() async {
@@ -493,6 +524,11 @@ class _EditFoodSheetState extends State<_EditFoodSheet>
           _fields[f.key]!.text = value == null ? '' : _trim(value);
         }
         _imageUrl.text = detail.imageUrl ?? '';
+        _name.text = detail.name;
+        _serving.text = '${detail.servingSizeG ?? 100}';
+        _categoryId = detail.categoryId;
+        _dishRole = detail.dishRole;
+        _spice = detail.spiceLevel;
         _tagIds
           ..clear()
           ..addAll(detail.tagIds);
@@ -509,6 +545,8 @@ class _EditFoodSheetState extends State<_EditFoodSheet>
   @override
   void dispose() {
     _imageUrl.dispose();
+    _name.dispose();
+    _serving.dispose();
     for (final c in _fields.values) {
       c.dispose();
     }
@@ -519,6 +557,13 @@ class _EditFoodSheetState extends State<_EditFoodSheet>
     final api = SessionScope.of(context).admin;
     final detail = _detail;
     if (api == null || detail == null) return;
+
+    final name = _name.text.trim();
+    final serving = int.tryParse(_serving.text.trim());
+    if (_DishBasics.check(name, serving) case final String problem) {
+      setState(() => _message = problem);
+      return;
+    }
 
     // Read-modify-write, and it has to be: §7.11.2 REPLACES the dish.
     // Start from what the server holds, lay the typed figures over it, and
@@ -551,11 +596,11 @@ class _EditFoodSheetState extends State<_EditFoodSheet>
     try {
       final result = await api.updateFood(
         detail.id,
-        name: detail.name,
-        categoryId: detail.categoryId,
-        dishRole: detail.dishRole,
-        servingSizeG: detail.servingSizeG ?? 100,
-        spiceLevel: detail.spiceLevel,
+        name: name,
+        categoryId: _categoryId,
+        dishRole: _dishRole,
+        servingSizeG: serving!,
+        spiceLevel: _spice,
         description: detail.description,
         isActive: _isActive,
         // Blank clears the photo. §7.11.2 replaces the dish, so there is
@@ -573,7 +618,7 @@ class _EditFoodSheetState extends State<_EditFoodSheet>
         Navigator.of(context).pop(true);
       }
     } on ApiFailure catch (failure) {
-      if (mounted) setState(() => _message = failure.message);
+      if (mounted) setState(() => _message = _saveError(failure));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -659,6 +704,18 @@ class _EditFoodSheetState extends State<_EditFoodSheet>
                   ),
                 ),
                 const SizedBox(height: 16),
+                _DishBasics(
+                  name: _name,
+                  serving: _serving,
+                  categories: _categories,
+                  categoryId: _categoryId,
+                  dishRole: _dishRole,
+                  spice: _spice,
+                  onCategory: (v) => setState(() => _categoryId = v),
+                  onRole: (v) => setState(() => _dishRole = v),
+                  onSpice: (v) => setState(() => _spice = v),
+                ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: _imageUrl,
                   decoration: const InputDecoration(
@@ -800,6 +857,158 @@ class _EditFoodSheetState extends State<_EditFoodSheet>
       ),
     );
   }
+}
+
+/// What a dish is, apart from its figures: name, group, role, serving size
+/// and heat. The same fields whether the dish is new or being corrected.
+class _DishBasics extends StatelessWidget {
+  const _DishBasics({
+    required this.name,
+    required this.serving,
+    required this.categories,
+    required this.categoryId,
+    required this.dishRole,
+    required this.spice,
+    required this.onCategory,
+    required this.onRole,
+    required this.onSpice,
+  });
+
+  final TextEditingController name;
+  final TextEditingController serving;
+
+  /// `null` while they are being read.
+  final List<FoodCategory>? categories;
+  final String? categoryId;
+  final String dishRole;
+  final int spice;
+  final ValueChanged<String> onCategory;
+  final ValueChanged<String> onRole;
+  final ValueChanged<int> onSpice;
+
+  /// The first problem with the typed fields, or `null`.
+  static String? check(String name, int? serving) {
+    if (name.length < 2) return 'Tên món cần ít nhất 2 ký tự.';
+    if (serving == null || serving < 1 || serving > 5000) {
+      return 'Khối lượng một suất từ 1 đến 5000 g.';
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = this.categories;
+    return Column(
+      children: [
+        TextField(
+          controller: name,
+          decoration: const InputDecoration(
+            labelText: 'Tên món',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (categories == null)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: LinearProgressIndicator(),
+          )
+        else
+          DropdownButtonFormField<String>(
+            // A value missing from the list would trip an assertion.
+            initialValue: categories.any((c) => c.id == categoryId)
+                ? categoryId
+                : null,
+            decoration: const InputDecoration(
+              labelText: 'Nhóm món',
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              for (final c in categories)
+                DropdownMenuItem(value: c.id, child: Text(c.name)),
+            ],
+            onChanged: (v) {
+              if (v != null) onCategory(v);
+            },
+          ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: _roleLabels.containsKey(dishRole) ? dishRole : null,
+          decoration: const InputDecoration(
+            labelText: 'Vai trò trong bữa',
+            border: OutlineInputBorder(),
+          ),
+          items: [
+            for (final entry in _roleLabels.entries)
+              DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+          ],
+          onChanged: (v) {
+            if (v != null) onRole(v);
+          },
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: serving,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Khối lượng một suất',
+                  suffixText: 'g',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                initialValue: spice,
+                decoration: const InputDecoration(
+                  labelText: 'Mức cay',
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 0, child: Text('0 — không')),
+                  DropdownMenuItem(value: 1, child: Text('1 — nhẹ')),
+                  DropdownMenuItem(value: 2, child: Text('2 — vừa')),
+                  DropdownMenuItem(value: 3, child: Text('3 — rất cay')),
+                ],
+                onChanged: (v) => onSpice(v ?? 0),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// `uq_food_name` covers other SHARED dishes only — somebody's private dish
+/// of the same name is not the problem, and "đã tồn tại" alone would send
+/// the reader looking in the wrong place.
+String _saveError(ApiFailure failure) =>
+    failure.code == 'FOOD_ALREADY_EXISTS'
+    ? 'Danh mục chung đã có món tên này. Món riêng của người dùng trùng tên '
+          'thì không sao — chỉ món chung mới đụng.'
+    : failure.message;
+
+/// Reads the dish groups for a form, once, as the form opens.
+mixin _ReadsCategories<T extends StatefulWidget> on State<T> {
+  List<FoodCategory>? _categories;
+
+  Future<void> _loadCategories() async {
+    final api = SessionScope.of(context).admin;
+    if (api == null) return;
+    try {
+      final rows = await api.categories();
+      if (mounted) setState(() => _categories = rows);
+    } on ApiFailure catch (failure) {
+      if (mounted) onCategoriesFailed(failure);
+    }
+  }
+
+  void onCategoriesFailed(ApiFailure failure);
 }
 
 /// Reads the tag list for a form, once, as the form opens.
@@ -1064,7 +1273,7 @@ class _CreateFoodSheet extends StatefulWidget {
 }
 
 class _CreateFoodSheetState extends State<_CreateFoodSheet>
-    with _ReadsTags<_CreateFoodSheet> {
+    with _ReadsTags<_CreateFoodSheet>, _ReadsCategories<_CreateFoodSheet> {
   final _name = TextEditingController();
   final _description = TextEditingController();
   final _imageUrl = TextEditingController();
@@ -1078,7 +1287,6 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet>
   bool _saving = false;
   String? _message;
 
-  List<FoodCategory>? _categories;
   bool _started = false;
 
   @override
@@ -1098,16 +1306,9 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet>
     _loadTags();
   }
 
-  Future<void> _loadCategories() async {
-    final api = SessionScope.of(context).admin;
-    if (api == null) return;
-    try {
-      final rows = await api.categories();
-      if (mounted) setState(() => _categories = rows);
-    } on ApiFailure catch (failure) {
-      if (mounted) setState(() => _message = failure.message);
-    }
-  }
+  @override
+  void onCategoriesFailed(ApiFailure failure) =>
+      setState(() => _message = failure.message);
 
   @override
   void dispose() {
@@ -1126,17 +1327,12 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet>
     if (api == null) return;
 
     final name = _name.text.trim();
-    if (name.length < 2) {
-      setState(() => _message = 'Tên món cần ít nhất 2 ký tự.');
-      return;
-    }
-    if (_categoryId == null) {
-      setState(() => _message = 'Chưa chọn nhóm món.');
-      return;
-    }
     final serving = int.tryParse(_serving.text.trim());
-    if (serving == null || serving < 1 || serving > 5000) {
-      setState(() => _message = 'Khối lượng một suất từ 1 đến 5000 g.');
+    final problem =
+        _DishBasics.check(name, serving) ??
+        (_categoryId == null ? 'Chưa chọn nhóm món.' : null);
+    if (problem != null) {
+      setState(() => _message = problem);
       return;
     }
 
@@ -1181,7 +1377,7 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet>
         name: name,
         categoryId: _categoryId!,
         dishRole: _dishRole,
-        servingSizeG: serving,
+        servingSizeG: serving!,
         spiceLevel: _spice,
         description: _description.text.trim().isEmpty
             ? null
@@ -1193,17 +1389,7 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet>
       if (mounted) Navigator.of(context).pop(true);
     } on ApiFailure catch (failure) {
       if (mounted) {
-        setState(() {
-          // The one worth its own sentence: `uq_food_name` is on
-          // `(COALESCE(owner_id, ''), name)`, so this collides with other
-          // SHARED dishes only — somebody's private dish of the same name
-          // is not the problem, and saying "đã tồn tại" alone would send
-          // the reader looking in the wrong place.
-          _message = failure.code == 'FOOD_ALREADY_EXISTS'
-              ? 'Danh mục chung đã có món tên này. Món riêng của người '
-                    'dùng trùng tên thì không sao — chỉ món chung mới đụng.'
-              : failure.message;
-        });
+        setState(() => _message = _saveError(failure));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -1241,80 +1427,16 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet>
                 ),
               ),
               const SizedBox(height: 18),
-              TextField(
-                controller: _name,
-                decoration: const InputDecoration(
-                  labelText: 'Tên món',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (categories == null)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: LinearProgressIndicator(),
-                )
-              else
-                DropdownButtonFormField<String>(
-                  initialValue: _categoryId,
-                  decoration: const InputDecoration(
-                    labelText: 'Nhóm món',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final c in categories)
-                      DropdownMenuItem(value: c.id, child: Text(c.name)),
-                  ],
-                  onChanged: (v) => setState(() => _categoryId = v),
-                ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _dishRole,
-                decoration: const InputDecoration(
-                  labelText: 'Vai trò trong bữa',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  for (final entry in _roleLabels.entries)
-                    DropdownMenuItem(
-                      value: entry.key,
-                      child: Text(entry.value),
-                    ),
-                ],
-                onChanged: (v) => setState(() => _dishRole = v ?? 'main'),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _serving,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Khối lượng một suất',
-                        suffixText: 'g',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: DropdownButtonFormField<int>(
-                      initialValue: _spice,
-                      decoration: const InputDecoration(
-                        labelText: 'Mức cay',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: 0, child: Text('0 — không')),
-                        DropdownMenuItem(value: 1, child: Text('1 — nhẹ')),
-                        DropdownMenuItem(value: 2, child: Text('2 — vừa')),
-                        DropdownMenuItem(value: 3, child: Text('3 — rất cay')),
-                      ],
-                      onChanged: (v) => setState(() => _spice = v ?? 0),
-                    ),
-                  ),
-                ],
+              _DishBasics(
+                name: _name,
+                serving: _serving,
+                categories: categories,
+                categoryId: _categoryId,
+                dishRole: _dishRole,
+                spice: _spice,
+                onCategory: (v) => setState(() => _categoryId = v),
+                onRole: (v) => setState(() => _dishRole = v),
+                onSpice: (v) => setState(() => _spice = v),
               ),
               const SizedBox(height: 12),
               TextField(

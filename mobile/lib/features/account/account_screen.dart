@@ -11,6 +11,7 @@ import '../../data/session.dart';
 import '../onboarding/onboarding_flow.dart';
 import 'account_settings_screen.dart';
 import 'edit_answer_screen.dart';
+import 'my_ratings_screen.dart';
 import 'saved_dishes_screen.dart';
 
 /// The "Tôi" tab: who is signed in, every answer the plan is built from, the
@@ -228,6 +229,11 @@ class AccountScreen extends StatelessWidget {
                     value: '${session.neverAgainIds.length} món',
                     onTap: () =>
                         SavedDishesScreen.open(context, SavedKind.neverAgain),
+                  ),
+                  AppRow(
+                    icon: Icons.star_border_rounded,
+                    label: 'Đánh giá của tôi',
+                    onTap: () => MyRatingsScreen.open(context),
                   ),
                 ],
               ),

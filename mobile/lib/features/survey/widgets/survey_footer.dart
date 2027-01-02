@@ -7,7 +7,7 @@ import 'survey_progress.dart';
 ///
 /// The background is a vertical gradient 264 tall on an 844 frame:
 /// **transparent at the top edge**, thickening down to `#4F4E4E` at the
-/// bottom. The transparent top lets the particles of the "Chưa biết" zone
+/// bottom. The transparent top lets the particles of the "Chưa từng ăn" zone
 /// (see `SwipeBurst.bottomOverflow`) drift underneath and sink into the grey,
 /// rather than being cut off at the top edge. Inside sits the `Introduce`
 /// block (1:4) at coordinates 48, 68 and 310 × 100 in size — where the
