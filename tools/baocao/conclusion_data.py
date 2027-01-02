@@ -22,7 +22,7 @@ from __future__ import annotations
 #                                           2 intolerance, 2 diet)
 #   db/schema.sql: 25 bảng
 #   docs/API_SPECIFICATION.md: 54 endpoint công khai + 11 nội bộ
-#   dotnet test 471 · flutter test 426
+#   dotnet test 471 · flutter test 427
 
 KET_LUAN = [
     "Đồ án đã xây dựng hoàn chỉnh một hệ thống khuyến nghị thực đơn dinh "
@@ -52,7 +52,7 @@ KET_LUAN = [
     "làm được.",
 
     "Về kỹ thuật, hệ thống cung cấp 49 endpoint công khai và 11 endpoint "
-    "nội bộ, được phủ bởi 471 trường hợp kiểm thử phía máy chủ và 426 "
+    "nội bộ, được phủ bởi 471 trường hợp kiểm thử phía máy chủ và 427 "
     "trường hợp phía ứng dụng. Mọi thay đổi đều chạy qua đường ống kiểm "
     "thử tự động trước khi được trộn, và việc triển khai lên máy chủ thật "
     "diễn ra tự động sau một cổng kiểm tra tình trạng.",
