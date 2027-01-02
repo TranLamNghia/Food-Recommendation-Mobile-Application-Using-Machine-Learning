@@ -2065,7 +2065,9 @@
     "category": "Món kho",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [],
+    "tags": [
+      "Có đậu nành"
+    ],
     "ingredients": [
       {
         "code": "7028",
@@ -2086,6 +2088,16 @@
         "code": "4103",
         "g": 1,
         "label": "tỏi"
+      },
+      {
+        "code": "3025",
+        "g": 25,
+        "label": "chao"
+      },
+      {
+        "code": "12014",
+        "g": 5,
+        "label": "đường"
       }
     ],
     "note": "",

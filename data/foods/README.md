@@ -147,8 +147,8 @@ thiếu, và nhãn không nguyên liệu nào giải thích được. Hai quyế
 nêu:
 
 - **Nước mắm, mắm ruốc, mắm tôm → `Có hải sản`.** Làm từ cá cơm và tôm;
-  329/771 món có một trong ba thứ này, và tổng cộng 408/771 món mang nhãn.
-  Người dị ứng hải sản còn 363 món, vẫn đủ mọi vai trò để dựng một ngày
+  330/771 món có một trong ba thứ này, và tổng cộng 407/771 món mang nhãn.
+  Người dị ứng hải sản còn 364 món, vẫn đủ mọi vai trò để dựng một ngày
   (`tools/check/check_f1.py`).
 - **Nước tương → `Có đậu nành` và `Có gluten`.** Nước tương thường ủ cùng lúa
   mì; một dòng công thức ghi "nước tương" không nói là hãng nào, nên nhãn
@@ -156,13 +156,13 @@ nêu:
 
 | Nhãn | Số món |
 |---|---:|
-| Có hải sản | 408 |
-| Giàu purin | 191 |
+| Có hải sản | 407 |
+| Giàu purin | 190 |
 | Có trứng | 84 |
-| Có gluten | 84 |
-| Có đậu nành | 74 |
-| Có đậu phộng | 49 |
-| Có sữa / chế phẩm sữa | 46 |
+| Có gluten | 82 |
+| Có đậu nành | 75 |
+| Có đậu phộng | 50 |
+| Có sữa / chế phẩm sữa | 45 |
 
 ---
 
@@ -237,16 +237,16 @@ dữ liệu giả của giao diện. Cột "Có trang nguồn" đếm các món 
 | Nhóm | Số món | Có trang nguồn |
 |---|---|---|
 | `mon_nuoc` | 115 | 42 |
-| `mon_luoc_hap` | 105 | 46 |
-| `mon_xao` | 88 | 60 |
-| `trang_mieng` | 79 | 47 |
-| `mon_canh` | 68 | 31 |
-| `mon_chien` | 65 | 49 |
+| `mon_luoc_hap` | 105 | 42 |
+| `mon_xao` | 88 | 59 |
+| `trang_mieng` | 79 | 45 |
+| `mon_canh` | 68 | 29 |
+| `mon_chien` | 65 | 45 |
 | `mon_kho` | 60 | 35 |
-| `do_uong` | 54 | 33 |
-| `mon_nuong` | 49 | 37 |
-| `com` | 42 | 26 |
-| `mon_goi` | 30 | 27 |
+| `do_uong` | 54 | 29 |
+| `mon_nuong` | 49 | 36 |
+| `com` | 42 | 25 |
+| `mon_goi` | 30 | 25 |
 | `mon_cuon` | 16 | 13 |
 
 **Ở mốc 318 món, 13 món cuối là món chay**, thêm vì `tools/check/check_f1.py` đo được rằng sau

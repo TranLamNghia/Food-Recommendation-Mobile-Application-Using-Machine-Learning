@@ -1546,14 +1546,14 @@
     ],
     "ingredients": [
       {
-        "code": "4086",
-        "g": 179,
-        "label": "rau ngót"
+        "code": "8037",
+        "g": 60,
+        "label": "hến"
       },
       {
-        "code": "8037",
-        "g": 14,
-        "label": "hến"
+        "code": "4086",
+        "g": 80,
+        "label": "rau ngót"
       },
       {
         "code": "4037",
@@ -1563,11 +1563,10 @@
       {
         "code": "13005",
         "g": 1.5,
-        "label": "muối (gia vị thông dụng)"
+        "label": "muối"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-canh-hen-nau-rau-ngot-don-gian-thanh-nhiet-co-the-14352"
+    "note": ""
   },
   {
     "name": "Canh trai",
@@ -2046,25 +2045,19 @@
     "dish_role": "soup",
     "spice_level": 0,
     "tags": [
-      "Có hải sản",
       "Có trứng",
-      "Giàu purin"
+      "Món chay"
     ],
     "ingredients": [
       {
-        "code": "8038",
-        "g": 65,
-        "label": "lươn"
+        "code": "4123",
+        "g": 40,
+        "label": "nấm hương"
       },
       {
-        "code": "9001",
-        "g": 22,
-        "label": "trứng gà"
-      },
-      {
-        "code": "7069",
-        "g": 12,
-        "label": "giò lụa"
+        "code": "4126",
+        "g": 40,
+        "label": "nấm kim châm"
       },
       {
         "code": "4121",
@@ -2072,18 +2065,18 @@
         "label": "mộc nhĩ"
       },
       {
+        "code": "9001",
+        "g": 22,
+        "label": "trứng gà"
+      },
+      {
         "code": "2020",
-        "g": 5.6,
+        "g": 6,
         "label": "bột năng"
       },
       {
-        "code": "4123",
-        "g": 1.9,
-        "label": "nấm hương"
-      },
-      {
         "code": "13005",
-        "g": 0.6,
+        "g": 1,
         "label": "muối"
       },
       {
@@ -2092,8 +2085,7 @@
         "label": "tiêu xay"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-sup-nam-luon-bo-duong-thom-ngon-cho-ca-nha-04022"
+    "note": ""
   },
   {
     "name": "Súp rau củ",

@@ -1009,9 +1009,9 @@
     "tags": [],
     "ingredients": [
       {
-        "code": "4053",
+        "code": "5054",
         "g": 66,
-        "label": "măng"
+        "label": "măng cụt"
       },
       {
         "code": "7013",
@@ -1049,8 +1049,7 @@
         "label": "rau thơm"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/mon-goi-ga-mang-cut-co-mau-sac-bat-mat-vi-gion-ngot-cua-mang-24507"
+    "note": ""
   },
   {
     "name": "Gỏi ốc",
@@ -1309,6 +1308,11 @@
         "code": "4061",
         "g": 0.8,
         "label": "ớt"
+      },
+      {
+        "code": "4086",
+        "g": 40,
+        "label": "lá sầu đâu"
       }
     ],
     "note": "",
@@ -1513,67 +1517,47 @@
     "dish_role": "side_veg",
     "spice_level": 1,
     "tags": [
-      "Có sữa / chế phẩm sữa"
+      "Có hải sản",
+      "Có đậu phộng"
     ],
     "ingredients": [
       {
-        "code": "7041",
-        "g": 75,
-        "label": "gan heo"
-      },
-      {
-        "code": "7030",
-        "g": 61,
-        "label": "cật heo"
-      },
-      {
         "code": "4036",
-        "g": 48,
+        "g": 120,
         "label": "giá đỗ"
       },
       {
-        "code": "10001",
-        "g": 38,
-        "label": "sữa tươi không đường"
-      },
-      {
-        "code": "4103",
-        "g": 8,
-        "label": "tỏi"
-      },
-      {
-        "code": "4038",
-        "g": 6,
-        "label": "hành tím"
-      },
-      {
-        "code": "5003",
-        "g": 2.8,
-        "label": "nước cốt chanh"
+        "code": "4007",
+        "g": 30,
+        "label": "cà rốt"
       },
       {
         "code": "4094",
-        "g": 1.9,
+        "g": 5,
         "label": "rau thơm"
       },
       {
-        "code": "13021",
-        "g": 1.9,
-        "label": "tương ớt"
+        "code": "3017",
+        "g": 10,
+        "label": "đậu phộng rang"
       },
       {
-        "code": "13005",
-        "g": 1.5,
-        "label": "muối (gia vị thông dụng)"
+        "code": "12014",
+        "g": 5,
+        "label": "đường"
       },
       {
-        "code": "4061",
-        "g": 1,
-        "label": "ớt"
+        "code": "13017",
+        "g": 8,
+        "label": "nước mắm"
+      },
+      {
+        "code": "5003",
+        "g": 5,
+        "label": "nước cốt chanh"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nom-gia-do-tim-cat-thom-ngon-thanh-mat-doi-vi-18098"
+    "note": ""
   },
   {
     "name": "Gỏi bắp chuối chay",

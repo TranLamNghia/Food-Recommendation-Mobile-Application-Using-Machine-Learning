@@ -1480,9 +1480,9 @@
     ],
     "ingredients": [
       {
-        "code": "1010",
-        "g": 100,
-        "label": "bánh tráng"
+        "code": "1013",
+        "g": 150,
+        "label": "bánh phở"
       },
       {
         "code": "4007",
@@ -1545,8 +1545,7 @@
         "label": "muối (quy từ dầu hào)"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-pho-ap-chao-bang-banh-trang-sieu-nhanh-de-lam-13211"
+    "note": ""
   },
   {
     "name": "Thịt bò xào hành tây",

@@ -1340,49 +1340,27 @@
     "spice_level": 0,
     "tags": [
       "Món chay",
-      "Món thuần chay",
-      "Có đậu phộng"
+      "Món thuần chay"
     ],
     "ingredients": [
       {
-        "code": "1001",
-        "g": 77,
-        "label": "gạo nếp"
+        "code": "3010",
+        "g": 50,
+        "label": "đậu xanh cà vỏ"
       },
       {
         "code": "12014",
-        "g": 23,
+        "g": 35,
         "label": "đường"
       },
       {
-        "code": "13003",
-        "g": 2.1,
-        "label": "gừng"
-      },
-      {
-        "code": "6012",
-        "g": 0.8,
-        "label": "dầu mè"
-      },
-      {
         "code": "3020",
-        "g": 0.2,
+        "g": 3,
         "label": "mè trắng"
-      },
-      {
-        "code": "3017",
-        "g": 0.2,
-        "label": "đậu phộng"
-      },
-      {
-        "code": "13005",
-        "g": 0.2,
-        "label": "muối"
       }
     ],
-    "water_g": 77,
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-nau-che-kho-bang-gao-nep-deo-ngon-thom-beo-am-bung-cho-05799"
+    "water_g": 30,
+    "note": ""
   },
   {
     "name": "Chè mè đen",
@@ -2730,43 +2708,27 @@
     ],
     "ingredients": [
       {
-        "code": "14006",
-        "g": 75,
-        "label": "dừa tươi"
-      },
-      {
-        "code": "5055",
-        "g": 70,
-        "label": "xoài"
-      },
-      {
-        "code": "5004",
-        "g": 38,
-        "label": "chôm chôm"
-      },
-      {
-        "code": "3001",
-        "g": 30,
-        "label": "cùi dừa (quy từ nước cốt dừa)"
+        "code": "2001",
+        "g": 60,
+        "label": "củ năng"
       },
       {
         "code": "12014",
-        "g": 11,
+        "g": 20,
         "label": "đường cát"
       },
       {
         "code": "2020",
-        "g": 7.5,
+        "g": 15,
         "label": "bột năng"
       },
       {
-        "code": "2001",
-        "g": 6.2,
-        "label": "củ năng"
+        "code": "3001",
+        "g": 20,
+        "label": "cùi dừa (quy từ nước cốt dừa)"
       }
     ],
-    "water_g": 8,
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-che-cu-nang-trai-dua-thom-ngon-thanh-mat-de-chieu-07808"
+    "water_g": 80,
+    "note": ""
   }
 ]

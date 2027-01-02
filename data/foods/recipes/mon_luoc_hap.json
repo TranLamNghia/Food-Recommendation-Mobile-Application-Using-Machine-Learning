@@ -1464,28 +1464,29 @@
     "dish_role": "main",
     "spice_level": 1,
     "tags": [
+      "Có gluten",
       "Có trứng"
     ],
     "ingredients": [
       {
+        "code": "1012",
+        "g": 80,
+        "label": "bánh mì"
+      },
+      {
         "code": "7018",
-        "g": 119,
-        "label": "thịt xay"
-      },
-      {
-        "code": "7053",
-        "g": 64,
-        "label": "sườn heo"
-      },
-      {
-        "code": "6004",
-        "g": 24,
-        "label": "mỡ heo"
+        "g": 60,
+        "label": "thịt heo xay"
       },
       {
         "code": "7018",
         "g": 19,
         "label": "giò sống"
+      },
+      {
+        "code": "6004",
+        "g": 5,
+        "label": "mỡ heo"
       },
       {
         "code": "4023",
@@ -1496,6 +1497,11 @@
         "code": "9001",
         "g": 8.5,
         "label": "trứng gà"
+      },
+      {
+        "code": "4005",
+        "g": 40,
+        "label": "cà chua"
       },
       {
         "code": "4081",
@@ -1510,11 +1516,10 @@
       {
         "code": "13005",
         "g": 1.5,
-        "label": "muối (gia vị thông dụng)"
+        "label": "muối"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/banh-mi-xiu-mai-chen-bi-quyet-lam-xiu-mai-mem-mong-cham-banh-24370"
+    "note": ""
   },
   {
     "name": "Giò lụa",
@@ -1557,85 +1562,50 @@
     "category": "Món luộc hấp",
     "dish_role": "side_protein",
     "spice_level": 0,
-    "tags": [
-      "Có hải sản",
-      "Có trứng",
-      "Có gluten"
-    ],
+    "tags": [],
     "ingredients": [
       {
-        "code": "4069",
-        "g": 41,
-        "label": "rau ăn kèm"
-      },
-      {
-        "code": "7018",
-        "g": 36,
-        "label": "thịt heo xay"
-      },
-      {
-        "code": "1018",
-        "g": 18,
-        "label": "bột chiên xù"
+        "code": "7017",
+        "g": 80,
+        "label": "thịt nạc"
       },
       {
         "code": "7031",
-        "g": 12,
-        "label": "da heo"
-      },
-      {
-        "code": "9001",
-        "g": 7.8,
-        "label": "trứng gà"
-      },
-      {
-        "code": "2020",
-        "g": 2.7,
-        "label": "bột năng"
+        "g": 30,
+        "label": "bì lợn"
       },
       {
         "code": "1017",
-        "g": 2.7,
+        "g": 5,
         "label": "thính gạo"
       },
       {
-        "code": "4103",
-        "g": 1.4,
-        "label": "tỏi"
-      },
-      {
-        "code": "4038",
-        "g": 1.4,
-        "label": "hành tím"
-      },
-      {
         "code": "12014",
-        "g": 1.4,
+        "g": 5,
         "label": "đường"
       },
       {
-        "code": "13017",
-        "g": 1.4,
-        "label": "nước mắm"
+        "code": "4103",
+        "g": 5,
+        "label": "tỏi"
+      },
+      {
+        "code": "4061",
+        "g": 2,
+        "label": "ớt"
       },
       {
         "code": "13005",
-        "g": 0.7,
+        "g": 1.5,
         "label": "muối"
       },
       {
         "code": "13004",
         "g": 0.5,
         "label": "tiêu"
-      },
-      {
-        "code": "13005",
-        "g": 0.2,
-        "label": "muối (quy từ hạt nêm)"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/tu-lam-nem-chua-ran-ve-sinh-an-toan-tai-nha-00732"
+    "note": ""
   },
   {
     "name": "Thịt ba chỉ luộc",
@@ -2471,8 +2441,13 @@
     ],
     "ingredients": [
       {
+        "code": "8037",
+        "g": 80,
+        "label": "sò điệp"
+      },
+      {
         "code": "2015",
-        "g": 30,
+        "g": 15,
         "label": "miến"
       },
       {
@@ -2482,43 +2457,23 @@
       },
       {
         "code": "4061",
-        "g": 9,
+        "g": 3,
         "label": "ớt"
       },
       {
         "code": "13010",
-        "g": 9,
+        "g": 7,
         "label": "nước tương"
       },
       {
         "code": "12014",
-        "g": 6,
+        "g": 3,
         "label": "đường"
       },
       {
-        "code": "8037",
-        "g": 5.4,
-        "label": "sò"
-      },
-      {
-        "code": "6012",
-        "g": 5.1,
-        "label": "dầu mè"
-      },
-      {
         "code": "6002",
-        "g": 4.6,
+        "g": 5,
         "label": "dầu ăn"
-      },
-      {
-        "code": "13004",
-        "g": 4.5,
-        "label": "tiêu"
-      },
-      {
-        "code": "13021",
-        "g": 4.5,
-        "label": "tương ớt"
       },
       {
         "code": "13003",
@@ -2526,18 +2481,12 @@
         "label": "gừng"
       },
       {
-        "code": "13005",
-        "g": 0.6,
-        "label": "muối (quy từ dầu hào)"
-      },
-      {
-        "code": "13005",
+        "code": "13004",
         "g": 0.5,
-        "label": "muối (quy từ bột ngọt)"
+        "label": "tiêu"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/2-cach-lam-so-diep-hap-mien-va-hap-bun-tau-ngot-thanh-don-05240"
+    "note": ""
   },
   {
     "name": "Súp lơ luộc",
@@ -2748,43 +2697,42 @@
     "dish_role": "snack",
     "spice_level": 0,
     "tags": [
-      "Món chay",
-      "Món thuần chay"
+      "Có hải sản",
+      "Giàu purin"
     ],
     "ingredients": [
       {
-        "code": "12014",
+        "code": "1017",
         "g": 50,
-        "label": "đường"
+        "label": "bột gạo"
       },
       {
-        "code": "3010",
-        "g": 33,
-        "label": "đậu xanh"
+        "code": "8051",
+        "g": 30,
+        "label": "tôm"
       },
       {
-        "code": "3023",
-        "g": 17,
-        "label": "bột đậu xanh"
+        "code": "7018",
+        "g": 20,
+        "label": "thịt heo xay"
       },
       {
-        "code": "3001",
-        "g": 10,
-        "label": "cùi dừa (quy từ nước cốt dừa)"
+        "code": "4038",
+        "g": 3,
+        "label": "hành tím"
       },
       {
         "code": "6002",
-        "g": 3.3,
+        "g": 4,
         "label": "dầu ăn"
       },
       {
-        "code": "13005",
-        "g": 1.7,
-        "label": "muối"
+        "code": "13017",
+        "g": 5,
+        "label": "nước mắm"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-nam-nhan-dau-xanh-thom-ngon-don-gian-05106"
+    "note": ""
   },
   {
     "name": "Bánh đúc",

@@ -2302,49 +2302,57 @@
     "dish_role": "snack",
     "spice_level": 0,
     "tags": [
-      "Món chay",
-      "Món thuần chay",
-      "Có gluten"
+      "Có gluten",
+      "Có trứng"
     ],
     "ingredients": [
       {
         "code": "1018",
-        "g": 62,
+        "g": 50,
         "label": "bột mì"
       },
       {
-        "code": "12014",
+        "code": "7018",
+        "g": 40,
+        "label": "thịt heo xay"
+      },
+      {
+        "code": "9001",
+        "g": 15,
+        "label": "trứng gà"
+      },
+      {
+        "code": "2015",
+        "g": 8,
+        "label": "miến"
+      },
+      {
+        "code": "4121",
+        "g": 3,
+        "label": "mộc nhĩ"
+      },
+      {
+        "code": "4007",
+        "g": 10,
+        "label": "cà rốt"
+      },
+      {
+        "code": "4039",
+        "g": 10,
+        "label": "hành tây"
+      },
+      {
+        "code": "6002",
         "g": 12,
-        "label": "đường"
-      },
-      {
-        "code": "3010",
-        "g": 12,
-        "label": "đậu xanh"
-      },
-      {
-        "code": "1016",
-        "g": 5,
-        "label": "bột nếp"
-      },
-      {
-        "code": "1017",
-        "g": 5,
-        "label": "bột gạo"
+        "label": "dầu ăn"
       },
       {
         "code": "13005",
         "g": 1.2,
         "label": "muối"
-      },
-      {
-        "code": "13006",
-        "g": 1.2,
-        "label": "bột nghệ"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-goi-banh-quai-vac-nhan-dau-xanh-chien-gion-thom-03216"
+    "note": ""
   },
   {
     "name": "Bột chiên",
@@ -2352,59 +2360,43 @@
     "dish_role": "snack",
     "spice_level": 0,
     "tags": [
-      "Món chay",
-      "Món thuần chay",
-      "Có gluten"
+      "Có gluten",
+      "Có trứng",
+      "Có đậu nành"
     ],
     "ingredients": [
       {
-        "code": "5007",
-        "g": 72,
-        "label": "chuối sứ"
+        "code": "1017",
+        "g": 70,
+        "label": "bột gạo"
       },
       {
-        "code": "1017",
-        "g": 33,
-        "label": "bột gạo tẻ"
+        "code": "2020",
+        "g": 10,
+        "label": "bột năng"
+      },
+      {
+        "code": "9001",
+        "g": 50,
+        "label": "trứng gà"
       },
       {
         "code": "6002",
-        "g": 16,
+        "g": 15,
         "label": "dầu ăn"
       },
       {
-        "code": "1018",
-        "g": 11,
-        "label": "bột mì"
+        "code": "13010",
+        "g": 8,
+        "label": "nước tương"
       },
       {
-        "code": "12014",
-        "g": 11,
-        "label": "đường"
-      },
-      {
-        "code": "3020",
-        "g": 3.2,
-        "label": "mè"
-      },
-      {
-        "code": "13005",
-        "g": 1.1,
-        "label": "muối"
-      },
-      {
-        "code": "13006",
-        "g": 1.1,
-        "label": "bột nghệ"
-      },
-      {
-        "code": "5003",
-        "g": 0.8,
-        "label": "nước cốt chanh"
+        "code": "4037",
+        "g": 8,
+        "label": "hành lá"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-pha-bot-chien-chuoi-gion-lau-kinh-doanh-sieu-loi-23651"
+    "note": ""
   },
   {
     "name": "Bánh tôm Hồ Tây",
@@ -2489,28 +2481,41 @@
     "spice_level": 0,
     "tags": [
       "Món chay",
-      "Có trứng",
-      "Có gluten"
+      "Món thuần chay"
     ],
     "ingredients": [
       {
-        "code": "1018",
-        "g": 75,
-        "label": "bột mì đa dụng"
+        "code": "1016",
+        "g": 45,
+        "label": "bột nếp"
       },
       {
-        "code": "9001",
-        "g": 54,
-        "label": "trứng gà"
+        "code": "1017",
+        "g": 5,
+        "label": "bột gạo"
+      },
+      {
+        "code": "3010",
+        "g": 20,
+        "label": "đậu xanh"
       },
       {
         "code": "12014",
-        "g": 50,
+        "g": 15,
         "label": "đường"
+      },
+      {
+        "code": "3020",
+        "g": 5,
+        "label": "mè trắng"
+      },
+      {
+        "code": "6002",
+        "g": 10,
+        "label": "dầu ăn"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-ran-doremon-khong-nhan-khong-can-may-danh-trung-12969"
+    "note": ""
   },
   {
     "name": "Bánh chuối chiên",
@@ -2656,8 +2661,13 @@
     ],
     "ingredients": [
       {
+        "code": "4125",
+        "g": 120,
+        "label": "nấm rơm"
+      },
+      {
         "code": "1018",
-        "g": 62,
+        "g": 35,
         "label": "bột chiên giòn"
       },
       {
@@ -2667,7 +2677,7 @@
       },
       {
         "code": "1019",
-        "g": 19,
+        "g": 10,
         "label": "bột bắp"
       },
       {
@@ -2676,8 +2686,7 @@
         "label": "dầu ăn"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nam-chien-bot-gion-rum-an-vat-sieu-ngon-cho-nhung-24351"
+    "note": ""
   },
   {
     "name": "Bánh cống",
@@ -2770,7 +2779,7 @@
     "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-banh-cong-banh-cong-soc-trang-don-gian-tai-nha--01765"
   },
   {
-    "name": "Bánh cam",
+    "name": "Bánh cam mặn",
     "category": "Món chiên rán",
     "dish_role": "snack",
     "spice_level": 0,

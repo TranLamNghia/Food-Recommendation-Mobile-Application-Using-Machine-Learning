@@ -3506,6 +3506,11 @@
         "code": "13005",
         "g": 1.5,
         "label": "muối (gia vị thông dụng)"
+      },
+      {
+        "code": "1020",
+        "g": 180,
+        "label": "bún tươi"
       }
     ],
     "note": "",
@@ -3656,6 +3661,11 @@
         "code": "4061",
         "g": 0.4,
         "label": "ớt"
+      },
+      {
+        "code": "8051",
+        "g": 50,
+        "label": "chả tôm (tôm quết)"
       }
     ],
     "note": "",

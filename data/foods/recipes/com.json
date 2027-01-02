@@ -1238,6 +1238,7 @@
     "dish_role": "main",
     "spice_level": 0,
     "tags": [
+      "Có đậu phộng",
       "Món chay",
       "Món thuần chay"
     ],
@@ -1248,33 +1249,22 @@
         "label": "gạo"
       },
       {
-        "code": "4029",
-        "g": 45,
-        "label": "đậu que"
+        "code": "3017",
+        "g": 10,
+        "label": "lạc"
       },
       {
-        "code": "4007",
-        "g": 27,
-        "label": "cà rốt"
-      },
-      {
-        "code": "4068",
-        "g": 7.9,
-        "label": "rong biển"
+        "code": "3020",
+        "g": 8,
+        "label": "mè rang"
       },
       {
         "code": "13005",
-        "g": 2.5,
+        "g": 1.5,
         "label": "muối"
-      },
-      {
-        "code": "6012",
-        "g": 1.2,
-        "label": "dầu mè"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-com-nam-rong-bien-rau-cu-hinh-tam-giac-don-gian-11295"
+    "note": ""
   },
   {
     "name": "Xôi gà",

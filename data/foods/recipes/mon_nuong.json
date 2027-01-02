@@ -1832,70 +1832,37 @@
     "dish_role": "side_veg",
     "spice_level": 1,
     "tags": [
-      "Có hải sản",
-      "Có đậu nành",
-      "Có gluten",
-      "Giàu purin"
+      "Món chay",
+      "Món thuần chay"
     ],
     "ingredients": [
       {
         "code": "4126",
-        "g": 80,
+        "g": 100,
         "label": "nấm kim châm"
       },
       {
-        "code": "8051",
-        "g": 59,
-        "label": "tôm"
-      },
-      {
-        "code": "8037",
-        "g": 39,
-        "label": "nghêu"
+        "code": "4123",
+        "g": 60,
+        "label": "nấm hương"
       },
       {
         "code": "6002",
-        "g": 21,
+        "g": 6,
         "label": "dầu ăn"
       },
       {
         "code": "4103",
-        "g": 14,
+        "g": 5,
         "label": "tỏi"
       },
       {
-        "code": "13003",
-        "g": 7.7,
-        "label": "gừng"
-      },
-      {
-        "code": "13010",
-        "g": 6.4,
-        "label": "nước tương"
-      },
-      {
-        "code": "4037",
-        "g": 5.2,
-        "label": "hành lá"
-      },
-      {
-        "code": "12014",
-        "g": 4.3,
-        "label": "đường trắng"
-      },
-      {
-        "code": "4061",
-        "g": 1.8,
-        "label": "ớt"
-      },
-      {
         "code": "13005",
-        "g": 1.1,
+        "g": 1.5,
         "label": "muối"
       }
     ],
-    "note": "",
-    "ref": "https://www.dienmayxanh.com/vao-bep/cach-lam-nam-nuong-giay-bac-hai-san-ngon-mieng-thom-lung-02663"
+    "note": ""
   },
   {
     "name": "Bắp nướng",
