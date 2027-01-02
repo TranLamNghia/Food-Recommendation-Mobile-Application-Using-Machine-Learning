@@ -274,6 +274,12 @@ AppSession _signedIn(
         }
         return _json(_foodsPage);
       }
+      if (path.endsWith('/tags')) {
+        return _json([
+          {'id': 1, 'nameVi': 'Có hải sản', 'tagType': 'allergen'},
+          {'id': 7, 'nameVi': 'Món chay', 'tagType': 'diet'},
+        ]);
+      }
       if (path.endsWith('/food-categories')) {
         return _json([
           {'id': 'c1', 'name': 'Món nước'},
@@ -523,7 +529,7 @@ void main() {
     testWidgets('a new dish is sent with owner left to the server', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(2400, 2000);
+      tester.view.physicalSize = const Size(2400, 4000);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
 
@@ -728,6 +734,32 @@ void main() {
         find.text('https://res.cloudinary.com/demo/image/upload/chao-trai.jpg'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('an allergen tag can be added to a dish', (tester) async {
+      tester.view.physicalSize = const Size(2400, 4000);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      Map<String, dynamic>? sent;
+      final session = _signedIn('admin', onPutFood: (body) => sent = body);
+      await session.logIn(email: 'a@b.vn', password: 'MatKhau123');
+      await tester.pumpWidget(_app(session, const AdminFoodsView()));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sửa'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sửa'));
+      await tester.pumpAndSettle();
+
+      final chip = find.widgetWithText(FilterChip, 'Có hải sản');
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lưu'));
+      await tester.pumpAndSettle();
+
+      expect(sent!['tagIds'], unorderedEquals([7, 1]));
     });
 
     /// The save must carry the whole dish, because §7.11.2 replaces it.

@@ -334,7 +334,8 @@ class _EditFoodSheet extends StatefulWidget {
   State<_EditFoodSheet> createState() => _EditFoodSheetState();
 }
 
-class _EditFoodSheetState extends State<_EditFoodSheet> {
+class _EditFoodSheetState extends State<_EditFoodSheet>
+    with _ReadsTags<_EditFoodSheet> {
   final _fields = <String, TextEditingController>{};
   late bool _isActive = widget.food.isActive;
   bool _saving = false;
@@ -348,6 +349,10 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
   /// shape -- and §7.11.2 replaces the whole dish, so saving from the list
   /// element alone would write `0` over the macros and delete every tag.
   AdminFoodDetail? _detail;
+
+  /// The tags to send back. Starts as the dish's own, and keeps ids the
+  /// tag list does not know rather than dropping them.
+  final _tagIds = <int>{};
   ApiFailure? _loadError;
   final _imageUrl = TextEditingController();
 
@@ -370,6 +375,7 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
     if (_loadStarted) return;
     _loadStarted = true;
     _load();
+    _loadTags();
   }
 
   Future<void> _load() async {
@@ -390,6 +396,9 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
           _fields[f.key]!.text = value == null ? '' : _trim(value);
         }
         _imageUrl.text = detail.imageUrl ?? '';
+        _tagIds
+          ..clear()
+          ..addAll(detail.tagIds);
       });
     } on ApiFailure catch (failure) {
       if (mounted) setState(() => _loadError = failure);
@@ -460,9 +469,9 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
         // to take a wrong photo off.
         imageUrl: _imageUrl.text.trim().isEmpty ? null : _imageUrl.text.trim(),
         nutrition: nutrition,
-        // Sent back exactly as they came. Omitting them would clear the
-        // dish's tag set, allergen tags included.
-        tagIds: detail.tagIds,
+        // The whole set, ticked or not touched. Omitting them would clear
+        // the dish's tags, allergen ones included.
+        tagIds: _tagIds.toList(),
       );
       if (!mounted) return;
       setState(() => _stale = result.featureVectorStale);
@@ -616,6 +625,14 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
                   ),
                 ),
                 const SizedBox(height: 14),
+                _TagPicker(
+                  tags: _tags,
+                  error: _tagsError,
+                  onRetry: _loadTags,
+                  selected: _tagIds,
+                  onChanged: () => setState(() {}),
+                ),
+                const SizedBox(height: 14),
                 AppCard(
                   // A `Row` and a bare `Switch`, not a `SwitchListTile`:
                   // `ListTile` paints its background and ink on the nearest
@@ -685,6 +702,124 @@ class _EditFoodSheetState extends State<_EditFoodSheet> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reads the tag list for a form, once, as the form opens.
+///
+/// In the form and not in [_TagPicker]: the picker sits in a lazy list, so
+/// it does not exist until somebody scrolls to it.
+mixin _ReadsTags<T extends StatefulWidget> on State<T> {
+  List<FoodTag>? _tags;
+  ApiFailure? _tagsError;
+
+  Future<void> _loadTags() async {
+    final api = SessionScope.of(context).admin;
+    if (api == null) return;
+    setState(() => _tagsError = null);
+    try {
+      final rows = await api.tags();
+      if (mounted) setState(() => _tags = rows);
+    } on ApiFailure catch (failure) {
+      if (mounted) setState(() => _tagsError = failure);
+    }
+  }
+}
+
+/// The tags of a dish, as chips grouped by kind.
+///
+/// Allergen tags come first because they are what the F1 filter removes
+/// dishes by: one left off is a dish served to somebody allergic to it.
+class _TagPicker extends StatelessWidget {
+  const _TagPicker({
+    required this.tags,
+    required this.error,
+    required this.onRetry,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  /// `null` while they are being read.
+  final List<FoodTag>? tags;
+  final ApiFailure? error;
+  final VoidCallback onRetry;
+
+  /// Edited in place; [onChanged] tells the form to redraw.
+  final Set<int> selected;
+  final VoidCallback onChanged;
+
+  static const _groups = <String, String>{
+    'allergen': 'Dị nguyên',
+    'diet': 'Chế độ ăn',
+    'nutrition': 'Dinh dưỡng',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final tags = this.tags;
+    return AppCard(
+      title: 'Nhãn của món',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Bộ lọc an toàn loại món theo nhãn. Nhãn dị nguyên phải khớp với '
+            'nguyên liệu: thiếu một nhãn là món vẫn được gợi ý cho người dị '
+            'ứng.',
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.45,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          if (error case final ApiFailure failure) ...[
+            const SizedBox(height: 8),
+            Text(failure.message),
+            TextButton(onPressed: onRetry, child: const Text('Đọc lại nhãn')),
+          ] else if (tags == null)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: LinearProgressIndicator(),
+            )
+          else
+            for (final group in _groups.entries) ...[
+              const SizedBox(height: 12),
+              Text(
+                group.value,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textPrimary,
+                  fontVariations: [FontVariation('wght', 600)],
+                ),
+              ),
+              const SizedBox(height: 6),
+              // Its own Material: the card is a coloured Container, and the
+              // chips' ink would be painted underneath it.
+              Material(
+                type: MaterialType.transparency,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final t in tags)
+                      if (t.tagType == group.key)
+                        FilterChip(
+                          label: Text(t.nameVi),
+                          selected: selected.contains(t.id),
+                          onSelected: (on) {
+                            on
+                                ? selected.add(t.id)
+                                : selected.remove(t.id);
+                            onChanged();
+                          },
+                        ),
+                  ],
+                ),
+              ),
+            ],
         ],
       ),
     );
@@ -834,7 +969,8 @@ class _CreateFoodSheet extends StatefulWidget {
   State<_CreateFoodSheet> createState() => _CreateFoodSheetState();
 }
 
-class _CreateFoodSheetState extends State<_CreateFoodSheet> {
+class _CreateFoodSheetState extends State<_CreateFoodSheet>
+    with _ReadsTags<_CreateFoodSheet> {
   final _name = TextEditingController();
   final _description = TextEditingController();
   final _imageUrl = TextEditingController();
@@ -844,6 +980,7 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet> {
   String? _categoryId;
   String _dishRole = 'main';
   int _spice = 0;
+  final _tagIds = <int>{};
   bool _saving = false;
   String? _message;
 
@@ -864,6 +1001,7 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet> {
     if (_started) return;
     _started = true;
     _loadCategories();
+    _loadTags();
   }
 
   Future<void> _loadCategories() async {
@@ -930,6 +1068,16 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet> {
       return;
     }
 
+    if (_tags == null) {
+      // Saving now would publish a dish no allergy filter can see.
+      setState(
+        () => _message =
+            'Chưa đọc được danh sách nhãn, nên chưa thêm món được: món '
+            'thiếu nhãn dị nguyên sẽ lọt qua bộ lọc dị ứng.',
+      );
+      return;
+    }
+
     setState(() {
       _saving = true;
       _message = null;
@@ -946,6 +1094,7 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet> {
             : _description.text.trim(),
         imageUrl: _imageUrl.text.trim().isEmpty ? null : _imageUrl.text.trim(),
         nutrition: nutrition,
+        tagIds: _tagIds.toList(),
       );
       if (mounted) Navigator.of(context).pop(true);
     } on ApiFailure catch (failure) {
@@ -1096,6 +1245,14 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet> {
                   border: OutlineInputBorder(),
                 ),
               ),
+              const SizedBox(height: 16),
+              _TagPicker(
+                tags: _tags,
+                error: _tagsError,
+                onRetry: _loadTags,
+                selected: _tagIds,
+                onChanged: () => setState(() {}),
+              ),
               const Divider(height: 28),
               const Text(
                 'Số liệu dinh dưỡng một suất',
@@ -1133,7 +1290,7 @@ class _CreateFoodSheetState extends State<_CreateFoodSheet> {
                 const SizedBox(height: 10),
               ],
               if (_message case final String text) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: 12),
                 Text(
                   text,
                   style: const TextStyle(

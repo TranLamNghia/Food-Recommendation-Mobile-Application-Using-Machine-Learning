@@ -610,6 +610,15 @@ class AdminApi {
     ]);
   }
 
+  /// §7.3.2 — every tag. An administrator may set any of them, unlike a
+  /// user on their own dish.
+  Future<List<FoodTag>> tags() async {
+    final rows = await _client.getList('/tags');
+    return parsed(() => [
+      for (final row in rows) FoodTag.fromJson(row as Map<String, dynamic>),
+    ]);
+  }
+
   /// §7.11.9 — add a dish to the SHARED catalogue.
   ///
   /// Not `POST /foods`, which writes a dish belonging to the caller and

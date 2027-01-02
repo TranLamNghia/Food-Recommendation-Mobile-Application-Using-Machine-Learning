@@ -41,7 +41,10 @@ public sealed class AdminFoodRepository(AppDbContext db)
         // dishes because a user has no use for them; this screen exists to
         // find them, and a default would hide the dishes most likely to need
         // attention.
-        var foods = db.Foods.AsNoTracking();
+        //
+        // The SHARED catalogue only: a dish somebody typed in for themselves
+        // is their data, and §7.11.2 would refuse to edit it anyway.
+        var foods = db.Foods.AsNoTracking().Where(f => f.OwnerId == null);
         if (categoryId is not null)
         {
             foods = foods.Where(f => f.CategoryId == categoryId);
@@ -131,8 +134,10 @@ public sealed class AdminFoodRepository(AppDbContext db)
             .Select(t => t.Id)
             .ToListAsync(ct);
 
-    public Task<bool> SharedNameTakenAsync(string name, CancellationToken ct)
-        => db.Foods.AnyAsync(f => f.OwnerId == null && f.Name == name, ct);
+    public Task<bool> SharedNameTakenAsync(
+        string name, CancellationToken ct, string? exceptId = null)
+        => db.Foods.AnyAsync(
+            f => f.OwnerId == null && f.Name == name && f.Id != exceptId, ct);
 
     public Task<Foods?> FindAsync(string id, CancellationToken ct)
         => db.Foods.FirstOrDefaultAsync(f => f.Id == id, ct);

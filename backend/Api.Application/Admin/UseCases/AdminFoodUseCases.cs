@@ -164,7 +164,7 @@ public sealed class AddCatalogueFood(
         return AdminFoodRow.Row(food, category.Name, nutrition);
     }
 
-    private static UseCaseError Taken()
+    internal static UseCaseError Taken()
         => new(409, ErrorCode.FoodAlreadyExists,
                "Danh mục chung đã có món trùng tên");
 }
@@ -183,6 +183,19 @@ public sealed class EditCatalogueFood(
         if (food is null)
         {
             return UseCaseError.NotFound("Không tìm thấy món này");
+        }
+        if (food.OwnerId is not null)
+        {
+            return UseCaseError.Forbidden(
+                "Đây là món riêng của một người dùng, không thuộc danh mục "
+                + "chung");
+        }
+
+        var name = req.Name!.Trim();
+        if (name.Length < 2)
+        {
+            return UseCaseError.Invalid(
+                "name", "Tên món dài từ 2 đến 200 ký tự");
         }
 
         var category = await foods.FindCategoryAsync(req.CategoryId!, ct);
@@ -204,6 +217,11 @@ public sealed class EditCatalogueFood(
             }
         }
 
+        if (await foods.SharedNameTakenAsync(name, ct, exceptId: id))
+        {
+            return AddCatalogueFood.Taken();
+        }
+
         var nutrition = await foods.NutritionAsync(id, ct);
 
         // Work out staleness BEFORE writing anything, while the old values
@@ -212,7 +230,7 @@ public sealed class EditCatalogueFood(
         var changed = AdminFoodRules.VectorInputsChanged(food, nutrition, req);
 
         var now = Clock.Now;
-        food.Name = req.Name!.Trim();
+        food.Name = name;
         food.CategoryId = req.CategoryId!;
         food.DishRole = req.DishRole!;
         food.SpiceLevel = (byte)(req.SpiceLevel ?? 0);
@@ -257,7 +275,20 @@ public sealed class EditCatalogueFood(
             foods.Add(new FoodTags { FoodId = id, TagId = tag });
         }
 
-        await uow.SaveChangesAsync(ct);
+        try
+        {
+            await uow.SaveChangesAsync(ct);
+        }
+        catch (WriteConflictException)
+        {
+            // Two renames to the same name, both past the check above.
+            uow.DiscardPendingChanges();
+            if (await foods.SharedNameTakenAsync(name, ct, exceptId: id))
+            {
+                return AddCatalogueFood.Taken();
+            }
+            throw;
+        }
 
         if (changed.Count > 0)
         {

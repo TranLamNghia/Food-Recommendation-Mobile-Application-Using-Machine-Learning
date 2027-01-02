@@ -25,7 +25,10 @@ public interface IAdminFoodRepository
     /// keep a private one of the same name. Asked of the database because
     /// the key compares under the column's collation.</para>
     /// </summary>
-    Task<bool> SharedNameTakenAsync(string name, CancellationToken ct);
+    /// <param name="exceptId">The dish being renamed, which is allowed to
+    /// keep its own name.</param>
+    Task<bool> SharedNameTakenAsync(
+        string name, CancellationToken ct, string? exceptId = null);
 
     Task<Foods?> FindAsync(string id, CancellationToken ct);
     Task<FoodNutrition?> NutritionAsync(string foodId, CancellationToken ct);
