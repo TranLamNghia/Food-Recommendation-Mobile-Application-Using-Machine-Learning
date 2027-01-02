@@ -553,3 +553,8 @@ figma.md
 output.txt
 UI.txt
 REFACTOR_PLAN.md
+_image_audit/
+
+# Ghi chú nội bộ và tệp bàn giao, chỉ dùng trên máy này
+/docs.md
+/docs/*HANDOFF*.md
