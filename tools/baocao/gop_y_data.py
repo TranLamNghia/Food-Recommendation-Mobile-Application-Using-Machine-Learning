@@ -82,7 +82,7 @@ US = {
     "Theo dõi tình trạng cơ thể": (
         None,
         ["Lưu cân nặng mới thì hồ sơ được cập nhật và BMI, BMR, TDEE được tính lại; hạn mức từ ngày mai dùng số mới.",
-         "Màn hình hiển thị diễn biến cân nặng, BMI và năng lượng đã ăn theo ngày.",
+         "Màn hình hiển thị diễn biến cân nặng, BMI hiện tại và năng lượng đã ăn theo ngày.",
          "Thể trạng được phân loại theo ngưỡng BMI dành cho người châu Á."],
         ["Mỗi ngày tối đa một bản ghi; cân lại trong cùng ngày thì ghi đè bản cũ.",
          "Cân nặng nhận giá trị từ 20 đến 300 kg, ngày đo không được ở tương lai.",
@@ -462,7 +462,7 @@ VAI_TRO = {
     "RateFood": "kiểm tra điều kiện đánh giá và lưu số sao",
     "AddDiaryEntry": "kiểm tra phần ăn, ngày ăn và lưu dòng nhật ký",
     "GetDiarySummary": "cộng dinh dưỡng trong ngày và so với hạn mức",
-    "GetProgressReport": "tổng hợp cân nặng, BMI và năng lượng đã ăn",
+    "GetProgressReport": "tổng hợp cân nặng, BMI hiện tại và năng lượng đã ăn",
     "LogWeight": "lưu cân nặng theo ngày và cập nhật hồ sơ",
     "CreateOwnFood": "kiểm tra trùng tên và lưu món riêng",
     "ListCatalogue": "tra danh mục theo nhóm, trạng thái và từ khóa",

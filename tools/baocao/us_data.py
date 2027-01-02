@@ -142,14 +142,14 @@ STORIES = [
         "Người dùng",
         "Cao",
         "người dùng",
-        "khai báo giới tính, ngày sinh, chiều cao, cân nặng, mức vận "
+        "khai báo giới tính, năm sinh, chiều cao, cân nặng, mức vận "
         "động, mục tiêu cân nặng, bệnh lý và dị ứng",
         "hệ thống tính đúng nhu cầu năng lượng và loại bỏ những món không "
         "an toàn với tôi",
         "Người dùng điền biểu mẫu hồ sơ và chọn các bệnh lý, dị ứng đang "
         "có (hoặc chọn “Không có”).",
         [
-            "Hồ sơ đã đủ giới tính, ngày sinh, chiều cao, cân nặng và mức "
+            "Hồ sơ đã đủ giới tính, năm sinh, chiều cao, cân nặng và mức "
             "vận động thì khi lưu, hệ thống tính BMI, chuyển hóa cơ bản "
             "theo công thức Mifflin-St Jeor, tổng năng lượng tiêu hao và "
             "hạn mức năng lượng mỗi ngày.",
@@ -378,7 +378,7 @@ STORIES = [
             "Lưu cân nặng mới thì hệ thống tính lại ngay BMI, chuyển hóa "
             "cơ bản, tổng năng lượng tiêu hao và hạn mức năng lượng mỗi "
             "ngày theo số mới.",
-            "Màn hình hiển thị biểu đồ cân nặng và BMI theo thời gian, "
+            "Màn hình hiển thị biểu đồ cân nặng theo thời gian, BMI hiện tại, "
             "kèm mốc cân nặng mục tiêu.",
             "Hiển thị phân loại thể trạng theo ngưỡng BMI dành cho người "
             "châu Á.",

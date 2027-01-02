@@ -349,7 +349,7 @@ CHUONG1 = [
     ("b", "Đối với người dùng:"),
     ("ul", [
         "Đăng ký, đăng nhập, quên mật khẩu và đổi mật khẩu.",
-        "Khai báo và cập nhật hồ sơ sức khỏe: giới tính, ngày sinh, chiều "
+        "Khai báo và cập nhật hồ sơ sức khỏe: giới tính, năm sinh, chiều "
         "cao, cân nặng, mức vận động, mục tiêu cân nặng, bệnh lý và dị ứng.",
         "Thực hiện phiên khảo sát khẩu vị để hệ thống hiểu sở thích ngay từ "
         "lần dùng đầu tiên.",

@@ -303,7 +303,7 @@ HOAT_DONG_NGHIEP_VU: list[tuple[str, Any]] = [
      "đầu thuộc người dùng cuối, quy trình thứ ba thuộc quản trị viên."),
     ("b", "Quy trình 1 — Tạo tài khoản và khai báo thể trạng"),
     ("p",
-     "Người dùng đăng ký tài khoản, khai báo giới tính, ngày sinh, chiều "
+     "Người dùng đăng ký tài khoản, khai báo giới tính, năm sinh, chiều "
      "cao, cân nặng, mức vận động và mục tiêu sức khỏe, rồi chọn các bệnh "
      "lý, dị ứng và chế độ ăn mà mình có. Từ những thông tin này hệ thống "
      "tính ra hạn mức năng lượng và tỷ lệ ba chất sinh năng lượng cho riêng "
